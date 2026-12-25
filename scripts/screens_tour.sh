@@ -17,9 +17,15 @@ RC=$?
 echo "TOUR exit=$RC"
 
 # سحب الصور من مساحة التطبيق (run-as بيشتغل على build debug)
-adb exec-out run-as com.wared.app tar -c files/shots > /tmp/shots.tar 2>/dev/null
-tar -xf /tmp/shots.tar -C /tmp/pulled 2>/dev/null || true
-adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | head -60
+mkdir -p screenshots
+NAMES=$(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r')
+echo "ملفات على الجهاز: $(echo "$NAMES" | grep -c png)"
+for f in $NAMES; do
+  case "$f" in
+    *.png) adb exec-out run-as com.wared.app cat "files/shots/$f" > "screenshots/$f" 2>/dev/null ;;
+  esac
+done
+echo "صور اتسحبت: $(ls screenshots/*.png 2>/dev/null | wc -l)"
 mkdir -p screenshots
 if [ -d /tmp/pulled/shots ]; then cp /tmp/pulled/shots/*.png screenshots/ 2>/dev/null; fi
 echo "صور اتسحبت: $(ls screenshots | wc -l)"
