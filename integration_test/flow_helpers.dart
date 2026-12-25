@@ -33,7 +33,10 @@ class Flow {
       if (f.evaluate().isNotEmpty) {
         try {
           await t.ensureVisible(f.first);
-          await t.pump(const Duration(milliseconds: 150));
+          // لازم نستنى التمرير يخلص، وإلا اللمسة تقع على عنصر تاني بعد ما القائمة تتحرك
+          for (var i = 0; i < 6; i++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
         } catch (_) {}
         await t.tap(f.first, warnIfMissed: false);
         await settle(t);
