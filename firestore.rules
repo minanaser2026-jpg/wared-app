@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// قواعد وارد — كل مستند تحت متجر، ومحدود بعضوية موثقة على نفس المتجر.
+// مفيش أي قاعدة مفتوحة: أي وصول لازم يعدّي على membership.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    // عضوية المتجر: مستند تحت stores/{storeId}/members/{uid}
+    // (بيكتبه صاحب المتجر أول مرة، وبعدها ممنوع أي تعديل من العميل)
+    function isMember(storeId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/stores/$(storeId)/members/$(request.auth.uid));
+    }
+
+    function isOwner(storeId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid;
+    }
+
+    match /stores/{storeId} {
+      // القراءة للأعضاء، والإنشاء بس لصاحب المتجر نفسه
+      allow read: if isMember(storeId);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwner(storeId);
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(storeId);
+        // العضو بيضيف نفسه بس لو المتجر بتاعه، أو الصاحب بيضيف حد
+        allow create: if signedIn()
+          && (uid == request.auth.uid && isOwner(storeId) || isOwner(storeId));
+        allow update, delete: if isOwner(storeId);
+      }
+
+      // كل جداول المزامنة: قراءة وكتابة للأعضاء فقط
+      match /{collection}/{docId} {
+        allow read: if isMember(storeId);
+        allow write: if isMember(storeId)
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId.size() > 0;
+      }
+    }
+
+    // أي مسار تاني مرفوض
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

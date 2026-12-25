@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "653068145490",
+    "project_id": "wared-3be7d",
+    "storage_bucket": "wared-3be7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:653068145490:android:986bf40ed830a7e65ee08b",
+        "android_client_info": {
+          "package_name": "com.wared.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "653068145490-k5h0jkgvcsqj051ft5gt3nst903f681k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.wared.app",
+            "certificate_hash": "fac080bd4aecb4c2a817c3d65a824fad6d4f5e6d"
+          }
+        },
+        {
+          "client_id": "653068145490-og3t4fkqod0nhvbc112nsmfnj73cjapa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4y3ooOth57ARm7goLEykp1wwV9oixo7w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "653068145490-og3t4fkqod0nhvbc112nsmfnj73cjapa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

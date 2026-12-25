@@ -4,6 +4,7 @@ import java.io.FileInputStream
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 val keystoreProperties = Properties()
@@ -13,6 +14,14 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("wared-debug.jks")
+            storePassword = "wareddebug"
+            keyAlias = "wareddebug"
+            keyPassword = "wareddebug"
+        }
+    }
     namespace = "com.wared.app"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
