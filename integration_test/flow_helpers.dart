@@ -69,12 +69,8 @@ class Flow {
   }
 
   Future<void> back(WidgetTester t) async {
-    try {
-      await t.pageBack();
-      await settle(t);
-      return;
-    } catch (_) {}
-    for (final l in ['رجوع', 'arrow_back', 'arrow_forward', 'close']) {
+    // أيقونات الرجوع في التطبيق نفسه (RTL): chevron_left أو arrow_forward أو arrow_back
+    for (final l in ['chevron_left', 'arrow_forward', 'arrow_back', 'رجوع', 'close']) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
         await t.tap(f.first, warnIfMissed: false);
@@ -82,6 +78,10 @@ class Flow {
         return;
       }
     }
+    try {
+      await t.pageBack();
+      await settle(t);
+    } catch (_) {}
   }
 
   /// تشغيل التطبيق. fresh = يمسح قاعدة البيانات (أول تشغيل حقيقي) ويعمل الأونبوردنج وبيانات المحل.
