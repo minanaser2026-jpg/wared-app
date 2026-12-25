@@ -12,3 +12,6 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# مفتاح debug ثابت للاختبار على CI — مش مفتاح النشر، وعامًا موجود في ريبو عام
+!app/wared-debug.jks
