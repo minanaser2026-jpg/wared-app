@@ -31,14 +31,16 @@ class Flow {
     for (final l in labels) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
+        // آخر تطابق = الشاشة المفتوحة فوق (المسارات الجديدة بتتضاف في الآخر)
+        final target = f.evaluate().length > 1 ? f.last : f.first;
         try {
-          await t.ensureVisible(f.first);
+          await t.ensureVisible(target);
           // لازم نستنى التمرير يخلص، وإلا اللمسة تقع على عنصر تاني بعد ما القائمة تتحرك
           for (var i = 0; i < 6; i++) {
             await t.pump(const Duration(milliseconds: 100));
           }
         } catch (_) {}
-        await t.tap(f.first, warnIfMissed: false);
+        await t.tap(target, warnIfMissed: false);
         await settle(t);
         return true;
       }
