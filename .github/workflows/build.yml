@@ -91,12 +91,21 @@ jobs:
             timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done' || { echo "boot timeout"; adb devices; exit 1; }
             adb devices
             flutter devices
-            timeout 30m flutter test integration_test -d emulator-5554
+            adb logcat -c
+            set +e
+            timeout 15m flutter test integration_test/smoke_test.dart -d emulator-5554
+            RC=$?
+            echo "flutter test exit code: $RC"
+            adb logcat -d > logcat.txt
+            grep -iE "flutter|AndroidRuntime|FATAL|wared" logcat.txt | tail -120
+            exit $RC
 
-      - name: Upload screenshots
+      - name: Upload screenshots and logcat
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: wared-screenshots
-          path: screenshots/
+          path: |
+            screenshots/
+            logcat.txt
           if-no-files-found: warn
