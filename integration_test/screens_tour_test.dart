@@ -31,11 +31,10 @@ void main() {
         debugPrint('SHOT-FAIL> $id: مفيش RepaintBoundary');
         return;
       }
-      // 0.6 عشان الذاكرة، وdispose بعد كل صورة
-      final image = await boundary.toImage(pixelRatio: 0.6);
+      // 0.55 عشان الذاكرة على المحاكي، وdispose بعد كل صورة
+      final image = await boundary.toImage(pixelRatio: 0.55);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      // مساحة التطبيق الداخلية: بتتسحب بـrun-as cat (الخارجية ممنوعة على أندرويد 11+)
       final dir = Directory('${await getDatabasesPath()}/../files/shots');
       if (!dir.existsSync()) dir.createSync(recursive: true);
       File('${dir.path}/$id.png').writeAsBytesSync(bytes!.buffer.asUint8List());
