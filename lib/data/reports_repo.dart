@@ -42,7 +42,7 @@ extension RepoReports on Repo {
     final rows = await db.query('audit_log',
         where: where.isEmpty ? null : where.join(' AND '),
         whereArgs: args,
-        orderBy: 'at DESC',
+        orderBy: 'at DESC, id DESC', // ترتيب ثابت لو أكتر من صف بنفس التوقيت
         limit: limit);
     return rows.map(AuditEntry.fromMap).toList();
   }

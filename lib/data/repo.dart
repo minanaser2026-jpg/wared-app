@@ -47,6 +47,9 @@ class Repo {
   /// في نفس الـtransaction — فمفيش تعديل يضيع لو التطبيق اتقفل فجأة.
   SyncEngine? sync;
 
+  /// ساعة قابلة للاستبدال في الاختبارات (عشان الـgolden يبقى ثابت).
+  static DateTime Function() clock = DateTime.now;
+
   final Database db;
   final Store store;
   Repo(this.db, this.store);
@@ -501,14 +504,14 @@ class Repo {
   }
 
   Future<Shift> startShift({int openingCash = 0, String cashier = ''}) async {
-    final s = Shift(storeId: store.id, openedAt: DateTime.now(), openingCash: openingCash, cashier: cashier);
+    final s = Shift(storeId: store.id, openedAt: clock(), openingCash: openingCash, cashier: cashier);
     final id = await db.insert('shifts', s.toMap());
     return Shift.fromMap({...s.toMap(), 'id': id});
   }
 
   Future<void> closeShift(Shift s, int counted) async {
     await db.update('shifts', {
-      'closed_at': DateTime.now().toIso8601String(),
+      'closed_at': clock().toIso8601String(),
       'counted_cash': counted,
       'expected_cash': s.expectedCash,
     }, where: 'id = ?', whereArgs: [s.id]);
@@ -543,7 +546,7 @@ class Repo {
 
   Future<String> ensureStoreCode() async {
     if (store.storeCode.isNotEmpty) return store.storeCode;
-    final code = (DateTime.now().millisecondsSinceEpoch % 900000 + 100000).toString();
+    final code = (clock().millisecondsSinceEpoch % 900000 + 100000).toString();
     store.storeCode = code;
     await saveStore(store);
     return code;
@@ -557,7 +560,7 @@ class Repo {
       'entity': entity,
       'entity_id': id,
       'detail': detail,
-      'at': DateTime.now().toIso8601String(),
+      'at': clock().toIso8601String(),
     });
   }
 }

@@ -50,11 +50,17 @@ class GoldenHarness {
         Customer(name: 'محمود عبد الله', phone: '01005551122'));
     await repo.saveCustomer(Customer(name: 'سارة إبراهيم', phone: '01112223334'));
 
-    final inv1 = await repo.createInvoice(InvoiceDraft(lines: [
+    // وقت ثابت عشان الـgolden ما يتغيرش كل مرة (كان بيكتب الساعة الحقيقية)
+    final fixed = DateTime(2026, 12, 25, 10, 30);
+    // كل نداء للساعة بيزيد ثانية، فالترتيب ثابت (سجل التعديلات كان بيتلخبط
+    // لأن صفوف بنفس التوقيت بتيجي بترتيب عشوائي)
+    var tick = 0;
+    Repo.clock = () => fixed.add(Duration(seconds: tick++));
+    final inv1 = await repo.createInvoice(InvoiceDraft(issuedAt: fixed, lines: [
       InvoiceLine(itemId: oil, name: 'زيت عافية 1 لتر', qty: 2, unitPrice: 4800),
       InvoiceLine(itemId: sugar, name: 'سكر 1 كجم', qty: 3, unitPrice: 3700),
     ]));
-    final inv2 = await repo.createInvoice(InvoiceDraft(
+    final inv2 = await repo.createInvoice(InvoiceDraft(issuedAt: fixed.add(const Duration(minutes: 5)),
       customerId: cust,
       customerName: 'محمود عبد الله',
       paymentMethod: 'credit',
