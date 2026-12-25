@@ -129,10 +129,12 @@ class Flow {
 
   /// يفضل يرجع لورا لحد ما شريط التنقل السفلي يبان.
   Future<void> backToShell(WidgetTester t) async {
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 8; i++) {
       if (find.text('الرئيسية').evaluate().isNotEmpty) return;
+      debugPrint('BACK> محاولة ${i + 1}');
       await back(t);
       await settle(t);
+      dump(t, 'back-${i + 1}');
     }
   }
 
