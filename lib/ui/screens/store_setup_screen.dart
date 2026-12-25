@@ -30,6 +30,9 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
     address = TextEditingController(text: s.address);
     vat = TextEditingController(text: s.vatNumber);
     if (s.businessType.isNotEmpty) business = s.businessType;
+    // الزر بيتفعّل أول ما الاسم يتكتب — من غير كده بيفضل مقفول لأن الشاشة مش بتتبني تاني
+    name.addListener(() => setState(() {}));
+    vat.addListener(() => setState(() {}));
   }
 
   @override

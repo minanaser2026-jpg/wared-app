@@ -16,6 +16,15 @@ class Flow {
     }
   }
 
+  /// يستنى لحد ما عنصر يظهر (بحد أقصى ثواني محددة) بدل ما يفترض إن الشاشة جاهزة.
+  Future<bool> waitFor(WidgetTester t, Finder f, {int seconds = 20}) async {
+    for (var i = 0; i < seconds * 5; i++) {
+      if (f.evaluate().isNotEmpty) return true;
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    return f.evaluate().isNotEmpty;
+  }
+
   Future<bool> tap(WidgetTester t, List<String> labels, {String? step}) async {
     for (final l in labels) {
       final f = find.text(l);
@@ -81,8 +90,8 @@ class Flow {
       await fill(t, 'اسم المحل', storeName, step: 'بيانات المحل');
       await fill(t, 'رقم الهاتف', '01000000000');
       await fill(t, 'العنوان', 'شارع الجمهورية، المنيا');
-      await tap(t, ['حفظ البيانات', 'ابدأ'], step: 'حفظ بيانات المحل');
-      await settle(t);
+      await tap(t, ['ابدأ', 'حفظ البيانات'], step: 'حفظ بيانات المحل');
+      await waitFor(t, find.text('فاتورة جديدة'), seconds: 20);
     }
   }
 
