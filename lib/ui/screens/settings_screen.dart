@@ -10,6 +10,7 @@ import 'customers_screen.dart';
 import 'expenses_screen.dart';
 import 'privacy_screen.dart';
 import 'shift_screen.dart';
+import 'subscription_screen.dart';
 import 'tax_report_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
