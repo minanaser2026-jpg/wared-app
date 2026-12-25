@@ -261,7 +261,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: 'لا مستحقات',
                 subtitle: 'كل الفواتير محصّلة',
                 trailing: const WPill('مسدد', kind: PillKind.ok),
-                onTap: () {},
               ),
           ],
         ],
