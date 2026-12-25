@@ -26,7 +26,9 @@ void main() {
     // فاتورة
     await f.goHome(t);
     await f.tap(t, ['فاتورة جديدة'], step: 'فاتورة جديدة');
-    await f.fill(t, 'ابحث بالاسم أو الباركود', 'أرز');
+    f.dump(t, 'new-invoice');
+    await f.tap(t, ['إضافة صنف'], step: 'فتح قائمة الأصناف');
+    await f.fillFirst(t, 'أرز', step: 'بحث الأصناف');
     await f.tap(t, ['أرز مصري'], step: 'اختيار الصنف');
     await f.tap(t, ['مراجعة الفاتورة'], step: 'مراجعة');
     await f.tap(t, ['حفظ الفاتورة'], step: 'حفظ الفاتورة');

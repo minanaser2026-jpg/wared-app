@@ -31,6 +31,7 @@ void main() {
     }
     await f.tap(t, ['حذف الحساب وكل البيانات'], step: 'حذف الحساب');
     f.dump(t, 'after-delete-tap');
+    await f.tap(t, ['متابعة'], step: 'متابعة الحذف');
     await f.tap(t, ['حذف نهائي'], step: 'تأكيد الحذف');
     await f.settle(t);
     f.verify();

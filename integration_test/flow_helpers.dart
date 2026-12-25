@@ -53,6 +53,18 @@ class Flow {
     return true;
   }
 
+  /// يكتب في أول حقل إدخال ظاهر (بيستخدم في حقول البحث المخصصة).
+  Future<bool> fillFirst(WidgetTester t, String value, {String? step}) async {
+    final f = find.byType(TextField);
+    if (f.evaluate().isEmpty) {
+      failures.add('${step ?? ''}: مفيش أي حقل إدخال على الشاشة');
+      return false;
+    }
+    await t.enterText(f.first, value);
+    await t.pump(const Duration(milliseconds: 250));
+    return true;
+  }
+
   Future<void> back(WidgetTester t) async {
     try {
       await t.pageBack();
