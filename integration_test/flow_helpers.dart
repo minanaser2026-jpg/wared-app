@@ -11,8 +11,9 @@ class Flow {
   Flow(this.tag);
 
   Future<void> settle(WidgetTester t) async {
-    for (var i = 0; i < 10; i++) {
-      await t.pump(const Duration(milliseconds: 200));
+    // الأنيميشن متقف على المحاكي، فمش محتاجين نستنى كتير — والوقت هنا بيتحسب من مهلة الاختبار
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 150));
     }
   }
 

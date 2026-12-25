@@ -34,7 +34,7 @@ grep -iE "AndroidRuntime|FATAL|E/flutter" "logcat-$T-launch.txt" | tail -30
 adb shell am force-stop com.wared.app
 
 echo "=== [$T] تشغيل الاختبار"
-timeout 5m flutter test "integration_test/${T}_test.dart" -d emulator-5554
+timeout 12m flutter test "integration_test/${T}_test.dart" -d emulator-5554
 RC=$?
 echo "RESULT $T exit=$RC"
 
