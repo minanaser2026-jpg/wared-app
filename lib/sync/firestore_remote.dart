@@ -1,0 +1,75 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'models.dart';
+import 'remote.dart';
+
+/// مزامنة على Firestore: كل عملية مستند مستقل في `stores/{storeId}/sync_ops/{opId}`.
+///
+/// الـidempotency مجانية هنا: نفس الـopId = نفس المستند، فإعادة الإرسال
+/// بتكتب فوق نفس المستند مش بتعمل نسخة تانية.
+class FirestoreRemote implements SyncRemote {
+  final FirebaseFirestore _db;
+  final String storeId;
+  FirestoreRemote(this._db, this.storeId);
+
+  CollectionReference<Map<String, dynamic>> get _ops =>
+      _db.collection('stores').doc(storeId).collection('sync_ops');
+
+  @override
+  Future<void> pushOps(List<SyncOp> ops) async {
+    if (ops.isEmpty) return;
+    // Firestore بيسمح بـ500 عملية في الـbatch — نقسّم على دفعات
+    const chunk = 400;
+    for (var i = 0; i < ops.length; i += chunk) {
+      final slice = ops.sublist(i, i + chunk > ops.length ? ops.length : i + chunk);
+      final batch = _db.batch();
+      for (final op in slice) {
+        batch.set(_ops.doc(op.opId), {
+          ...op.toJson(),
+          'server_ts': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+  }
+
+  @override
+  Future<List<SyncOp>> pullOps(int sinceHlc, String sinceOpId, {int limit = 500}) async {
+    final snap = await _ops
+        .where('hlc', isGreaterThanOrEqualTo: sinceHlc)
+        .orderBy('hlc')
+        .limit(limit)
+        .get();
+    final out = <SyncOp>[];
+    for (final doc in snap.docs) {
+      final op = SyncOp.fromJson(doc.data());
+      // مؤشر مركّب: نفس الـhlc ممكن يجي من أكتر من جهاز
+      if (op.hlc > sinceHlc || (op.hlc == sinceHlc && op.opId.compareTo(sinceOpId) > 0)) {
+        out.add(op);
+      }
+    }
+    out.sort((a, b) {
+      final c = a.hlc.compareTo(b.hlc);
+      return c != 0 ? c : a.opId.compareTo(b.opId);
+    });
+    return out;
+  }
+
+  /// يتأكد إن المتجر موجود والعضوية مكتوبة (بيتنادى مرة واحدة بعد أول تسجيل دخول).
+  Future<void> ensureStore(String ownerUid) async {
+    final ref = _db.collection('stores').doc(storeId);
+    final snap = await ref.get();
+    if (!snap.exists) {
+      await ref.set({
+        'ownerUid': ownerUid,
+        'created_at': FieldValue.serverTimestamp(),
+        'name': '',
+        'country': 'eg',
+      });
+    }
+    await ref.collection('members').doc(ownerUid).set({
+      'role': 'owner',
+      'added_at': FieldValue.serverTimestamp(),
+    });
+  }
+}
