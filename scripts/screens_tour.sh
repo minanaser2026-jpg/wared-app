@@ -12,13 +12,18 @@ adb shell settings put global transition_animation_scale 0 2>/dev/null
 adb shell settings put global animator_duration_scale 0 2>/dev/null
 
 mkdir -p screenshots
-adb shell rm -rf /sdcard/Android/data/com.wared.app/files/shots 2>/dev/null
+adb shell run-as com.wared.app rm -rf files/shots 2>/dev/null
 
 timeout 18m flutter test integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
 RC=$?
 echo "TOUR exit=$RC"
-adb shell ls /sdcard/Android/data/com.wared.app/files/shots 2>/dev/null | head -60
-adb pull /sdcard/Android/data/com.wared.app/files/shots/. screenshots/ 2>&1 | tail -3
+NAMES=$(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r')
+echo "ملفات على الجهاز: $(echo "$NAMES" | grep -c png)"
+for f in $NAMES; do
+  case "$f" in
+    *.png) adb exec-out run-as com.wared.app cat "files/shots/$f" > "screenshots/$f" 2>/dev/null ;;
+  esac
+done
 echo "صور اتسحبت: $(ls screenshots/*.png 2>/dev/null | wc -l)"
 mkdir -p screenshots
 if [ -d /tmp/pulled/shots ]; then cp /tmp/pulled/shots/*.png screenshots/ 2>/dev/null; fi
