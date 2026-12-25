@@ -9,12 +9,12 @@ PASS='Wared-Sync-2026!'
 AUTH=$(curl -s -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$API_KEY" \
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\",\"returnSecureToken\":true}")
-UID=$(echo "$AUTH" | jq -r '.localId // empty')
+SYNC_UID=$(echo "$AUTH" | jq -r '.localId // empty')
 TOKEN=$(echo "$AUTH" | jq -r '.idToken // empty')
-if [ -z "$UID" ] || [ -z "$TOKEN" ]; then echo "AUTH FAILED: $AUTH"; exit 1; fi
-echo "uid=$UID"
+if [ -z "$SYNC_UID" ] || [ -z "$TOKEN" ]; then echo "AUTH FAILED: $AUTH"; exit 1; fi
+echo "uid=$SYNC_UID"
 
-DOCS=$(curl -s "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/stores/$UID/sync_ops?pageSize=300" \
+DOCS=$(curl -s "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/stores/$SYNC_UID/sync_ops?pageSize=300" \
   -H "Authorization: Bearer $TOKEN")
 
 echo "$DOCS" | jq -r '.documents[]? | [.fields.op_id.stringValue, .fields.kind.stringValue, .fields.tbl.stringValue, .fields.device_id.stringValue] | @tsv' | sort | head -40
