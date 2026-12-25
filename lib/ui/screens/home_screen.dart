@@ -1,0 +1,280 @@
+import 'package:flutter/material.dart';
+import '../../app.dart';
+import '../../core/format.dart';
+import '../../theme/theme.dart';
+import '../../theme/tokens.dart';
+import '../widgets.dart';
+import 'expense_sheet.dart';
+import 'new_invoice_screen.dart';
+import 'new_item_screen.dart';
+import 'settings_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  final ValueChanged<int> onNavigate;
+  const HomeScreen({super.key, required this.onNavigate});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int sales = 0, yesterday = 0, count = 0, due = 0, low = 0;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = AppScope.of(context).repo;
+    final s = await r.salesToday();
+    final y = await r.salesYesterday();
+    final c = await r.countToday();
+    final d = await r.totalDue();
+    final l = await r.lowStockCount();
+    if (!mounted) return;
+    setState(() {
+      sales = s;
+      yesterday = y;
+      count = c;
+      due = d;
+      low = l;
+      loading = false;
+    });
+  }
+
+  String get _greeting {
+    final h = DateTime.now().hour;
+    return h < 12 ? 'صباح الخير' : 'مساء الخير';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = Pal.of(context);
+    final store = app.store;
+    final cur = app.profile.currencySymbol;
+    final avg = count == 0 ? 0 : (sales / count).round();
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 120),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_greeting, style: ts(30, 700, p.ink, spacing: -0.6, height: 1.16)),
+                      const SizedBox(height: 4),
+                      Text(
+                        store.name.isEmpty
+                            ? 'أضف بيانات محلك من الإعدادات'
+                            : '${store.name}${store.address.isEmpty ? '' : ' · ${store.address}'}',
+                        style: ts(14, 500, p.ink2),
+                      ),
+                    ],
+                  ),
+                ),
+                WIconBtn('settings', onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+                const SizedBox(width: 8),
+                WIconBtn('notifications', onPressed: () {}, badge: low > 0),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                WSym('smartphone', size: 16, color: p.ok),
+                const SizedBox(width: 6),
+                Text('البيانات محفوظة على هذا الجهاز · تعمل بلا إنترنت', style: ts(11.5, 600, p.ok)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _hero(p, cur, avg)),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 13,
+                  child: WBtn('فاتورة جديدة', icon: 'add', height: 56, onPressed: _newInvoice),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 10,
+                  child: WBtn('إضافة صنف',
+                      primary: false, icon: 'add_box', height: 56, onPressed: _newItem),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 10,
+                  child: WBtn('مصروف',
+                      primary: false,
+                      icon: 'payments',
+                      height: 56,
+                      onPressed: () => showExpenseSheet(context)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _alerts(p)),
+          const SizedBox(height: 14),
+        ],
+      ),
+    );
+  }
+
+  Widget _hero(Pal p, String cur, int avg) {
+    final diff = yesterday == 0 ? null : ((sales - yesterday) / yesterday * 100);
+    return WCard(
+      radius: T.rHero,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+      gradient: p.heroGrad,
+      shadow: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('مبيعات اليوم', style: ts(12.5, 600, T.heroDim)),
+              const Spacer(),
+              const WPill('مباشر', kind: PillKind.gh),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(iso(moneyMinor(sales)),
+                  style: ts(40, 700, Colors.white, spacing: -1.6), textDirection: TextDirection.ltr),
+              const SizedBox(width: 6),
+              Text(cur, style: ts(15, 600, T.heroDim)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (loading)
+            const SizedBox(height: 14, width: 120, child: LinearProgressIndicator(minHeight: 2))
+          else if (diff == null)
+            Text('لا مبيعات بعد اليوم', style: ts(12.5, 500, T.heroDim))
+          else
+            Row(
+              children: [
+                WSym(diff >= 0 ? 'trending_up' : 'trending_down',
+                    size: 16, color: diff >= 0 ? const Color(0xFF8FE3BF) : const Color(0xFFFFB4A8)),
+                const SizedBox(width: 5),
+                Text(
+                  '${iso(percent(diff.abs()))} ${diff >= 0 ? 'زيادة' : 'انخفاض'} مقارنة بالأمس',
+                  style: ts(12.5, 600, diff >= 0 ? const Color(0xFF8FE3BF) : const Color(0xFFFFB4A8)),
+                ),
+              ],
+            ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: T.heroLine),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _heroStat('عدد الفواتير', iso('$count')),
+              Container(width: 1, height: 30, color: T.heroLine),
+              _heroStat('متوسط الفاتورة', iso(moneyMinor(avg))),
+              Container(width: 1, height: 30, color: T.heroLine),
+              _heroStat('المستحق', iso(moneyMinor(due))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroStat(String label, String value) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(value, style: ts(15, 700, Colors.white), textDirection: TextDirection.ltr),
+          const SizedBox(height: 4),
+          Text(label, style: ts(11.5, 500, T.heroDim)),
+        ],
+      ),
+    );
+  }
+
+  Widget _alerts(Pal p) {
+    return WCard(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Text('تنبيهات', style: ts(16, 600, p.ink)),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => widget.onNavigate(3),
+                child: Text('عرض الكل', style: ts(12.5, 600, p.acc2)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: LinearProgressIndicator(minHeight: 2),
+            )
+          else ...[
+            if (low > 0)
+              SRow(
+                icon: 'inventory',
+                iconKind: PillKind.bad,
+                title: 'أصناف تحتاج متابعة',
+                subtitle: '$low صنفًا قارب على النفاد أو نفد',
+                trailing: const WPill('متابعة', kind: PillKind.bad),
+                onTap: () => widget.onNavigate(3),
+              ),
+            if (low > 0) const WDivider(),
+            if (due > 0)
+              SRow(
+                icon: 'account_balance_wallet',
+                iconKind: PillKind.warn,
+                title: 'مستحقات على العملاء',
+                subtitle: 'إجمالي غير محصّل',
+                trailing: WPill(moneyMinor(due), kind: PillKind.warn),
+                onTap: () => widget.onNavigate(1),
+              )
+            else
+              SRow(
+                icon: 'check_circle',
+                iconKind: PillKind.ok,
+                title: 'لا مستحقات',
+                subtitle: 'كل الفواتير محصّلة',
+                trailing: const WPill('مسدد', kind: PillKind.ok),
+                onTap: () {},
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _newInvoice() async {
+    final id = await Navigator.of(context)
+        .push<int>(MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
+    if (id != null) _load();
+  }
+
+  Future<void> _newItem() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewItemScreen()));
+    _load();
+  }
+}

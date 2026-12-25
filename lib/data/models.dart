@@ -1,0 +1,430 @@
+class Store {
+  int id;
+  String name;
+  String phone;
+  String address;
+  String vatNumber;
+  String country; // eg | sa
+  String businessType;
+  String? logoPath;
+  int invoiceSeq;
+  bool taxInclusive;
+  String themeMode; // system | light | dark
+  DateTime createdAt;
+
+  Store({
+    this.id = 1,
+    this.name = '',
+    this.phone = '',
+    this.address = '',
+    this.vatNumber = '',
+    this.country = 'eg',
+    this.businessType = '',
+    this.logoPath,
+    this.invoiceSeq = 0,
+    this.taxInclusive = true,
+    this.themeMode = 'system',
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime(2026);
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'name': name,
+        'phone': phone,
+        'address': address,
+        'vat_number': vatNumber,
+        'country': country,
+        'business_type': businessType,
+        'logo_path': logoPath,
+        'invoice_seq': invoiceSeq,
+        'tax_inclusive': taxInclusive ? 1 : 0,
+        'theme_mode': themeMode,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  static Store fromMap(Map<String, Object?> m) => Store(
+        id: m['id'] as int,
+        name: (m['name'] ?? '') as String,
+        phone: (m['phone'] ?? '') as String,
+        address: (m['address'] ?? '') as String,
+        vatNumber: (m['vat_number'] ?? '') as String,
+        country: (m['country'] ?? 'eg') as String,
+        businessType: (m['business_type'] ?? '') as String,
+        logoPath: m['logo_path'] as String?,
+        invoiceSeq: (m['invoice_seq'] ?? 0) as int,
+        taxInclusive: (m['tax_inclusive'] ?? 1) == 1,
+        themeMode: (m['theme_mode'] ?? 'system') as String,
+        createdAt: DateTime.parse((m['created_at'] ?? '2026-01-01') as String),
+      );
+}
+
+class Customer {
+  int id;
+  int storeId;
+  String name;
+  String phone;
+  String note;
+  DateTime createdAt;
+
+  Customer({this.id = 0, this.storeId = 1, required this.name, this.phone = '', this.note = '', DateTime? createdAt})
+      : createdAt = createdAt ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'name': name,
+        'phone': phone,
+        'note': note,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  static Customer fromMap(Map<String, Object?> m) => Customer(
+        id: m['id'] as int,
+        storeId: m['store_id'] as int,
+        name: m['name'] as String,
+        phone: (m['phone'] ?? '') as String,
+        note: (m['note'] ?? '') as String,
+        createdAt: DateTime.parse(m['created_at'] as String),
+      );
+}
+
+class Item {
+  int id;
+  int storeId;
+  String name;
+  String unit;
+  int sellPrice;
+  int buyPrice;
+  double stock;
+  double lowStock;
+  String barcode;
+  String? imagePath;
+  DateTime createdAt;
+
+  Item({
+    this.id = 0,
+    this.storeId = 1,
+    required this.name,
+    this.unit = 'قطعة',
+    this.sellPrice = 0,
+    this.buyPrice = 0,
+    this.stock = 0,
+    this.lowStock = 0,
+    this.barcode = '',
+    this.imagePath,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'name': name,
+        'unit': unit,
+        'sell_price': sellPrice,
+        'buy_price': buyPrice,
+        'stock': stock,
+        'low_stock': lowStock,
+        'barcode': barcode,
+        'image_path': imagePath,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  static Item fromMap(Map<String, Object?> m) => Item(
+        id: m['id'] as int,
+        storeId: m['store_id'] as int,
+        name: m['name'] as String,
+        unit: (m['unit'] ?? 'قطعة') as String,
+        sellPrice: (m['sell_price'] ?? 0) as int,
+        buyPrice: (m['buy_price'] ?? 0) as int,
+        stock: ((m['stock'] ?? 0) as num).toDouble(),
+        lowStock: ((m['low_stock'] ?? 0) as num).toDouble(),
+        barcode: (m['barcode'] ?? '') as String,
+        imagePath: m['image_path'] as String?,
+        createdAt: DateTime.parse(m['created_at'] as String),
+      );
+
+  String get stockState {
+    if (stock <= 0) return 'out';
+    if (stock <= lowStock) return 'low';
+    return 'ok';
+  }
+}
+
+class InvoiceLine {
+  int? id;
+  int? invoiceId;
+  int itemId;
+  String name;
+  double qty;
+  int unitPrice;
+  InvoiceLine({this.id, this.invoiceId, required this.itemId, required this.name, required this.qty, required this.unitPrice});
+
+  int get lineTotal => (unitPrice * qty).round();
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'invoice_id': invoiceId,
+        'item_id': itemId,
+        'name': name,
+        'qty': qty,
+        'unit_price': unitPrice,
+        'line_total': lineTotal,
+      };
+
+  static InvoiceLine fromMap(Map<String, Object?> m) => InvoiceLine(
+        id: m['id'] as int?,
+        invoiceId: m['invoice_id'] as int?,
+        itemId: m['item_id'] as int,
+        name: m['name'] as String,
+        qty: (m['qty'] as num).toDouble(),
+        unitPrice: (m['unit_price'] as num).toInt(),
+      );
+}
+
+class Invoice {
+  int id;
+  int storeId;
+  int seq;
+  int? customerId;
+  String customerName;
+  DateTime issuedAt;
+  int subtotal;
+  int tax;
+  int total;
+  double taxRate;
+  bool taxInclusive;
+  int paid;
+  String status;
+  String paymentMethod;
+  String note;
+  String qr;
+  DateTime? returnedAt;
+
+  Invoice({
+    this.id = 0,
+    this.storeId = 1,
+    required this.seq,
+    this.customerId,
+    this.customerName = 'عميل نقدي',
+    required this.issuedAt,
+    this.subtotal = 0,
+    this.tax = 0,
+    this.total = 0,
+    this.taxRate = 0.14,
+    this.taxInclusive = true,
+    this.paid = 0,
+    this.status = 'paid',
+    this.paymentMethod = 'cash',
+    this.note = '',
+    this.qr = '',
+    this.returnedAt,
+  });
+
+  int get due => (total - paid).clamp(0, total);
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'seq': seq,
+        'customer_id': customerId,
+        'customer_name': customerName,
+        'issued_at': issuedAt.toIso8601String(),
+        'subtotal': subtotal,
+        'tax': tax,
+        'total': total,
+        'tax_rate': taxRate,
+        'tax_inclusive': taxInclusive ? 1 : 0,
+        'paid': paid,
+        'status': status,
+        'payment_method': paymentMethod,
+        'note': note,
+        'qr': qr,
+        'returned_at': returnedAt?.toIso8601String(),
+      };
+
+  static Invoice fromMap(Map<String, Object?> m) => Invoice(
+        id: m['id'] as int,
+        storeId: m['store_id'] as int,
+        seq: m['seq'] as int,
+        customerId: m['customer_id'] as int?,
+        customerName: (m['customer_name'] ?? 'عميل نقدي') as String,
+        issuedAt: DateTime.parse(m['issued_at'] as String),
+        subtotal: (m['subtotal'] ?? 0) as int,
+        tax: (m['tax'] ?? 0) as int,
+        total: (m['total'] ?? 0) as int,
+        taxRate: ((m['tax_rate'] ?? 0.14) as num).toDouble(),
+        taxInclusive: (m['tax_inclusive'] ?? 1) == 1,
+        paid: (m['paid'] ?? 0) as int,
+        status: (m['status'] ?? 'paid') as String,
+        paymentMethod: (m['payment_method'] ?? 'cash') as String,
+        note: (m['note'] ?? '') as String,
+        qr: (m['qr'] ?? '') as String,
+        returnedAt: m['returned_at'] == null ? null : DateTime.parse(m['returned_at'] as String),
+      );
+
+  String get number => seq.toString();
+}
+
+class Payment {
+  int id;
+  int storeId;
+  int customerId;
+  int? invoiceId;
+  int amount;
+  String method;
+  DateTime paidAt;
+  String note;
+
+  Payment({this.id = 0, this.storeId = 1, required this.customerId, this.invoiceId, required this.amount,
+      this.method = 'cash', DateTime? paidAt, this.note = ''}) : paidAt = paidAt ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'customer_id': customerId,
+        'invoice_id': invoiceId,
+        'amount': amount,
+        'method': method,
+        'paid_at': paidAt.toIso8601String(),
+        'note': note,
+      };
+
+  static Payment fromMap(Map<String, Object?> m) => Payment(
+        id: m['id'] as int,
+        storeId: m['store_id'] as int,
+        customerId: m['customer_id'] as int,
+        invoiceId: m['invoice_id'] as int?,
+        amount: m['amount'] as int,
+        method: (m['method'] ?? 'cash') as String,
+        paidAt: DateTime.parse(m['paid_at'] as String),
+        note: (m['note'] ?? '') as String,
+      );
+}
+
+class StockMove {
+  int id;
+  int itemId;
+  double delta;
+  String reason;
+  int? refId;
+  DateTime at;
+  String note;
+
+  StockMove({this.id = 0, required this.itemId, required this.delta, required this.reason, this.refId,
+      DateTime? at, this.note = ''}) : at = at ?? DateTime.now();
+
+  static StockMove fromMap(Map<String, Object?> m) => StockMove(
+        id: m['id'] as int,
+        itemId: m['item_id'] as int,
+        delta: (m['delta'] as num).toDouble(),
+        reason: m['reason'] as String,
+        refId: m['ref_id'] as int?,
+        at: DateTime.parse(m['at'] as String),
+        note: (m['note'] ?? '') as String,
+      );
+}
+
+class Expense {
+  int id;
+  int storeId;
+  String category;
+  int amount;
+  DateTime paidAt;
+  String method;
+  String note;
+
+  Expense({this.id = 0, this.storeId = 1, required this.category, required this.amount,
+      DateTime? paidAt, this.method = 'cash', this.note = ''}) : paidAt = paidAt ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'category': category,
+        'amount': amount,
+        'paid_at': paidAt.toIso8601String(),
+        'method': method,
+        'note': note,
+      };
+
+  static Expense fromMap(Map<String, Object?> m) => Expense(
+        id: m['id'] as int,
+        storeId: m['store_id'] as int,
+        category: m['category'] as String,
+        amount: m['amount'] as int,
+        paidAt: DateTime.parse(m['paid_at'] as String),
+        method: (m['method'] ?? 'cash') as String,
+        note: (m['note'] ?? '') as String,
+      );
+}
+
+class Shift {
+  int id;
+  int storeId;
+  DateTime openedAt;
+  DateTime? closedAt;
+  int openingCash;
+  int? countedCash;
+  int expectedCash;
+  String cashier;
+  String note;
+
+  Shift({this.id = 0, this.storeId = 1, required this.openedAt, this.closedAt, this.openingCash = 0,
+      this.countedCash, this.expectedCash = 0, this.cashier = '', this.note = ''});
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'opened_at': openedAt.toIso8601String(),
+        'closed_at': closedAt?.toIso8601String(),
+        'opening_cash': openingCash,
+        'counted_cash': countedCash,
+        'expected_cash': expectedCash,
+        'cashier': cashier,
+        'note': note,
+      };
+
+  static Shift fromMap(Map<String, Object?> m) => Shift(
+        id: m['id'] as int,
+        storeId: m['store_id'] as int,
+        openedAt: DateTime.parse(m['opened_at'] as String),
+        closedAt: m['closed_at'] == null ? null : DateTime.parse(m['closed_at'] as String),
+        openingCash: (m['opening_cash'] ?? 0) as int,
+        countedCash: m['counted_cash'] as int?,
+        expectedCash: (m['expected_cash'] ?? 0) as int,
+        cashier: (m['cashier'] ?? '') as String,
+        note: (m['note'] ?? '') as String,
+      );
+}
+
+class AuditEntry {
+  int id;
+  String actor;
+  String action;
+  String entity;
+  int? entityId;
+  String detail;
+  DateTime at;
+
+  AuditEntry({this.id = 0, this.actor = 'المالك', required this.action, required this.entity,
+      this.entityId, this.detail = '', DateTime? at}) : at = at ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'actor': actor,
+        'action': action,
+        'entity': entity,
+        'entity_id': entityId,
+        'detail': detail,
+        'at': at.toIso8601String(),
+      };
+
+  static AuditEntry fromMap(Map<String, Object?> m) => AuditEntry(
+        id: m['id'] as int,
+        actor: (m['actor'] ?? '') as String,
+        action: m['action'] as String,
+        entity: m['entity'] as String,
+        entityId: m['entity_id'] as int?,
+        detail: (m['detail'] ?? '') as String,
+        at: DateTime.parse(m['at'] as String),
+      );
+}

@@ -1,0 +1,366 @@
+import 'package:flutter/material.dart';
+import '../../app.dart';
+import '../../core/format.dart';
+import '../../core/tax.dart';
+import '../../theme/theme.dart';
+import '../../theme/tokens.dart';
+import '../widgets.dart';
+import 'audit_screen.dart';
+import 'customers_screen.dart';
+import 'expenses_screen.dart';
+import 'privacy_screen.dart';
+import 'shift_screen.dart';
+import 'tax_report_screen.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = Pal.of(context);
+    final s = app.store;
+    final prof = app.profile;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 30),
+          children: [
+            const WHeader(title: 'الإعدادات', subtitle: 'الإصدار 1.0.0'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text('المحل', style: ts(19, 600, p.ink)),
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Column(
+                  children: [
+                    SRow(
+                      icon: 'store',
+                      title: s.name.isEmpty ? 'بيانات المحل' : s.name,
+                      subtitle: s.address.isEmpty ? 'اضغط لإضافة العنوان' : s.address,
+                      showChevron: true,
+                      onTap: _editStore,
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'public',
+                      title: 'الدولة والعملة',
+                      subtitle: '${prof.name} · ${prof.currencySymbol}',
+                      showChevron: true,
+                      onTap: _pickCountry,
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'percent',
+                      title: 'الضريبة',
+                      subtitle:
+                          '${prof.vatLabel} · ${s.taxInclusive ? 'السعر شامل الضريبة' : 'الضريبة تُضاف'}',
+                      showChevron: true,
+                      onTap: () async {
+                        s.taxInclusive = !s.taxInclusive;
+                        await app.updateStore(s);
+                        setState(() {});
+                      },
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'verified_user',
+                      title: 'الرقم الضريبي',
+                      subtitle: s.vatNumber.isEmpty
+                          ? 'غير مسجّل · الفاتورة بدون رمز تحقق'
+                          : vatFmt(s.vatNumber, s.country),
+                      showChevron: true,
+                      onTap: _editStore,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text('البيانات والأمان', style: ts(19, 600, p.ink)),
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Column(
+                  children: [
+                    SRow(
+                      icon: 'group',
+                      title: 'العملاء',
+                      subtitle: 'دفتر العملاء والأرصدة',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const CustomersScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'history',
+                      title: 'سجل التعديلات',
+                      subtitle: 'كل حركة على الفواتير والبيانات',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const AuditScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'lock_clock',
+                      title: 'قفل الوردية',
+                      subtitle: 'مطابقة الدرج وإغلاق الوردية',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const ShiftScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'payments',
+                      title: 'المصاريف',
+                      subtitle: 'مصاريف الشهر والتوزيع',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const ExpensesScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'percent',
+                      title: 'تقرير الضريبة',
+                      subtitle: 'ضريبة المبيعات والمشتريات والصافي',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const TaxReportScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'shield',
+                      title: 'سياسة الخصوصية',
+                      subtitle: 'ما يُحفظ على الجهاز وما لا يُرسل',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'delete',
+                      iconKind: PillKind.bad,
+                      title: 'حذف الحساب وكل البيانات',
+                      subtitle: 'متطلب Google Play · حذف نهائي من الجهاز',
+                      showChevron: true,
+                      onTap: _deleteAccount,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text('التطبيق', style: ts(19, 600, p.ink)),
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Column(
+                  children: [
+                    SRow(
+                      icon: 'dark_mode',
+                      title: 'الوضع الليلي',
+                      subtitle: s.themeMode == 'system'
+                          ? 'مطابق لإعداد النظام'
+                          : s.themeMode == 'dark'
+                              ? 'داكن دائمًا'
+                              : 'فاتح دائمًا',
+                      showChevron: true,
+                      onTap: _pickTheme,
+                    ),
+                    const WDivider(),
+                    const SRow(
+                      icon: 'info',
+                      iconKind: PillKind.ne,
+                      title: 'عن التطبيق',
+                      subtitle: 'وارد 1.0.0 · تطبيق فواتير ومخزون للمحلات الصغيرة',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickTheme() async {
+    final app = AppScope.of(context);
+    final p = Pal.of(context);
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: p.surf,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('الوضع الليلي', style: ts(19, 600, p.ink)),
+            const SizedBox(height: 8),
+            for (final e in {'system': 'مطابق للنظام', 'light': 'فاتح', 'dark': 'داكن'}.entries)
+              SRow(
+                title: e.value,
+                trailing: app.store.themeMode == e.key ? WSym('check', size: 22, color: p.ok) : null,
+                onTap: () async {
+                  await app.setTheme(e.key);
+                  if (mounted) Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickCountry() async {
+    final app = AppScope.of(context);
+    final p = Pal.of(context);
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: p.surf,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('الدولة والعملة', style: ts(19, 600, p.ink)),
+            const SizedBox(height: 8),
+            for (final cp in [CountryProfile.eg, CountryProfile.sa])
+              SRow(
+                icon: 'public',
+                title: cp.name,
+                subtitle: '${cp.currencySymbol} · ${cp.vatLabel}',
+                trailing: app.store.country == cp.code ? WSym('check', size: 22, color: p.ok) : null,
+                onTap: () async {
+                  app.store.country = cp.code;
+                  await app.updateStore(app.store);
+                  if (mounted) Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _editStore() async {
+    final app = AppScope.of(context);
+    final s = app.store;
+    final name = TextEditingController(text: s.name);
+    final phone = TextEditingController(text: s.phone);
+    final address = TextEditingController(text: s.address);
+    final vat = TextEditingController(text: s.vatNumber);
+    final p = Pal.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surf,
+        title: Text('بيانات المحل', style: ts(17, 700, p.ink)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                  controller: name,
+                  style: ts(15, 600, p.ink),
+                  decoration: const InputDecoration(labelText: 'اسم المحل')),
+              TextField(
+                  controller: phone,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  style: ts(15, 600, p.ink),
+                  decoration: const InputDecoration(labelText: 'الهاتف')),
+              TextField(
+                  controller: address,
+                  style: ts(15, 600, p.ink),
+                  decoration: const InputDecoration(labelText: 'العنوان')),
+              TextField(
+                  controller: vat,
+                  textDirection: TextDirection.ltr,
+                  style: ts(15, 600, p.ink),
+                  decoration: const InputDecoration(labelText: 'الرقم الضريبي (اختياري)')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    s.name = name.text.trim();
+    s.phone = phone.text.trim();
+    s.address = address.text.trim();
+    s.vatNumber = vat.text.trim();
+    await app.updateStore(s);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _deleteAccount() async {
+    final app = AppScope.of(context);
+    final p = Pal.of(context);
+    final first = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surf,
+        title: Text('حذف الحساب وكل البيانات', style: ts(17, 700, p.ink)),
+        content: Text(
+          'سيُحذف من هذا الجهاز: بيانات المحل، الفواتير، العملاء، الأصناف، المصروفات، والورديات. لا يمكن استرجاعها بعد الحذف.',
+          style: ts(13.5, 500, p.ink2, height: 1.6),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('متابعة')),
+        ],
+      ),
+    );
+    if (first != true || !mounted) return;
+    final second = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surf,
+        title: Text('تأكيد أخير', style: ts(17, 700, p.bad)),
+        content: Text('اضغط «حذف نهائي» لحذف كل البيانات الآن.', style: ts(13.5, 500, p.ink2)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف نهائي')),
+        ],
+      ),
+    );
+    if (second != true || !mounted) return;
+    await app.deleteEverything();
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حذف كل البيانات')));
+  }
+}

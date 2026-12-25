@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import '../../app.dart';
+import '../../core/format.dart';
+import '../../data/models.dart';
+import '../../theme/theme.dart';
+import '../../theme/tokens.dart';
+import '../widgets.dart';
+import 'invoice_detail_screen.dart';
+import 'new_invoice_screen.dart';
+
+class InvoicesScreen extends StatefulWidget {
+  final ValueChanged<int> onNavigate;
+  const InvoicesScreen({super.key, required this.onNavigate});
+  @override
+  State<InvoicesScreen> createState() => _InvoicesScreenState();
+}
+
+class _InvoicesScreenState extends State<InvoicesScreen> {
+  int filter = 0;
+  String query = '';
+  bool loading = true;
+  List<Invoice> list = [];
+  int todaySales = 0, todayCount = 0;
+  static const labels = ['الكل', 'مدفوعة', 'آجلة', 'مرتجعة'];
+  static const keys = ['all', 'paid', 'due', 'returned'];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = AppScope.of(context).repo;
+    final l = await r.invoices(filter: keys[filter], query: query);
+    final s = await r.salesToday();
+    final c = await r.countToday();
+    if (!mounted) return;
+    setState(() {
+      list = l;
+      todaySales = s;
+      todayCount = c;
+      loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final app = AppScope.of(context);
+    final cur = app.profile.currencySymbol;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 120),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(child: Text('الفواتير', style: ts(26, 700, p.ink, spacing: -0.6))),
+                WIconBtn('search', onPressed: _openSearch),
+                const SizedBox(width: 8),
+                WIconBtn('filter_list', onPressed: () {}),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: WFilterChips(
+              items: labels,
+              index: filter,
+              onChanged: (i) {
+                setState(() => filter = i);
+                _load();
+              },
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: WCard(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Row(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('مبيعات اليوم', style: ts(12, 600, p.ink3)),
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(iso(moneyMinor(todaySales)),
+                              style: ts(21, 700, p.ink, spacing: -0.7),
+                              textDirection: TextDirection.ltr),
+                          const SizedBox(width: 5),
+                          Text(cur, style: ts(13, 600, p.ink2)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  WPill('${iso('$todayCount')} فاتورة', kind: PillKind.ne),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (loading)
+            const Padding(padding: EdgeInsets.all(30), child: LinearProgressIndicator(minHeight: 2))
+          else if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: WEmpty(
+                  icon: 'receipt_long',
+                  title: query.isEmpty ? 'لا فواتير بعد' : 'لا توجد فاتورة بهذا الرقم',
+                  body: query.isEmpty ? 'أول فاتورة تُصدرها ستظهر هنا' : 'جرّب رقمًا آخر',
+                  primaryLabel: query.isEmpty ? 'فاتورة جديدة' : null,
+                  onPrimary: query.isEmpty ? _newInvoice : null,
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < list.length; i++) ...[
+                      if (i > 0) const WDivider(),
+                      SRow(
+                        icon: 'receipt_long',
+                        iconKind: list[i].status == 'returned'
+                            ? PillKind.bad
+                            : list[i].status == 'due'
+                                ? PillKind.warn
+                                : PillKind.acc,
+                        title: 'فاتورة ${iso(list[i].number)}',
+                        subtitle: '${list[i].customerName} · ${arTime(list[i].issuedAt)}',
+                        trailing: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Money(list[i].total, currency: cur, size: 15),
+                            const SizedBox(height: 5),
+                            WPill(
+                              list[i].status == 'returned'
+                                  ? 'مرتجعة'
+                                  : list[i].status == 'due'
+                                      ? 'آجلة'
+                                      : 'مدفوعة',
+                              kind: list[i].status == 'returned'
+                                  ? PillKind.bad
+                                  : list[i].status == 'due'
+                                      ? PillKind.warn
+                                      : PillKind.ok,
+                            ),
+                          ],
+                        ),
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => InvoiceDetailScreen(id: list[i].id)));
+                          _load();
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openSearch() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Pal.of(context).surf,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+          ),
+          child: WSearchField(
+            hint: 'ابحث برقم الفاتورة أو اسم العميل',
+            onChanged: (v) {
+              query = v;
+              _load();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _newInvoice() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
+    _load();
+  }
+}

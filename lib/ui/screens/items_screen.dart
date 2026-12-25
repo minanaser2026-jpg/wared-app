@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import '../../app.dart';
+import '../../core/format.dart';
+import '../../data/models.dart';
+import '../../theme/theme.dart';
+import '../../theme/tokens.dart';
+import '../widgets.dart';
+import 'item_detail_screen.dart';
+import 'new_item_screen.dart';
+
+class ItemsScreen extends StatefulWidget {
+  final ValueChanged<int> onNavigate;
+  const ItemsScreen({super.key, required this.onNavigate});
+  @override
+  State<ItemsScreen> createState() => _ItemsScreenState();
+}
+
+class _ItemsScreenState extends State<ItemsScreen> {
+  int filter = 0;
+  String q = '';
+  List<Item> items = [];
+  bool loading = true;
+  static const labels = ['الكل', 'قاربت على النفاد', 'نفدت'];
+  static const keys = ['all', 'low', 'out'];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = await AppScope.of(context).repo.items(query: q, filter: keys[filter]);
+    if (!mounted) return;
+    setState(() {
+      items = r;
+      loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final app = AppScope.of(context);
+    final cur = app.profile.currencySymbol;
+    final lowCount = items.where((i) => i.stockState != 'ok').length;
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 120),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('الأصناف', style: ts(26, 700, p.ink, spacing: -0.6)),
+                      const SizedBox(height: 4),
+                      Text('${iso('${items.length}')} صنفًا · ${iso('$lowCount')} للمتابعة',
+                          style: ts(12.5, 500, p.ink3)),
+                    ],
+                  ),
+                ),
+                WIconBtn('barcode_scanner', onPressed: () {}),
+                const SizedBox(width: 8),
+                WIconBtn('add', onPressed: _add),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: WSearchField(
+              hint: 'ابحث بالاسم أو الباركود',
+              onChanged: (v) {
+                q = v;
+                _load();
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: WFilterChips(
+              items: labels,
+              index: filter,
+              onChanged: (i) {
+                setState(() => filter = i);
+                _load();
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (loading)
+            const Padding(padding: EdgeInsets.all(30), child: LinearProgressIndicator(minHeight: 2))
+          else if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                child: WEmpty(
+                  icon: 'inventory_2',
+                  title: q.isEmpty ? 'لا أصناف بعد' : 'لا صنف بهذا الاسم',
+                  body: q.isEmpty ? 'أضف أصنافك لتبدأ إصدار الفواتير' : 'جرّب اسمًا آخر',
+                  primaryLabel: q.isEmpty ? 'إضافة صنف' : null,
+                  onPrimary: q.isEmpty ? _add : null,
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const WDivider(),
+                      SRow(
+                        icon: 'inventory_2',
+                        iconKind: items[i].stockState == 'out'
+                            ? PillKind.bad
+                            : items[i].stockState == 'low'
+                                ? PillKind.warn
+                                : PillKind.acc,
+                        title: items[i].name,
+                        subtitle: 'المخزون: ${iso(qty(items[i].stock))} ${items[i].unit}',
+                        trailing: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Money(items[i].sellPrice, currency: cur, size: 15),
+                            const SizedBox(height: 5),
+                            WPill(
+                              items[i].stockState == 'out'
+                                  ? 'نفد'
+                                  : items[i].stockState == 'low'
+                                      ? 'باقٍ ${iso(qty(items[i].stock))}'
+                                      : 'متوفر',
+                              kind: items[i].stockState == 'out'
+                                  ? PillKind.bad
+                                  : items[i].stockState == 'low'
+                                      ? PillKind.warn
+                                      : PillKind.ok,
+                            ),
+                          ],
+                        ),
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => ItemDetailScreen(id: items[i].id)));
+                          _load();
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _add() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewItemScreen()));
+    _load();
+  }
+}

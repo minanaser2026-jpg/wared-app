@@ -1,0 +1,472 @@
+import 'package:sqflite/sqflite.dart';
+import '../core/tax.dart';
+import 'models.dart';
+
+class InvoiceDraft {
+  final List<InvoiceLine> lines;
+  final int? customerId;
+  final String customerName;
+  final String paymentMethod;
+  final int discount;
+  final DateTime? issuedAt;
+  const InvoiceDraft({
+    required this.lines,
+    this.customerId,
+    this.customerName = 'عميل نقدي',
+    this.paymentMethod = 'cash',
+    this.discount = 0,
+    this.issuedAt,
+  });
+
+  int get gross {
+    var sum = 0;
+    for (final l in lines) {
+      sum += l.lineTotal;
+    }
+    return sum - discount;
+  }
+
+  double get qty {
+    var q = 0.0;
+    for (final l in lines) {
+      q += l.qty;
+    }
+    return q;
+  }
+}
+
+class DaySeries {
+  final DateTime day;
+  final int sales;
+  const DaySeries(this.day, this.sales);
+}
+
+class Repo {
+  final Database db;
+  final Store store;
+  Repo(this.db, this.store);
+
+  CountryProfile get profile => CountryProfile.of(store.country);
+
+  static Future<Store> loadStore(Database db) async {
+    final rows = await db.query('stores', limit: 1);
+    if (rows.isEmpty) {
+      final s = Store(name: '', country: 'eg', createdAt: DateTime.now());
+      await db.insert('stores', s.toMap());
+      return s;
+    }
+    return Store.fromMap(rows.first);
+  }
+
+  Future<void> saveStore(Store s) async {
+    await db.update('stores', s.toMap(), where: 'id = ?', whereArgs: [s.id]);
+  }
+
+  Future<List<Item>> items({String query = '', String filter = 'all'}) async {
+    final where = <String>['deleted_at IS NULL'];
+    final args = <Object?>[];
+    if (query.isNotEmpty) {
+      where.add('(name LIKE ? OR barcode LIKE ?)');
+      args..add('%$query%')..add('%$query%');
+    }
+    if (filter == 'low') where.add('stock > 0 AND stock <= low_stock');
+    if (filter == 'out') where.add('stock <= 0');
+    final rows = await db.query('items',
+        where: where.join(' AND '), whereArgs: args, orderBy: 'name COLLATE NOCASE');
+    return rows.map(Item.fromMap).toList();
+  }
+
+  Future<Item?> item(int id) async {
+    final rows = await db.query('items', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : Item.fromMap(rows.first);
+  }
+
+  Future<Item?> itemByBarcode(String code) async {
+    if (code.isEmpty) return null;
+    final rows = await db.query('items',
+        where: 'barcode = ? AND deleted_at IS NULL', whereArgs: [code], limit: 1);
+    return rows.isEmpty ? null : Item.fromMap(rows.first);
+  }
+
+  Future<int> saveItem(Item it) async {
+    if (it.id == 0) {
+      final id = await db.insert('items', it.toMap());
+      await _audit('أضاف الصنف', 'item', id, it.name);
+      return id;
+    }
+    await db.update('items', it.toMap(), where: 'id = ?', whereArgs: [it.id]);
+    await _audit('عدّل الصنف', 'item', it.id, it.name);
+    return it.id;
+  }
+
+  Future<void> deleteItem(int id) async {
+    await db.update('items', {'deleted_at': DateTime.now().toIso8601String()},
+        where: 'id = ?', whereArgs: [id]);
+    await _audit('حذف الصنف', 'item', id, '');
+  }
+
+  Future<int> lowStockCount() async {
+    final r = await db.rawQuery(
+        'SELECT COUNT(*) c FROM items WHERE deleted_at IS NULL AND stock > 0 AND stock <= low_stock');
+    final o = await db.rawQuery(
+        'SELECT COUNT(*) c FROM items WHERE deleted_at IS NULL AND stock <= 0');
+    return ((r.first['c'] as int) + (o.first['c'] as int));
+  }
+
+  Future<List<StockMove>> moves(int itemId, {int days = 30}) async {
+    final from = DateTime.now().subtract(Duration(days: days));
+    final rows = await db.query('stock_moves',
+        where: 'item_id = ? AND at >= ?',
+        whereArgs: [itemId, from.toIso8601String()],
+        orderBy: 'at DESC');
+    return rows.map(StockMove.fromMap).toList();
+  }
+
+  Future<void> adjustStock(int itemId, double delta, String reason, {String note = ''}) async {
+    await db.rawUpdate('UPDATE items SET stock = stock + ? WHERE id = ?', [delta, itemId]);
+    await db.insert('stock_moves', {
+      'store_id': store.id,
+      'item_id': itemId,
+      'delta': delta,
+      'reason': reason,
+      'at': DateTime.now().toIso8601String(),
+      'note': note,
+    });
+  }
+
+  Future<List<Customer>> customers({String query = '', String filter = 'all'}) async {
+    final rows = await db.query('customers',
+        where: 'deleted_at IS NULL', orderBy: 'name COLLATE NOCASE');
+    var list = rows.map(Customer.fromMap).toList();
+    if (query.isNotEmpty) {
+      final q = query.replaceAll(RegExp(r'\D'), '');
+      list = list
+          .where((c) =>
+              c.name.contains(query) ||
+              (q.isNotEmpty && c.phone.replaceAll(RegExp(r'\D'), '').endsWith(q)))
+          .toList();
+    }
+    if (filter == 'due') {
+      final out = <Customer>[];
+      for (final c in list) {
+        if (await balance(c.id) > 0) out.add(c);
+      }
+      return out;
+    }
+    if (filter == 'settled') {
+      final out = <Customer>[];
+      for (final c in list) {
+        if (await balance(c.id) <= 0) out.add(c);
+      }
+      return out;
+    }
+    return list;
+  }
+
+  Future<Customer?> customer(int id) async {
+    final rows = await db.query('customers', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : Customer.fromMap(rows.first);
+  }
+
+  Future<int> saveCustomer(Customer c) async {
+    if (c.id == 0) {
+      final id = await db.insert('customers', c.toMap());
+      await _audit('أضاف عميلًا', 'customer', id, c.name);
+      return id;
+    }
+    await db.update('customers', c.toMap(), where: 'id = ?', whereArgs: [c.id]);
+    await _audit('عدّل عميلًا', 'customer', c.id, c.name);
+    return c.id;
+  }
+
+  Future<int> balance(int customerId) async {
+    final inv = await db.rawQuery(
+        'SELECT COALESCE(SUM(total - paid),0) s FROM invoices WHERE customer_id = ? AND status != ?',
+        [customerId, 'returned']);
+    final pay = await db.rawQuery(
+        'SELECT COALESCE(SUM(amount),0) s FROM payments WHERE customer_id = ?', [customerId]);
+    final fromInvoices = (inv.first['s'] as num).toInt();
+    final paidSeparately = (pay.first['s'] as num).toInt();
+    final result = fromInvoices - paidSeparately;
+    return result < 0 ? 0 : result;
+  }
+
+  Future<int> totalDue() async {
+    final r = await db.rawQuery(
+        'SELECT COALESCE(SUM(total - paid),0) s FROM invoices WHERE status = ?', ['due']);
+    return (r.first['s'] as num).toInt();
+  }
+
+  Future<List<Payment>> payments(int customerId) async {
+    final rows = await db.query('payments',
+        where: 'customer_id = ?', whereArgs: [customerId], orderBy: 'paid_at DESC');
+    return rows.map(Payment.fromMap).toList();
+  }
+
+  Future<void> recordPayment(Payment pay) async {
+    await db.insert('payments', pay.toMap());
+    var left = pay.amount;
+    final dues = await db.query('invoices',
+        where: 'customer_id = ? AND status = ?',
+        whereArgs: [pay.customerId, 'due'],
+        orderBy: 'issued_at ASC');
+    for (final row in dues) {
+      if (left <= 0) break;
+      final inv = Invoice.fromMap(row);
+      final take = left >= inv.due ? inv.due : left;
+      final newPaid = inv.paid + take;
+      await db.update('invoices', {
+        'paid': newPaid,
+        'status': newPaid >= inv.total ? 'paid' : 'due',
+      }, where: 'id = ?', whereArgs: [inv.id]);
+      left -= take;
+    }
+    await _audit('سجّل دفعة', 'payment', pay.customerId, (pay.amount / 100).toStringAsFixed(2));
+  }
+
+  Future<List<Invoice>> invoices({String filter = 'all', String query = '', int limit = 200}) async {
+    final where = <String>[];
+    final args = <Object?>[];
+    if (filter == 'paid') where.add("status = 'paid'");
+    if (filter == 'due') where.add("status = 'due'");
+    if (filter == 'returned') where.add("status = 'returned'");
+    if (query.isNotEmpty) {
+      where.add('(CAST(seq AS TEXT) LIKE ? OR customer_name LIKE ?)');
+      args..add('%$query%')..add('%$query%');
+    }
+    final rows = await db.query('invoices',
+        where: where.isEmpty ? null : where.join(' AND '),
+        whereArgs: args,
+        orderBy: 'issued_at DESC',
+        limit: limit);
+    return rows.map(Invoice.fromMap).toList();
+  }
+
+  Future<Invoice?> invoice(int id) async {
+    final rows = await db.query('invoices', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : Invoice.fromMap(rows.first);
+  }
+
+  Future<List<InvoiceLine>> lines(int invoiceId) async {
+    final rows = await db.query('invoice_lines',
+        where: 'invoice_id = ?', whereArgs: [invoiceId], orderBy: 'id ASC');
+    return rows.map(InvoiceLine.fromMap).toList();
+  }
+
+  Future<Invoice> createInvoice(InvoiceDraft draft) async {
+    final issued = draft.issuedAt ?? DateTime.now();
+    return db.transaction((txn) async {
+      final seqRows = await txn.rawQuery('SELECT COALESCE(MAX(seq),0) m FROM invoices');
+      final seq = (seqRows.first['m'] as int) + 1;
+      final totals = TaxEngine.compute(
+        grossMinor: draft.gross,
+        rate: profile.vatRate,
+        inclusive: store.taxInclusive,
+      );
+      final paidFull = draft.paymentMethod != 'credit';
+      final inv = Invoice(
+        storeId: store.id,
+        seq: seq,
+        customerId: draft.customerId,
+        customerName: draft.customerName,
+        issuedAt: issued,
+        subtotal: totals.subtotalMinor,
+        tax: totals.taxMinor,
+        total: totals.totalMinor,
+        taxRate: profile.vatRate,
+        taxInclusive: store.taxInclusive,
+        paid: paidFull ? totals.totalMinor : 0,
+        status: paidFull ? 'paid' : 'due',
+        paymentMethod: draft.paymentMethod,
+        qr: TaxEngine.qrPayload(
+          sellerName: store.name.isEmpty ? 'وارد' : store.name,
+          vatNumber: store.vatNumber,
+          issuedAt: issued,
+          totalMinor: totals.totalMinor,
+          taxMinor: totals.taxMinor,
+        ),
+      );
+      final id = await txn.insert('invoices', inv.toMap());
+      for (final l in draft.lines) {
+        await txn.insert('invoice_lines', {...l.toMap(), 'invoice_id': id});
+        await txn.rawUpdate('UPDATE items SET stock = stock - ? WHERE id = ?', [l.qty, l.itemId]);
+        await txn.insert('stock_moves', {
+          'store_id': store.id,
+          'item_id': l.itemId,
+          'delta': -l.qty,
+          'reason': 'sale',
+          'ref_id': id,
+          'at': issued.toIso8601String(),
+          'note': '',
+        });
+      }
+      await txn.insert('audit_log', {
+        'store_id': store.id,
+        'actor': 'المالك',
+        'action': 'أصدر فاتورة',
+        'entity': 'invoice',
+        'entity_id': id,
+        'detail': 'فاتورة $seq',
+        'at': issued.toIso8601String(),
+      });
+      return Invoice.fromMap({...inv.toMap(), 'id': id});
+    });
+  }
+
+  Future<void> returnInvoice(int id, {String reason = ''}) async {
+    final inv = await invoice(id);
+    if (inv == null || inv.status == 'returned') return;
+    final ls = await lines(id);
+    for (final l in ls) {
+      await db.rawUpdate('UPDATE items SET stock = stock + ? WHERE id = ?', [l.qty, l.itemId]);
+      await db.insert('stock_moves', {
+        'store_id': store.id,
+        'item_id': l.itemId,
+        'delta': l.qty,
+        'reason': 'return',
+        'ref_id': id,
+        'at': DateTime.now().toIso8601String(),
+        'note': reason,
+      });
+    }
+    await db.update('invoices', {
+      'status': 'returned',
+      'returned_at': DateTime.now().toIso8601String(),
+      'note': reason,
+    }, where: 'id = ?', whereArgs: [id]);
+    await _audit('أرجع فاتورة', 'invoice', id, reason);
+  }
+
+  Future<int> salesToday() async {
+    final start = DateTime.now();
+    final from = DateTime(start.year, start.month, start.day);
+    final r = await db.rawQuery(
+        "SELECT COALESCE(SUM(total),0) s FROM invoices WHERE issued_at >= ? AND status != 'returned'",
+        [from.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  Future<int> salesYesterday() async {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+    final to = DateTime(now.year, now.month, now.day);
+    final r = await db.rawQuery(
+        "SELECT COALESCE(SUM(total),0) s FROM invoices WHERE issued_at >= ? AND issued_at < ? AND status != 'returned'",
+        [from.toIso8601String(), to.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  Future<int> countToday() async {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day);
+    final r = await db.rawQuery(
+        "SELECT COUNT(*) c FROM invoices WHERE issued_at >= ? AND status != 'returned'",
+        [from.toIso8601String()]);
+    return r.first['c'] as int;
+  }
+
+  Future<List<DaySeries>> last7Days() async {
+    final out = <DaySeries>[];
+    final now = DateTime.now();
+    for (var i = 6; i >= 0; i--) {
+      final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
+      final next = day.add(const Duration(days: 1));
+      final r = await db.rawQuery(
+          "SELECT COALESCE(SUM(total),0) s FROM invoices WHERE issued_at >= ? AND issued_at < ? AND status != 'returned'",
+          [day.toIso8601String(), next.toIso8601String()]);
+      out.add(DaySeries(day, (r.first['s'] as num).toInt()));
+    }
+    return out;
+  }
+
+  Future<int> rangeSales(DateTime from, DateTime to) async {
+    final r = await db.rawQuery(
+        "SELECT COALESCE(SUM(total),0) s FROM invoices WHERE issued_at >= ? AND issued_at < ? AND status != 'returned'",
+        [from.toIso8601String(), to.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  Future<int> rangeProfit(DateTime from, DateTime to) async {
+    final r = await db.rawQuery('''
+      SELECT COALESCE(SUM((l.unit_price - COALESCE(i.buy_price,0)) * l.qty),0) s
+      FROM invoice_lines l
+      JOIN invoices v ON v.id = l.invoice_id
+      LEFT JOIN items i ON i.id = l.item_id
+      WHERE v.issued_at >= ? AND v.issued_at < ? AND v.status != 'returned'
+    ''', [from.toIso8601String(), to.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  Future<List<Map<String, Object?>>> topItems(DateTime from, DateTime to, {int limit = 3}) async {
+    return db.rawQuery('''
+      SELECT l.name name, SUM(l.qty) qty, SUM(l.line_total) amount
+      FROM invoice_lines l JOIN invoices v ON v.id = l.invoice_id
+      WHERE v.issued_at >= ? AND v.issued_at < ? AND v.status != 'returned'
+      GROUP BY l.name ORDER BY amount DESC LIMIT ?
+    ''', [from.toIso8601String(), to.toIso8601String(), limit]);
+  }
+
+  Future<int> taxForPeriod(DateTime from, DateTime to) async {
+    final r = await db.rawQuery(
+        "SELECT COALESCE(SUM(tax),0) s FROM invoices WHERE issued_at >= ? AND issued_at < ? AND status != 'returned'",
+        [from.toIso8601String(), to.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  Future<int> saveExpense(Expense e) async {
+    final id = await db.insert('expenses', e.toMap());
+    await _audit('سجّل مصروفًا', 'expense', id, e.category);
+    return id;
+  }
+
+  Future<List<Expense>> expenses({DateTime? from, DateTime? to}) async {
+    final rows = await db.query('expenses',
+        where: from != null ? 'paid_at >= ? AND paid_at < ?' : null,
+        whereArgs: from != null ? [from.toIso8601String(), (to ?? DateTime.now()).toIso8601String()] : null,
+        orderBy: 'paid_at DESC');
+    return rows.map(Expense.fromMap).toList();
+  }
+
+  Future<Shift?> openShift() async {
+    final rows = await db.query('shifts',
+        where: 'closed_at IS NULL', orderBy: 'opened_at DESC', limit: 1);
+    return rows.isEmpty ? null : Shift.fromMap(rows.first);
+  }
+
+  Future<Shift> startShift({int openingCash = 0, String cashier = ''}) async {
+    final s = Shift(storeId: store.id, openedAt: DateTime.now(), openingCash: openingCash, cashier: cashier);
+    final id = await db.insert('shifts', s.toMap());
+    return Shift.fromMap({...s.toMap(), 'id': id});
+  }
+
+  Future<void> closeShift(Shift s, int counted) async {
+    await db.update('shifts', {
+      'closed_at': DateTime.now().toIso8601String(),
+      'counted_cash': counted,
+      'expected_cash': s.expectedCash,
+    }, where: 'id = ?', whereArgs: [s.id]);
+  }
+
+  Future<void> deleteAllData() async {
+    await db.transaction((txn) async {
+      for (final t in [
+        'invoice_lines', 'invoices', 'payments', 'stock_moves', 'expenses', 'shifts', 'audit_log',
+        'customers', 'items', 'stores'
+      ]) {
+        await txn.delete(t);
+      }
+    });
+  }
+
+  Future<void> _audit(String action, String entity, int? id, String detail) async {
+    await db.insert('audit_log', {
+      'store_id': store.id,
+      'actor': 'المالك',
+      'action': action,
+      'entity': entity,
+      'entity_id': id,
+      'detail': detail,
+      'at': DateTime.now().toIso8601String(),
+    });
+  }
+}
