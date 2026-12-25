@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import 'import_items_screen.dart';
 import 'item_detail_screen.dart';
 import 'new_item_screen.dart';
 
@@ -105,6 +106,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
                   body: q.isEmpty ? 'أضف أصنافك لتبدأ إصدار الفواتير' : 'جرّب اسمًا آخر',
                   primaryLabel: q.isEmpty ? 'إضافة صنف' : null,
                   onPrimary: q.isEmpty ? _add : null,
+                  secondaryLabel: q.isEmpty ? 'استيراد من ملف' : null,
+                  onSecondary: q.isEmpty
+                      ? () async {
+                          await Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const ImportItemsScreen()));
+                          _load();
+                        }
+                      : null,
                 ),
               ),
             )
