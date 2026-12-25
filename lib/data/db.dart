@@ -190,6 +190,9 @@ class Db {
 
   /// عمود الهوية العالمية `uid`: هوية المزامنة بين الأجهزة.
   /// الـ`id` الرقمي يفضل محلي للربط بين الجداول — والـ`uid` هو اللي بيسافر.
+  /// نسخة عامة للاختبار والترقية اليدوية.
+  static Future<void> ensureUidColumns(Database db) => _ensureUidColumns(db);
+
   static Future<void> _ensureUidColumns(Database db) async {
     String prefix = 'L';
     try {
