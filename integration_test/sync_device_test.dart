@@ -113,7 +113,9 @@ void main() {
 
     final after = await db.query('invoices');
     // الجهاز التاني ممكن يكون زامن قبلي، فأنا بشوف فاتورته كمان — ده صح.
-    final mine = after.where((r) => r['device_id'] == 'device-$letter').toList();
+    final mine = after
+        .where((r) => (r['uid'] as String?)?.startsWith('device-$letter-') ?? false)
+        .toList();
     expect(mine.length, 1, reason: 'فاتورتي أنا مرة واحدة بالظبط');
     final uids = after.map((r) => r['uid']).toList();
     expect(uids.toSet().length, uids.length, reason: 'مفيش فاتورة مكررة بنفس الهوية');
