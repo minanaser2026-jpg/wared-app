@@ -19,15 +19,13 @@ void main() {
       f.failures.add('بعد حفظ بيانات المحل مش ظهرت الرئيسية');
     }
     // الإعدادات
-    await f.goHome(t);
-    await f.tap(t, ['settings'], step: 'أيقونة الإعدادات');
+    await f.openSettings(t);
     await f.tap(t, ['الدولة والعملة'], step: 'اختيار الدولة');
     await f.back(t);
     await f.tap(t, ['سياسة الخصوصية'], step: 'الخصوصية');
     await f.back(t);
     if (find.text('حذف الحساب وكل البيانات').evaluate().isEmpty) {
-      await f.back(t);
-      await f.tap(t, ['settings'], step: 'الإعدادات تاني');
+      await f.openSettings(t);
     }
     await f.tap(t, ['حذف الحساب وكل البيانات'], step: 'حذف الحساب');
     f.dump(t, 'after-delete-tap');

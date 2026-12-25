@@ -338,7 +338,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          TextButton(key: const Key('btn_save_dialog'), onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
         ],
       ),
     );

@@ -82,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                WIconBtn('settings', onPressed: () => Navigator.of(context)
+                WIconBtn('settings', key: const Key('btn_settings'), onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
                 if (low > 0) ...[
                   const SizedBox(width: 8),

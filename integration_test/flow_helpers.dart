@@ -49,6 +49,32 @@ class Flow {
     return false;
   }
 
+  /// ضغط على عنصر بـKey ثابت — مش بيتأثر بتغيّر النصوص أو الأيقونات.
+  Future<bool> tapKey(WidgetTester t, String key, {String? step}) async {
+    debugPrint('STEP> ${step ?? key}');
+    final f = find.byKey(Key(key));
+    if (f.evaluate().isEmpty) {
+      failures.add('${step ?? ''}: مفتاح "$key" مش موجود');
+      return false;
+    }
+    try {
+      await t.ensureVisible(f.first);
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    } catch (_) {}
+    await t.tap(f.first, warnIfMissed: false);
+    await settle(t);
+    return true;
+  }
+
+  /// يفتح شاشة الإعدادات من الرئيسية بالـKey.
+  Future<void> openSettings(WidgetTester t) async {
+    await goHome(t);
+    await tapKey(t, 'btn_settings', step: 'أيقونة الإعدادات');
+    await waitFor(t, find.text('حذف الحساب وكل البيانات'), seconds: 10);
+  }
+
   Future<bool> fill(WidgetTester t, String label, String value, {String? step}) async {
     debugPrint('FILL> ${step ?? label}');
     final f = find.widgetWithText(TextField, label);
@@ -74,7 +100,14 @@ class Flow {
   }
 
   Future<void> back(WidgetTester t) async {
-    // أيقونات الرجوع في التطبيق نفسه (RTL): chevron_left أو arrow_forward أو arrow_back
+    // زرار الرجوع الموحّد في هيدر الشاشات
+    final keyed = find.byKey(const Key('btn_back'));
+    if (keyed.evaluate().isNotEmpty) {
+      await t.tap(keyed.first, warnIfMissed: false);
+      await settle(t);
+      return;
+    }
+    // احتياطي: أيقونات الرجوع (RTL): chevron_left أو arrow_forward أو arrow_back
     for (final l in ['chevron_left', 'arrow_forward', 'arrow_back', 'رجوع', 'close']) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
@@ -146,10 +179,10 @@ class Flow {
   /// يروح لتاب الرئيسية (شريط التنقل تحت) وبعده أيقونة الإعدادات بتبقى متاحة.
   Future<void> goHome(WidgetTester t) async {
     for (var i = 0; i < 3; i++) {
-      if (find.text('settings').evaluate().isNotEmpty) return; // إحنا في الرئيسية فعلاً
+      if (find.byKey(const Key('btn_settings')).evaluate().isNotEmpty) return; // إحنا في الرئيسية
       if (find.text('الرئيسية').evaluate().isEmpty) await backToShell(t);
-      await tap(t, ['الرئيسية'], step: 'تاب الرئيسية (محاولة ${i + 1})');
-      await waitFor(t, find.text('settings'), seconds: 5);
+      await tapKey(t, 'nav_tab_0', step: 'تاب الرئيسية (محاولة ${i + 1})');
+      await waitFor(t, find.byKey(const Key('btn_settings')), seconds: 5);
       dump(t, 'after-gohome-${i + 1}');
     }
   }

@@ -687,6 +687,7 @@ class WHeader extends StatelessWidget {
         children: [
           if (back)
             GestureDetector(
+              key: const Key('btn_back'),
               onTap: () => Navigator.of(context).maybePop(),
               child: Container(
                 width: 44,

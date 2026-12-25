@@ -84,6 +84,7 @@ class NavBar extends StatelessWidget {
             for (var i = 0; i < items.length; i++)
               if (i == 2)
                 GestureDetector(
+                  key: const Key('nav_tab_2'),
                   onTap: () => onTap(2),
                   child: Transform.translate(
                     offset: const Offset(0, -22),
@@ -104,6 +105,7 @@ class NavBar extends StatelessWidget {
               else
                 Expanded(
                   child: GestureDetector(
+                    key: Key('nav_tab_$i'),
                     onTap: () => onTap(i),
                     behavior: HitTestBehavior.opaque,
                     child: Column(

@@ -24,7 +24,7 @@ void main() {
 
     // عميل
     await f.goHome(t);
-    await f.tap(t, ['settings'], step: 'الإعدادات');
+    await f.openSettings(t);
     await f.tap(t, ['العملاء'], step: 'شاشة العملاء');
     await f.tap(t, ['إضافة عميل'], step: 'إضافة عميل');
     await f.fill(t, 'الاسم', 'محمود');

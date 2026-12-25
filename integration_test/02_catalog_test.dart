@@ -49,7 +49,7 @@ void main() {
     f.dump(t, 'after-item-flow');
 
     // 5) عميل
-    await f.tap(t, ['settings'], step: 'الإعدادات');
+    await f.openSettings(t);
     await f.tap(t, ['العملاء'], step: 'شاشة العملاء');
     await f.tap(t, ['إضافة عميل'], step: 'إضافة عميل');
     await f.fill(t, 'الاسم', 'أحمد علي');
