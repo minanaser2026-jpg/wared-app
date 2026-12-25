@@ -105,18 +105,18 @@ class Flow {
   }
 
   Future<void> back(WidgetTester t) async {
-    // زرار رجوع النظام أولًا — أدق من البحث في الشجرة (المسارين بيكونوا موجودين وقت الانتقال)
-    try {
-      await t.pageBack();
-      await settle(t);
-      return;
-    } catch (_) {}
+    // زرار الرجوع الظاهر في أعلى مسار (آخر واحد في الشجرة) — بيشتغل حتى لو الشاشة بتمنع رجوع النظام
     final keyed = find.byKey(const Key('btn_back'));
     if (keyed.evaluate().isNotEmpty) {
       await t.tap(keyed.last, warnIfMissed: false);
       await settle(t);
       return;
     }
+    try {
+      await t.pageBack();
+      await settle(t);
+      return;
+    } catch (_) {}
     for (final l in ['chevron_left', 'arrow_forward', 'arrow_back', 'رجوع', 'close']) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
