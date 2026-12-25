@@ -104,6 +104,15 @@ class Flow {
     }
   }
 
+  /// يفضل يرجع لورا لحد ما شريط التنقل السفلي يبان.
+  Future<void> backToShell(WidgetTester t) async {
+    for (var i = 0; i < 5; i++) {
+      if (find.text('الرئيسية').evaluate().isNotEmpty) return;
+      await back(t);
+      await settle(t);
+    }
+  }
+
   /// يطبع كل النصوص الظاهرة على الشاشة — للتشخيص لما خطوة تفشل.
   void dump(WidgetTester t, String where) {
     final texts = <String>[];

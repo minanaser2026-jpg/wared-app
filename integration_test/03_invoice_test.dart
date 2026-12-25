@@ -24,7 +24,7 @@ void main() {
     await f.tap(t, ['حفظ الصنف'], step: 'حفظ الصنف');
 
     // فاتورة
-    await f.tap(t, ['الرئيسية'], step: 'الرئيسية');
+    await f.backToShell(t);
     await f.tap(t, ['فاتورة جديدة'], step: 'فاتورة جديدة');
     await f.fill(t, 'ابحث بالاسم أو الباركود', 'أرز');
     await f.tap(t, ['أرز مصري'], step: 'اختيار الصنف');
@@ -44,7 +44,8 @@ void main() {
     // الفواتير + تفاصيل + دفعة/إرجاع
     await f.tap(t, ['الفواتير'], step: 'تاب الفواتير');
     await f.tap(t, ['أرز مصري'], step: 'فتح الفاتورة');
-    await f.tap(t, ['تسجيل دفعة', 'دفعة'], step: 'تسجيل دفعة');
+    f.dump(t, 'invoice-detail');
+    await f.tap(t, ['تسجيل دفعة', 'دفعة', 'المدفوع'], step: 'تسجيل دفعة');
     await f.back(t);
     f.verify();
   });

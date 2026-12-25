@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'flow_helpers.dart';
 
-/// 8 وظائف: إنشاء صنف، تعديل صنف، استيراد أصناف، تعديل كمية، تنبيه النفاد، إنشاء عميل، كشف حساب، رصيد مستحق.
+/// 8 وظائف: استيراد أصناف، إنشاء صنف، تعديل صنف، تعديل كمية/جرد، تنبيه النفاد،
+/// إنشاء عميل، كشف حساب، رصيد مستحق.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final f = Flow('02 الأصناف والعملاء');
@@ -15,35 +16,48 @@ void main() {
     await f.boot(t);
     f.dump(t, 'after-boot');
 
-    // صنف جديد
+    // 1) استيراد أصناف من ملف (متاح في الحالة الفاضية)
     await f.tap(t, ['الأصناف'], step: 'تاب الأصناف');
-    await f.tap(t, ['إضافة صنف', 'صنف جديد', 'add'], step: 'إضافة صنف');
+    await f.tap(t, ['استيراد من ملف'], step: 'استيراد الأصناف');
+    f.dump(t, 'import-screen');
+    await f.back(t);
+
+    // 2) إنشاء صنف
+    await f.tap(t, ['إضافة صنف', 'add'], step: 'إضافة صنف');
     await f.fill(t, 'اسم الصنف', 'أرز مصري');
     await f.fill(t, 'سعر البيع', '25');
     await f.fill(t, 'الكمية الحالية', '20');
     await f.fill(t, 'حد التنبيه', '5');
     await f.tap(t, ['حفظ الصنف'], step: 'حفظ الصنف');
-    if (find.text('أرز مصري').evaluate().isEmpty) {
+    if (!await f.waitFor(t, find.text('أرز مصري'), seconds: 15)) {
       f.failures.add('الصنف مش ظاهر في القائمة بعد الحفظ');
     }
-    // تعديل الصنف
+
+    // 3) تعديل الصنف من شاشة التفاصيل
     await f.tap(t, ['أرز مصري'], step: 'فتح الصنف');
+    f.dump(t, 'item-detail');
+    await f.tap(t, ['edit'], step: 'تعديل الصنف');
     await f.fill(t, 'سعر البيع', '27');
     await f.tap(t, ['حفظ التعديل'], step: 'حفظ تعديل الصنف');
-    await f.back(t);
-    // استيراد
-    await f.tap(t, ['استيراد', 'import'], step: 'استيراد الأصناف');
 
-    // عميل
-    await f.tap(t, ['الرئيسية'], step: 'الرئيسية');
+    // 4) تعديل كمية/جرد من التفاصيل
+    if (find.text('إضافة كمية للمخزون').evaluate().isEmpty) await f.back(t);
+    await f.tap(t, ['إضافة كمية للمخزون'], step: 'إضافة كمية للمخزون');
+    await f.backToShell(t);
+
+    // 5) عميل
     await f.tap(t, ['settings'], step: 'الإعدادات');
     await f.tap(t, ['العملاء'], step: 'شاشة العملاء');
     await f.tap(t, ['إضافة عميل'], step: 'إضافة عميل');
     await f.fill(t, 'الاسم', 'أحمد علي');
     await f.fill(t, 'رقم الهاتف', '01100000000');
     await f.tap(t, ['حفظ'], step: 'حفظ العميل');
+    if (!await f.waitFor(t, find.text('أحمد علي'), seconds: 15)) {
+      f.failures.add('العميل مش ظاهر في القائمة بعد الحفظ');
+    }
     await f.tap(t, ['أحمد علي'], step: 'كشف حساب العميل');
-    await f.back(t);
+    f.dump(t, 'customer-detail');
+    await f.backToShell(t);
     f.verify();
   });
 }

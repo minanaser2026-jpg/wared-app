@@ -22,11 +22,12 @@ void main() {
 
     // تقارير
     await f.tap(t, ['التقارير'], step: 'تاب التقارير');
+    f.dump(t, 'reports');
     await f.tap(t, ['تقرير الضريبة'], step: 'تقرير الضريبة');
     await f.back(t);
 
     // وردية
-    await f.tap(t, ['الرئيسية'], step: 'الرئيسية');
+    await f.backToShell(t);
     await f.tap(t, ['settings'], step: 'الإعدادات');
     await f.tap(t, ['قفل الوردية'], step: 'الوردية');
     await f.tap(t, ['قفل الوردية'], step: 'قفل الوردية');

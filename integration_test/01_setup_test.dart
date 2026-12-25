@@ -24,8 +24,8 @@ void main() {
     await f.back(t);
     await f.tap(t, ['سياسة الخصوصية'], step: 'الخصوصية');
     await f.back(t);
-    await f.tap(t, ['حذف نهائي', 'حذف الحساب'], step: 'حذف الحساب');
-    await f.tap(t, ['تأكيد أخير', 'حذف نهائي', 'متابعة'], step: 'تأكيد الحذف');
+    await f.tap(t, ['حذف الحساب وكل البيانات'], step: 'حذف الحساب');
+    await f.tap(t, ['حذف نهائي'], step: 'تأكيد الحذف');
     await f.settle(t);
     f.verify();
   });
