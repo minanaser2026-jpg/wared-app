@@ -137,9 +137,56 @@ class Db {
     'CREATE INDEX idx_invoices_issued ON invoices(issued_at)',
     'CREATE INDEX idx_lines_invoice ON invoice_lines(invoice_id)',
     'CREATE INDEX idx_moves_item ON stock_moves(item_id)',
+    '''CREATE TABLE outbox(
+      op_id TEXT PRIMARY KEY,
+      device_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      tbl TEXT NOT NULL,
+      row_id TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      hlc INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      pushed INTEGER NOT NULL DEFAULT 0,
+      attempts INTEGER NOT NULL DEFAULT 0
+    )''',
+    '''CREATE TABLE sync_ops(
+      op_id TEXT PRIMARY KEY,
+      applied_at TEXT NOT NULL
+    )''',
+    '''CREATE TABLE sync_state(
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      device_id TEXT NOT NULL,
+      device_series TEXT NOT NULL DEFAULT 'A',
+      last_hlc INTEGER NOT NULL DEFAULT 0,
+      last_op_id TEXT NOT NULL DEFAULT '',
+      last_sync_at TEXT
+    )''',
+    'CREATE INDEX idx_outbox_pushed ON outbox(pushed)',
     'CREATE INDEX idx_items_barcode ON items(barcode)',
     'CREATE INDEX idx_inv_customer ON invoices(customer_id)',
   ];
+
+  /// أعمدة المزامنة على كل جدول قابل للمزامنة (idempotent — تقدر تتنادى أكتر من مرة).
+  static Future<void> _ensureSyncColumns(Database db) async {
+    try {
+      await db.execute("ALTER TABLE sync_state ADD COLUMN last_op_id TEXT NOT NULL DEFAULT ''");
+    } catch (_) {}
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees']) {
+      for (final col in [
+        "updated_at TEXT NOT NULL DEFAULT ''",
+        "device_id TEXT NOT NULL DEFAULT ''",
+        "rev INTEGER NOT NULL DEFAULT 1",
+        'hlc INTEGER NOT NULL DEFAULT 0',
+        'deleted_at TEXT',
+      ]) {
+        try {
+          await db.execute('ALTER TABLE $t ADD COLUMN $col');
+        } catch (_) {
+          // العمود موجود
+        }
+      }
+    }
+  }
 
   static Future<Database> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
@@ -147,15 +194,23 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
           for (final s in _schema) {
             await db.execute(s);
           }
+          await _ensureSyncColumns(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 3) {
+            for (final t in ['outbox', 'sync_ops', 'sync_state']) {
+              final ddl = _schema.firstWhere((x) => x.contains('CREATE TABLE $t('));
+              await db.execute(ddl);
+            }
+            await _ensureSyncColumns(db);
+          }
           if (oldVersion < 2) {
             await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));
             try {
