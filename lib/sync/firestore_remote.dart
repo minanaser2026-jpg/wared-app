@@ -34,6 +34,8 @@ class FirestoreRemote implements SyncRemote {
       for (final op in slice) {
         batch.set(_ops.doc(op.opId), {
           ...op.toJson(),
+          // القواعد بتتحقق من وجود معرّف الجهاز في المستند (بالإنجليزي جمل)
+          'deviceId': op.deviceId,
           'server_ts': FieldValue.serverTimestamp(),
         });
       }

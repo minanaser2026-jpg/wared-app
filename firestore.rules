@@ -20,9 +20,12 @@ service cloud.firestore {
     }
 
     // كل كتابة لازم يكون معاها deviceId (عشان نعرف مين كتب إيه)
+    // التطبيق بيكتب الاتنين (device_id و deviceId) — بنقبل أي واحد فيهم
     function hasDevice() {
-      return request.resource.data.deviceId is string
-        && request.resource.data.deviceId.size() > 0;
+      return (request.resource.data.get('deviceId', '') is string
+              && request.resource.data.get('deviceId', '').size() > 0)
+          || (request.resource.data.get('device_id', '') is string
+              && request.resource.data.get('device_id', '').size() > 0);
     }
 
     match /stores/{storeId} {
