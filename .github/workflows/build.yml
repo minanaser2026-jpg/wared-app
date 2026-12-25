@@ -55,6 +55,7 @@ jobs:
     timeout-minutes: 18
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         test: [01_setup, 02_catalog, 03_invoice, 04_ops, 05_payment]
     name: emulator-${{ matrix.test }}

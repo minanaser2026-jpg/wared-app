@@ -12,6 +12,11 @@ timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null
 if [ $? -ne 0 ]; then echo "[$T] boot timeout"; adb devices; exit 1; fi
 adb devices
 flutter devices
+# القاذف (launcher) بيعلّق على المحاكي البطيء ويطلع ANR dialog فوق التطبيق
+adb shell am force-stop com.google.android.apps.nexuslauncher 2>/dev/null
+adb shell settings put global window_animation_scale 0 2>/dev/null
+adb shell settings put global transition_animation_scale 0 2>/dev/null
+adb shell settings put global animator_duration_scale 0 2>/dev/null
 
 adb logcat -c
 adb logcat > "logcat-$T.txt" 2>&1 &
