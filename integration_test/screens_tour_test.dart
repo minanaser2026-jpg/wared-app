@@ -24,10 +24,26 @@ void main() {
   Future<void> shot(WidgetTester t, String name) async {
     n++;
     final id = '${n.toString().padLeft(2, '0')}_${name}_$mode';
-    // السكربت اللي على الـCI بيقرا السطر ده من اللوج ويصوّر الشاشة بـadb screencap
     debugPrint('SHOT> $id');
-    await Future.delayed(const Duration(milliseconds: 900));
-    await t.pump(const Duration(milliseconds: 100));
+    try {
+      final boundary = shotKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) {
+        debugPrint('SHOT-FAIL> $id: مفيش RepaintBoundary');
+        return;
+      }
+      // 0.6 عشان الذاكرة، وdispose بعد كل صورة
+      final image = await boundary.toImage(pixelRatio: 0.6);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      // مساحة التطبيق الخارجية: بتتسحب بـadb pull من غير run-as ولا tar
+      final dir = Directory('/sdcard/Android/data/com.wared.app/files/shots');
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      File('${dir.path}/$id.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      debugPrint('SHOT-OK> $id');
+    } catch (e) {
+      debugPrint('SHOT-FAIL> $id: $e');
+    }
+    await t.pump(const Duration(milliseconds: 50));
   }
 
   Future<void> settle(WidgetTester t) async {

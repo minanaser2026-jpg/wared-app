@@ -12,29 +12,13 @@ adb shell settings put global transition_animation_scale 0 2>/dev/null
 adb shell settings put global animator_duration_scale 0 2>/dev/null
 
 mkdir -p screenshots
-adb logcat -c 2>/dev/null
-DONE=/tmp/shots_done.txt
-: > "$DONE"
-
-# مصوّر بالخارج: بيقرا سطر SHOT> من اللوج ويصوّر الشاشة فورًا بـscreencap
-(
-  for _ in $(seq 1 4000); do
-    adb logcat -d -s flutter:I 2>/dev/null | grep -o 'SHOT> [A-Za-z0-9_]*' | awk '{print $2}' | sort -u > /tmp/shots_seen.txt
-    while read -r name; do
-      [ -z "$name" ] && continue
-      grep -qx "$name" "$DONE" && continue
-      adb exec-out screencap -p > "screenshots/$name.png" 2>/dev/null
-      if [ -s "screenshots/$name.png" ]; then echo "$name" >> "$DONE"; echo "CAPTURED> $name"; fi
-    done < /tmp/shots_seen.txt
-    sleep 0.4
-  done
-) &
-CAPPER=$!
+adb shell rm -rf /sdcard/Android/data/com.wared.app/files/shots 2>/dev/null
 
 timeout 18m flutter test integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
 RC=$?
-kill $CAPPER 2>/dev/null
 echo "TOUR exit=$RC"
+adb shell ls /sdcard/Android/data/com.wared.app/files/shots 2>/dev/null | head -60
+adb pull /sdcard/Android/data/com.wared.app/files/shots/. screenshots/ 2>&1 | tail -3
 echo "صور اتسحبت: $(ls screenshots/*.png 2>/dev/null | wc -l)"
 mkdir -p screenshots
 if [ -d /tmp/pulled/shots ]; then cp /tmp/pulled/shots/*.png screenshots/ 2>/dev/null; fi
