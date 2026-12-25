@@ -11,9 +11,14 @@ adb shell settings put global window_animation_scale 0 2>/dev/null
 adb shell settings put global transition_animation_scale 0 2>/dev/null
 adb shell settings put global animator_duration_scale 0 2>/dev/null
 
-timeout 18m flutter drive \
-  --driver=test_driver/integration_test.dart \
-  --target=integration_test/screens_tour_test.dart \
-  -d emulator-5554 2>&1 | tee tour-log.txt
-echo "TOUR exit=$?"
-ls -la screenshots | head -60
+mkdir -p /tmp/pulled
+timeout 16m flutter test integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
+RC=$?
+echo "TOUR exit=$RC"
+
+# سحب الصور من مساحة التطبيق (run-as بيشتغل على build debug)
+adb exec-out run-as com.wared.app tar -c files/shots 2>/dev/null | tar -x -C /tmp/pulled 2>/dev/null
+mkdir -p screenshots
+if [ -d /tmp/pulled/shots ]; then cp /tmp/pulled/shots/*.png screenshots/ 2>/dev/null; fi
+echo "صور اتسحبت: $(ls screenshots | wc -l)"
+ls -la screenshots | head -80

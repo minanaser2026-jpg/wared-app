@@ -1,9 +1,13 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
-import 'package:wared/main.dart' as app;
+import 'package:wared/app.dart';
 
 /// جولة صور: تمشي على كل الأقسام وتاخد screenshot لكل شاشة، نهاري وليلي.
 /// مفيش أي assert على المحتوى — أي خطوة تفشل تتسجّل وتكمّل الجولة.
@@ -13,12 +17,26 @@ void main() {
   var n = 0;
   var mode = 'day';
 
+  final shotKey = GlobalKey();
+
+  /// بيصوّر الشجرة كلها من RepaintBoundary وبيكتب PNG على مساحة التطبيق،
+  /// وبعدين السكربت بيسحبها بـ adb run-as.
   Future<void> shot(WidgetTester t, String name) async {
     n++;
     final id = '${n.toString().padLeft(2, '0')}_${name}_$mode';
     debugPrint('SHOT> $id');
     try {
-      await binding.takeScreenshot(id);
+      final boundary = shotKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) {
+        debugPrint('SHOT-FAIL> $id: مفيش RepaintBoundary');
+        return;
+      }
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = Directory('${await getDatabasesPath()}/../files/shots');
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      File('${dir.path}/$id.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      debugPrint('SHOT-OK> $id');
     } catch (e) {
       debugPrint('SHOT-FAIL> $id: $e');
     }
@@ -113,7 +131,9 @@ void main() {
       final dir = await getDatabasesPath();
       await deleteDatabase(p.join(dir, 'wared.db'));
     } catch (_) {}
-    app.main();
+    final state = AppState();
+    await state.init();
+    await t.pumpWidget(RepaintBoundary(key: shotKey, child: WaredApp(state: state)));
     await settle(t);
 
     // ١) الأونبوردنج — أربع صفحات
