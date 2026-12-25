@@ -46,6 +46,25 @@ service cloud.firestore {
       match /shifts/{docId}     { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
       match /audit_log/{docId}  { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
       match /settings/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
+      // سجل الأجهزة: بيحدد أبطأ جهاز نشط — من غيره مفيش ضغط آمن
+      match /_devices/{deviceId} { allow read, write: if isMember(storeId); }
+
+      // snapshot الحالة المضغوطة: المستند manifest + chunk لكل جدول
+      match /_snapshots/{docId} {
+        allow read, write: if isMember(storeId);
+        match /items/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /customers/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /invoices/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /invoice_lines/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /payments/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /stock_moves/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /expenses/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /shifts/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /employees/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /stores/{chunkId}     { allow read, write: if isMember(storeId); }
+        match /settings/{chunkId}     { allow read, write: if isMember(storeId); }
+      }
+
       match /sync_ops/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
     }
 
