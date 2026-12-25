@@ -25,8 +25,9 @@ void main() {
     // عميل
     await f.goHome(t);
     await f.openSettings(t);
-    await f.tap(t, ['العملاء'], step: 'شاشة العملاء');
-    await f.tap(t, ['إضافة عميل'], step: 'إضافة عميل');
+    await f.tapKey(t, 'settings_customers', step: 'شاشة العملاء', fallback: ['العملاء']);
+    await f.waitFor(t, find.text('دفتر العملاء والأرصدة'), seconds: 8);
+    await f.tap(t, ['إضافة عميل', 'person_add'], step: 'إضافة عميل');
     await f.fill(t, 'الاسم', 'محمود');
     await f.fill(t, 'رقم الهاتف', '01200000000');
     await f.tap(t, ['حفظ'], step: 'حفظ العميل');
