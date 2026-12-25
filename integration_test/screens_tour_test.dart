@@ -24,14 +24,10 @@ void main() {
   Future<void> shot(WidgetTester t, String name) async {
     n++;
     final id = '${n.toString().padLeft(2, '0')}_${name}_$mode';
+    // السكربت اللي على الـCI بيقرا السطر ده من اللوج ويصوّر الشاشة بـadb screencap
     debugPrint('SHOT> $id');
-    try {
-      // تصوير من النظام نفسه (مش من ذاكرة التطبيق) — الملف بيتكتب على جهاز الـCI عن طريق الـdriver
-      await binding.takeScreenshot(id);
-      debugPrint('SHOT-OK> $id');
-    } catch (e) {
-      debugPrint('SHOT-FAIL> $id: $e');
-    }
+    await Future.delayed(const Duration(milliseconds: 900));
+    await t.pump(const Duration(milliseconds: 100));
   }
 
   Future<void> settle(WidgetTester t) async {
