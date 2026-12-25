@@ -8,6 +8,7 @@ import 'data/repo.dart';
 import 'sync/engine.dart';
 import 'sync/handlers.dart';
 import 'sync/models.dart';
+import 'sync/sync_controller.dart';
 import 'sync/outbox.dart';
 import 'sync/remote.dart';
 import 'theme/theme.dart';
@@ -19,11 +20,15 @@ class AppState extends ChangeNotifier {
   late Repo repo;
   ThemeMode mode = ThemeMode.system;
 
+  /// حالة المزامنة الظاهرة في الواجهة (تسجيل الدخول، آخر مزامنة، العمليات المعلقة).
+  late SyncController sync;
+
   Future<void> init({Database? database}) async {
     db = database ?? await Db.instance();
     store = await Repo.loadStore(db!);
     repo = Repo(db!, store);
     repo.sync = await _buildSync(db!);
+    sync = SyncController(repo.sync!);
     mode = store.themeMode == 'light'
         ? ThemeMode.light
         : store.themeMode == 'dark'

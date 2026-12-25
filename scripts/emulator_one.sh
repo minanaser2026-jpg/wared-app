@@ -31,6 +31,14 @@ adb exec-out screencap -p > "screenshots/${T}_launch.png"
 adb shell pidof com.wared.app || echo "[$T] APP PROCESS NOT RUNNING"
 adb logcat -d > "logcat-$T-launch.txt"
 grep -iE "AndroidRuntime|FATAL|E/flutter" "logcat-$T-launch.txt" | tail -30
+# صورة أيقونة التطبيق على شاشة الجهاز (اللانشر) — بعد التثبيت
+adb shell input keyevent KEYCODE_HOME 2>/dev/null
+sleep 3
+adb exec-out screencap -p > "screenshots/${T}_launcher_icon.png" 2>/dev/null
+adb shell input swipe 540 2100 540 700 300 2>/dev/null
+sleep 2
+adb exec-out screencap -p > "screenshots/${T}_app_drawer.png" 2>/dev/null
+
 adb shell am force-stop com.wared.app
 
 echo "=== [$T] تشغيل الاختبار"

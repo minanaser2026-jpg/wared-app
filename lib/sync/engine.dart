@@ -16,7 +16,8 @@ import 'snapshot.dart';
 ///   بترتيب زمني — لأن دي حركات مالية/مخزنية لازم تتراكم مش تتكتب فوق بعض.
 class SyncEngine {
   final Database db;
-  final SyncRemote remote;
+  /// بيتغيّر بعد تسجيل الدخول (من NotConfiguredRemote لـFirestoreRemote).
+  SyncRemote remote;
   final Outbox outbox;
   final Hlc hlc;
 

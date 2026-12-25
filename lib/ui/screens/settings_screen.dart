@@ -5,6 +5,7 @@ import '../../core/tax.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import 'sync_screen.dart';
 import 'audit_screen.dart';
 import 'customers_screen.dart';
 import 'employees_screen.dart';

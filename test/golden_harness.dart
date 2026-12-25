@@ -51,7 +51,9 @@ class GoldenHarness {
     await repo.saveCustomer(Customer(name: 'سارة إبراهيم', phone: '01112223334'));
 
     // وقت ثابت عشان الـgolden ما يتغيرش كل مرة (كان بيكتب الساعة الحقيقية)
-    final fixed = DateTime(2026, 12, 25, 10, 30);
+    // لازم يكون «النهارده» عشان الشاشات اللي بتحسب مبيعات اليوم — تاريخ ثابت بيكسر الـgolden كل يوم
+    final now = DateTime.now();
+    final fixed = DateTime(now.year, now.month, now.day, 10, 30);
     // كل نداء للساعة بيزيد ثانية، فالترتيب ثابت (سجل التعديلات كان بيتلخبط
     // لأن صفوف بنفس التوقيت بتيجي بترتيب عشوائي)
     var tick = 0;
