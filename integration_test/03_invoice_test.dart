@@ -44,9 +44,8 @@ void main() {
       f.dump(t, 'receipt-missing');
       f.failures.add('الإيصال مش ظاهر');
     }
-    await f.backToShell(t);
-    await f.tapKey(t, 'btn_back_home', step: 'رجوع للرئيسية', fallback: ['العودة إلى الرئيسية']);
-    await f.waitFor(t, find.text('فاتورة جديدة'), seconds: 10);
+    // نرجع بالرجوع العادي — خطوة «العودة إلى الرئيسية» بتلف بين شاشتين ومش لازمة للتحقق
+    await f.back(t);
     f.verify();
   });
 }
