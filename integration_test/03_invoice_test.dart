@@ -36,12 +36,15 @@ void main() {
       f.failures.add('شاشة نجاح الفاتورة مش ظاهرة');
     }
     await f.tap(t, ['عرض الفاتورة'], step: 'عرض الفاتورة');
-    // الإيصال: لازم يبان الرقم المسلسل والضريبة
+    // الإيصال: لازم يبان الرقم المسلسل والضريبة — ممكن يحتاج خطوة زيادة من تفاصيل الفاتورة
+    if (!await f.waitFor(t, find.text('الرقم المسلسل'), seconds: 6)) {
+      await f.tap(t, ['الإيصال'], step: 'فتح الإيصال');
+    }
     if (!await f.waitFor(t, find.text('الرقم المسلسل'), seconds: 15)) {
       f.dump(t, 'receipt-missing');
       f.failures.add('الإيصال مش ظاهر');
     }
-    await f.back(t);
+    await f.backToShell(t);
     await f.tapKey(t, 'btn_back_home', step: 'رجوع للرئيسية', fallback: ['العودة إلى الرئيسية']);
     await f.waitFor(t, find.text('فاتورة جديدة'), seconds: 10);
     f.verify();

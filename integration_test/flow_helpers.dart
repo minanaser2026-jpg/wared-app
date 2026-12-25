@@ -105,26 +105,26 @@ class Flow {
   }
 
   Future<void> back(WidgetTester t) async {
-    // زرار الرجوع الموحّد في هيدر الشاشات
+    // زرار رجوع النظام أولًا — أدق من البحث في الشجرة (المسارين بيكونوا موجودين وقت الانتقال)
+    try {
+      await t.pageBack();
+      await settle(t);
+      return;
+    } catch (_) {}
     final keyed = find.byKey(const Key('btn_back'));
     if (keyed.evaluate().isNotEmpty) {
-      await t.tap(keyed.first, warnIfMissed: false);
+      await t.tap(keyed.last, warnIfMissed: false);
       await settle(t);
       return;
     }
-    // احتياطي: أيقونات الرجوع (RTL): chevron_left أو arrow_forward أو arrow_back
     for (final l in ['chevron_left', 'arrow_forward', 'arrow_back', 'رجوع', 'close']) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
-        await t.tap(f.first, warnIfMissed: false);
+        await t.tap(f.last, warnIfMissed: false);
         await settle(t);
         return;
       }
     }
-    try {
-      await t.pageBack();
-      await settle(t);
-    } catch (_) {}
   }
 
   /// تشغيل التطبيق. fresh = يمسح قاعدة البيانات (أول تشغيل حقيقي) ويعمل الأونبوردنج وبيانات المحل.
@@ -187,6 +187,7 @@ class Flow {
       }
     }
     for (var i = 0; i < 12; i++) {
+      if (find.byKey(const Key('nav_tab_0')).evaluate().isNotEmpty) return;
       if (find.text('الرئيسية').evaluate().isNotEmpty) return;
       debugPrint('BACK> محاولة ${i + 1}');
       await back(t);
