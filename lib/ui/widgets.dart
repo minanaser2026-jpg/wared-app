@@ -760,17 +760,33 @@ class WBarChart extends StatelessWidget {
           for (var i = 0; i < values.length; i++) ...[
             Expanded(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Container(
-                    height: 86 * (values[i] / maxV).clamp(0.04, 1.0),
-                    decoration: BoxDecoration(
-                      color: i == selected ? p.acc : p.chart2,
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: FractionallySizedBox(
+                        heightFactor: (values[i] / maxV).clamp(0.04, 1.0),
+                        widthFactor: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: i == selected ? p.acc : p.chart2,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(labels[i], style: ts(9.5, 600, i == selected ? p.ink : p.ink3)),
+                  const SizedBox(height: 7),
+                  SizedBox(
+                    height: 13,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(labels[i],
+                          maxLines: 1,
+                          softWrap: false,
+                          style: ts(9.5, 600, i == selected ? p.ink : p.ink3)),
+                    ),
+                  ),
                 ],
               ),
             ),

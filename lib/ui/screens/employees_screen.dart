@@ -1,0 +1,247 @@
+import 'package:flutter/material.dart';
+import '../../app.dart';
+import '../../core/format.dart';
+import '../../data/models.dart';
+import '../../theme/theme.dart';
+import '../../theme/tokens.dart';
+import '../widgets.dart';
+
+class EmployeesScreen extends StatefulWidget {
+  const EmployeesScreen({super.key});
+  @override
+  State<EmployeesScreen> createState() => _EmployeesScreenState();
+}
+
+class _EmployeesScreenState extends State<EmployeesScreen> {
+  List<Employee> list = [];
+  String code = '';
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = AppScope.of(context).repo;
+    final l = await r.employees();
+    final c = await r.ensureStoreCode();
+    if (!mounted) return;
+    setState(() {
+      list = l;
+      code = c;
+      loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final active = list.where((e) => e.active).length;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 30),
+            children: [
+              WHeader(
+                title: 'الموظفون',
+                subtitle: '${iso('${list.length}')} موظفًا · ${iso('$active')} نشط',
+                actions: [WIconBtn('person_add', onPressed: _add)],
+              ),
+              if (loading)
+                const Padding(padding: EdgeInsets.all(30), child: LinearProgressIndicator(minHeight: 2))
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: WCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                    child: Column(
+                      children: [
+                        if (list.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Text('لا موظفين بعد · أضف أول موظف',
+                                style: ts(13, 500, p.ink3)),
+                          )
+                        else
+                          for (var i = 0; i < list.length; i++) ...[
+                            if (i > 0) const WDivider(),
+                            SRow(
+                              leading: WAvatar(list[i].name),
+                              title: list[i].name,
+                              subtitle: '${list[i].roleLabel} · ${list[i].canInvoice ? 'يصدر فواتير' : 'بلا إصدار'}',
+                              trailing: list[i].role == 'owner'
+                                  ? const WPill('المالك', kind: PillKind.acc)
+                                  : list[i].active
+                                      ? const WPill('نشط', kind: PillKind.ok)
+                                      : const WPill('موقوف', kind: PillKind.ne),
+                              onTap: () => _edit(list[i]),
+                            ),
+                          ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: WCard(
+                    child: Row(
+                      children: [
+                        WIt('person_add', kind: PillKind.acc),
+                        const SizedBox(width: 13),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('رمز المحل', style: ts(14.5, 600, p.ink)),
+                              const SizedBox(height: 3),
+                              Text('يُستخدم لربط الموظفين بالمحل', style: ts(12.5, 500, p.ink2)),
+                            ],
+                          ),
+                        ),
+                        Text(code, style: ts(16, 700, p.ink, spacing: 1.5)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: WNote(
+                    icon: 'shield',
+                    text: 'الصلاحيات محفوظة على هذا الجهاز وتُطبَّق على هذا التطبيق. دخول الموظف من هاتفه يحتاج مزامنة وحسابات، ولسه مش متنفذ — الشاشة دي لإدارة الموظفين والصلاحيات محليًا.',
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _add() async {
+    final name = TextEditingController();
+    String role = 'cashier';
+    final p = Pal.of(context);
+    final app = AppScope.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surf,
+        title: Text('موظف جديد', style: ts(17, 700, p.ink)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              style: ts(15, 600, p.ink),
+              decoration: const InputDecoration(hintText: 'اسم الموظف'),
+            ),
+            const SizedBox(height: 12),
+            StatefulBuilder(
+              builder: (ctx2, setLocal) => Row(
+                children: [
+                  for (final r in ['cashier', 'manager'])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: GestureDetector(
+                        onTap: () => setLocal(() => role = r),
+                        child: Container(
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: role == r ? p.acc : p.surf2,
+                            borderRadius: BorderRadius.circular(T.rPill),
+                          ),
+                          child: Text(r == 'cashier' ? 'كاشير' : 'مدير',
+                              style: ts(12, 600, role == r ? p.accInk : p.ink2)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إضافة')),
+        ],
+      ),
+    );
+    if (ok != true || name.text.trim().isEmpty) return;
+    await app.repo.saveEmployee(Employee(
+      storeId: app.store.id,
+      name: name.text.trim(),
+      role: role,
+      canSeeProfit: role == 'manager',
+    ));
+    _load();
+  }
+
+  Future<void> _edit(Employee e) async {
+    final p = Pal.of(context);
+    final app = AppScope.of(context);
+    final d = Employee(
+      id: e.id,
+      storeId: e.storeId,
+      name: e.name,
+      role: e.role,
+      active: e.active,
+      canInvoice: e.canInvoice,
+      canReturn: e.canReturn,
+      canSeeProfit: e.canSeeProfit,
+      canDiscountOver10: e.canDiscountOver10,
+      createdAt: e.createdAt,
+    );
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setLocal) => Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: p.surf,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('صلاحيات ${e.name}', style: ts(19, 600, p.ink)),
+              const SizedBox(height: 8),
+              _toggle('إصدار الفواتير', d.canInvoice, (v) => setLocal(() => d.canInvoice = v)),
+              _toggle('إرجاع فاتورة', d.canReturn, (v) => setLocal(() => d.canReturn = v)),
+              _toggle('الاطلاع على الأرباح', d.canSeeProfit, (v) => setLocal(() => d.canSeeProfit = v)),
+              _toggle('خصم يتجاوز ١٠٪', d.canDiscountOver10,
+                  (v) => setLocal(() => d.canDiscountOver10 = v)),
+              _toggle('الحساب نشط', d.active, (v) => setLocal(() => d.active = v)),
+              const SizedBox(height: 12),
+              WBtn('حفظ', onPressed: () async {
+                await app.repo.saveEmployee(d);
+                if (ctx.mounted) Navigator.of(ctx).pop();
+                _load();
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) {
+    final p = Pal.of(context);
+    return SRow(
+      title: label,
+      trailing: Switch(value: value, activeThumbColor: p.acc, onChanged: onChanged),
+    );
+  }
+}

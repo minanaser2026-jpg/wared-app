@@ -7,6 +7,7 @@ import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'audit_screen.dart';
 import 'customers_screen.dart';
+import 'employees_screen.dart';
 import 'expenses_screen.dart';
 import 'privacy_screen.dart';
 import 'shift_screen.dart';
@@ -147,6 +148,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const TaxReportScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'groups',
+                      title: 'الموظفون والصلاحيات',
+                      subtitle: 'إدارة الفريق والصلاحيات',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const EmployeesScreen())),
                     ),
                     const WDivider(),
                     SRow(

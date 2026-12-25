@@ -458,6 +458,30 @@ class Repo {
     });
   }
 
+  Future<List<Employee>> employees() async {
+    final rows = await db.query('employees', orderBy: 'created_at ASC');
+    return rows.map(Employee.fromMap).toList();
+  }
+
+  Future<int> saveEmployee(Employee e) async {
+    if (e.id == 0) {
+      final id = await db.insert('employees', e.toMap());
+      await _audit('أضاف موظفًا', 'employee', id, e.name);
+      return id;
+    }
+    await db.update('employees', e.toMap(), where: 'id = ?', whereArgs: [e.id]);
+    await _audit('عدّل صلاحيات ${e.name}', 'employee', e.id, e.roleLabel);
+    return e.id;
+  }
+
+  Future<String> ensureStoreCode() async {
+    if (store.storeCode.isNotEmpty) return store.storeCode;
+    final code = (DateTime.now().millisecondsSinceEpoch % 900000 + 100000).toString();
+    store.storeCode = code;
+    await saveStore(store);
+    return code;
+  }
+
   Future<void> _audit(String action, String entity, int? id, String detail) async {
     await db.insert('audit_log', {
       'store_id': store.id,

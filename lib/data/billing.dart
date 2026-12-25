@@ -31,7 +31,14 @@ class BillingService extends ChangeNotifier {
   }
 
   Future<void> init() async {
-    storeAvailable = await _iap.isAvailable();
+    try {
+      storeAvailable = await _iap.isAvailable();
+    } catch (_) {
+      error = 'متجر Google Play غير متاح على هذا الجهاز';
+      loading = false;
+      notifyListeners();
+      return;
+    }
     if (!storeAvailable) {
       loading = false;
       notifyListeners();

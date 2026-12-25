@@ -18,6 +18,7 @@ class Db {
       invoice_seq INTEGER NOT NULL DEFAULT 0,
       tax_inclusive INTEGER NOT NULL DEFAULT 1,
       theme_mode TEXT NOT NULL DEFAULT 'system',
+      store_code TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     )''',
     '''CREATE TABLE customers(
@@ -121,6 +122,18 @@ class Db {
       detail TEXT NOT NULL DEFAULT '',
       at TEXT NOT NULL
     )''',
+    '''CREATE TABLE employees(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      store_id INTEGER NOT NULL DEFAULT 1,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'cashier',
+      active INTEGER NOT NULL DEFAULT 1,
+      can_invoice INTEGER NOT NULL DEFAULT 1,
+      can_return INTEGER NOT NULL DEFAULT 1,
+      can_see_profit INTEGER NOT NULL DEFAULT 0,
+      can_discount_over_10 INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )''',
     'CREATE INDEX idx_invoices_issued ON invoices(issued_at)',
     'CREATE INDEX idx_lines_invoice ON invoice_lines(invoice_id)',
     'CREATE INDEX idx_moves_item ON stock_moves(item_id)',
@@ -134,12 +147,22 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
           for (final s in _schema) {
             await db.execute(s);
+          }
+        },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 2) {
+            await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));
+            try {
+              await db.execute("ALTER TABLE stores ADD COLUMN store_code TEXT NOT NULL DEFAULT ''");
+            } catch (_) {
+              // العمود موجود بالفعل
+            }
           }
         },
       ),

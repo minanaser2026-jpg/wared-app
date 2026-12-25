@@ -55,7 +55,7 @@ class AppState extends ChangeNotifier {
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
   static AppState of(BuildContext context) {
-    final s = context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier;
+    final s = context.getInheritedWidgetOfExactType<AppScope>()?.notifier;
     assert(s != null, 'AppScope غير موجود');
     return s!;
   }

@@ -10,6 +10,7 @@ class Store {
   int invoiceSeq;
   bool taxInclusive;
   String themeMode; // system | light | dark
+  String storeCode;
   DateTime createdAt;
 
   Store({
@@ -24,6 +25,7 @@ class Store {
     this.invoiceSeq = 0,
     this.taxInclusive = true,
     this.themeMode = 'system',
+    this.storeCode = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime(2026);
 
@@ -39,6 +41,7 @@ class Store {
         'invoice_seq': invoiceSeq,
         'tax_inclusive': taxInclusive ? 1 : 0,
         'theme_mode': themeMode,
+        'store_code': storeCode,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -54,6 +57,7 @@ class Store {
         invoiceSeq: (m['invoice_seq'] ?? 0) as int,
         taxInclusive: (m['tax_inclusive'] ?? 1) == 1,
         themeMode: (m['theme_mode'] ?? 'system') as String,
+        storeCode: (m['store_code'] ?? '') as String,
         createdAt: DateTime.parse((m['created_at'] ?? '2026-01-01') as String),
       );
 }
@@ -427,4 +431,58 @@ class AuditEntry {
         detail: (m['detail'] ?? '') as String,
         at: DateTime.parse(m['at'] as String),
       );
+}
+
+class Employee {
+  int id;
+  int storeId;
+  String name;
+  String role; // owner | manager | cashier
+  bool active;
+  bool canInvoice;
+  bool canReturn;
+  bool canSeeProfit;
+  bool canDiscountOver10;
+  DateTime createdAt;
+
+  Employee({
+    this.id = 0,
+    this.storeId = 1,
+    required this.name,
+    this.role = 'cashier',
+    this.active = true,
+    this.canInvoice = true,
+    this.canReturn = true,
+    this.canSeeProfit = false,
+    this.canDiscountOver10 = false,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'name': name,
+        'role': role,
+        'active': active ? 1 : 0,
+        'can_invoice': canInvoice ? 1 : 0,
+        'can_return': canReturn ? 1 : 0,
+        'can_see_profit': canSeeProfit ? 1 : 0,
+        'can_discount_over_10': canDiscountOver10 ? 1 : 0,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  static Employee fromMap(Map<String, Object?> m) => Employee(
+        id: m['id'] as int,
+        storeId: m['store_id'] as int,
+        name: m['name'] as String,
+        role: (m['role'] ?? 'cashier') as String,
+        active: (m['active'] ?? 1) == 1,
+        canInvoice: (m['can_invoice'] ?? 1) == 1,
+        canReturn: (m['can_return'] ?? 1) == 1,
+        canSeeProfit: (m['can_see_profit'] ?? 0) == 1,
+        canDiscountOver10: (m['can_discount_over_10'] ?? 0) == 1,
+        createdAt: DateTime.parse(m['created_at'] as String),
+      );
+
+  String get roleLabel => role == 'owner' ? 'المالك' : role == 'manager' ? 'مدير' : 'كاشير';
 }

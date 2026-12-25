@@ -107,26 +107,25 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
+            child: Column(
               children: [
-                Expanded(
-                  flex: 13,
-                  child: WBtn('فاتورة جديدة', icon: 'add', height: 56, onPressed: _newInvoice),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 10,
-                  child: WBtn('إضافة صنف',
-                      primary: false, icon: 'add_box', height: 56, onPressed: _newItem),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 10,
-                  child: WBtn('مصروف',
-                      primary: false,
-                      icon: 'payments',
-                      height: 56,
-                      onPressed: () => showExpenseSheet(context)),
+                WBtn('فاتورة جديدة', icon: 'add', height: 56, onPressed: _newInvoice),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: WBtn('إضافة صنف',
+                          primary: false, icon: 'add_box', height: 52, onPressed: _newItem),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: WBtn('تسجيل مصروف',
+                          primary: false,
+                          icon: 'payments',
+                          height: 52,
+                          onPressed: () => showExpenseSheet(context)),
+                    ),
+                  ],
                 ),
               ],
             ),
