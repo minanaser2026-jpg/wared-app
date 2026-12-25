@@ -13,6 +13,7 @@ void main() {
       await t.pump();
     } catch (_) {}
     await f.boot(t);
+    f.dump(t, 'after-boot');
 
     // صنف أول
     await f.tap(t, ['الأصناف'], step: 'تاب الأصناف');

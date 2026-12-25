@@ -13,6 +13,7 @@ void main() {
       await t.pump();
     } catch (_) {}
     await f.boot(t);
+    f.dump(t, 'after-boot');
 
     // مصروف
     await f.tap(t, ['مصروف'], step: 'تسجيل مصروف');

@@ -13,6 +13,7 @@ void main() {
       await t.pump();
     } catch (_) {}
     await f.boot(t);
+    f.dump(t, 'after-boot');
     // بيانات المحل اتحفظت → الرئيسية
     if (find.text('فاتورة جديدة').evaluate().isEmpty) {
       f.failures.add('بعد حفظ بيانات المحل مش ظهرت الرئيسية');

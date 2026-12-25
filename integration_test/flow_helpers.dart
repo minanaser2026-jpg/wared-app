@@ -77,14 +77,23 @@ class Flow {
     }
     app.main();
     await settle(t);
-    for (var i = 0; i < 4; i++) {
-      if (find.text('التالي').evaluate().isNotEmpty) {
-        await t.tap(find.text('التالي').first, warnIfMissed: false);
+    // الأونبوردنج ٤ صفحات: زرار كل صفحة اسمه 'التالي' ما عدا الأولى والأخيرة 'ابدأ الآن'.
+    // نضغط لحد ما نوصل لشاشة بيانات المحل.
+    for (var i = 0; i < 10; i++) {
+      if (find.widgetWithText(TextField, 'اسم المحل').evaluate().isNotEmpty) break;
+      final nxt = find.text('التالي');
+      if (nxt.evaluate().isNotEmpty) {
+        await t.tap(nxt.first, warnIfMissed: false);
         await settle(t);
+        continue;
       }
-    }
-    if (find.text('ابدأ الآن').evaluate().isNotEmpty || find.text('تخطي').evaluate().isNotEmpty) {
-      await tap(t, ['ابدأ الآن', 'تخطي'], step: 'أونبوردنج');
+      final start = find.text('ابدأ الآن');
+      if (start.evaluate().isNotEmpty) {
+        await t.tap(start.first, warnIfMissed: false);
+        await settle(t);
+        continue;
+      }
+      await settle(t);
     }
     if (find.widgetWithText(TextField, 'اسم المحل').evaluate().isNotEmpty) {
       await fill(t, 'اسم المحل', storeName, step: 'بيانات المحل');
@@ -95,7 +104,20 @@ class Flow {
     }
   }
 
+  /// يطبع كل النصوص الظاهرة على الشاشة — للتشخيص لما خطوة تفشل.
+  void dump(WidgetTester t, String where) {
+    final texts = <String>[];
+    for (final e in find.byType(Text).evaluate()) {
+      final w = e.widget as Text;
+      if (w.data != null && w.data!.trim().isNotEmpty) texts.add(w.data!.trim());
+    }
+    debugPrint('SCREEN[$where]: ${texts.take(40).join(' | ')}');
+  }
+
   void verify() {
+    if (failures.isNotEmpty) {
+      debugPrint('$tag — ${failures.length} خطوة فشلت');
+    }
     expect(failures, isEmpty, reason: '$tag — خطوات فشلت:\n${failures.join('\n')}');
   }
 }
