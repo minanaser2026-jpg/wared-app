@@ -36,7 +36,12 @@ jobs:
           KS_PW: ${{ secrets.WARED_STORE_PASSWORD }}
           KEY_PW: ${{ secrets.WARED_KEY_PASSWORD }}
         run: |
-          if [ -z "$KS_B64" ]; then echo "no keystore secret, skipping release"; exit 0; fi
+          if [ -z "$KS_B64" ]; then
+            echo "no release keystore secret — ببني release موقّع بمفتاح الـdebug للاختبار"
+            printf 'storePassword=wareddebug\nkeyPassword=wareddebug\nkeyAlias=wareddebug\nstoreFile=%s/android/app/wared-debug.jks\n' "$PWD" > android/key.properties
+            flutter build apk --release --split-per-abi
+            exit 0
+          fi
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
           flutter build appbundle --release
