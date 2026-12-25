@@ -26,18 +26,8 @@ void main() {
     final id = '${n.toString().padLeft(2, '0')}_${name}_$mode';
     debugPrint('SHOT> $id');
     try {
-      final boundary = shotKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) {
-        debugPrint('SHOT-FAIL> $id: مفيش RepaintBoundary');
-        return;
-      }
-      // 0.6 عشان الذاكرة: 1080×2400 خام = 10 ميجا للصورة، والعملية كانت بتموت عند السابعة
-      final image = await boundary.toImage(pixelRatio: 0.6);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      final dir = Directory('${await getDatabasesPath()}/../files/shots');
-      if (!dir.existsSync()) dir.createSync(recursive: true);
-      File('${dir.path}/$id.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      // تصوير من النظام نفسه (مش من ذاكرة التطبيق) — الملف بيتكتب على جهاز الـCI عن طريق الـdriver
+      await binding.takeScreenshot(id);
       debugPrint('SHOT-OK> $id');
     } catch (e) {
       debugPrint('SHOT-FAIL> $id: $e');

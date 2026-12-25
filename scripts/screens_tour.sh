@@ -12,7 +12,10 @@ adb shell settings put global transition_animation_scale 0 2>/dev/null
 adb shell settings put global animator_duration_scale 0 2>/dev/null
 
 mkdir -p /tmp/pulled
-timeout 16m flutter test integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
+timeout 16m flutter drive \
+  --driver=test_driver/integration_test.dart \
+  --target=integration_test/screens_tour_test.dart \
+  -d emulator-5554 2>&1 | tee tour-log.txt
 RC=$?
 echo "TOUR exit=$RC"
 
