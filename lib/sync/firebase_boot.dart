@@ -10,7 +10,7 @@ import 'remote.dart';
 class FirebaseBoot {
   static bool _inited = false;
 
-  static Future<SyncRemote> remoteFor(String storeId) async {
+  static Future<SyncRemote> remoteFor(String storeId, {String? deviceId}) async {
     try {
       if (!_inited) {
         await Firebase.initializeApp();
@@ -18,7 +18,7 @@ class FirebaseBoot {
       }
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return NotConfiguredRemote();
-      final remote = FirestoreRemote(FirebaseFirestore.instance, storeId);
+      final remote = FirestoreRemote(FirebaseFirestore.instance, storeId, deviceId: deviceId);
       await remote.ensureStore(user.uid);
       return remote;
     } catch (_) {

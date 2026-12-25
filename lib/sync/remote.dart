@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'snapshot.dart';
 
 /// الواجهة اللي أي مزوّد سحابي لازم ينفّذها (سوبابيز، أو وهمي في الاختبارات).
 abstract class SyncRemote {
@@ -8,6 +9,17 @@ abstract class SyncRemote {
   /// سحب العمليات الأحدث من نقطة معينة.
   /// المؤشر مركّب (hlc + op_id) لأن جهازين ممكن يطلعوا نفس الـhlc.
   Future<List<SyncOp>> pullOps(int sinceHlc, String sinceOpId, {int limit = 500});
+
+  /// معلومات الـsnapshot الحالي (لو موجود). لو الجهاز مؤشره أقدم من الـwatermark،
+  /// لازم يقرا الـsnapshot الأول — لأن العمليات القديمة اتمسحت.
+  Future<SnapshotInfo?> snapshotInfo() async => null;
+
+  /// صفوف الـsnapshot لجدول واحد.
+  Future<List<Map<String, dynamic>>> snapshotRows(String table, {required int chunks}) async => const [];
+
+  /// بيسجّل مؤشر الجهاز (بيتنادى بعد كل مزامنة ناجحة) — من غير ده الجهاز
+  /// بيتحسب ميت بعد ٣٠ يوم وده اللي بيسمح بالمسح.
+  Future<void> touchDevice(int lastHlc) async {}
 }
 
 /// remote في الذاكرة: بيحاكي السيرفر بنفس قواعد الـidempotency والترتيب.
@@ -31,6 +43,20 @@ class InMemoryRemote implements SyncRemote {
     }
     log.sort((a, b) => a.hlc.compareTo(b.hlc));
   }
+
+  /// snapshot محاكى: watermark + صفوف كل جدول.
+  SnapshotInfo? snap;
+  final Map<String, List<Map<String, dynamic>>> snapRows = {};
+
+  @override
+  Future<SnapshotInfo?> snapshotInfo() async => snap;
+
+  @override
+  Future<List<Map<String, dynamic>>> snapshotRows(String table, {required int chunks}) async =>
+      snapRows[table] ?? const [];
+
+  @override
+  Future<void> touchDevice(int lastHlc) async {}
 
   @override
   Future<List<SyncOp>> pullOps(int sinceHlc, String sinceOpId, {int limit = 500}) async {
@@ -58,6 +84,15 @@ class RemotePausedException implements Exception {
 class NotConfiguredRemote implements SyncRemote {
   @override
   Future<void> pushOps(List<SyncOp> ops) async {}
+
+  @override
+  Future<SnapshotInfo?> snapshotInfo() async => null;
+
+  @override
+  Future<List<Map<String, dynamic>>> snapshotRows(String table, {required int chunks}) async => const [];
+
+  @override
+  Future<void> touchDevice(int lastHlc) async {}
 
   @override
   Future<List<SyncOp>> pullOps(int sinceHlc, String sinceOpId, {int limit = 500}) async => const [];

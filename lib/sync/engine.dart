@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import 'models.dart';
 import 'outbox.dart';
 import 'remote.dart';
+import 'snapshot.dart';
 
 /// محرك المزامنة: يدفع الـoutbox، يسحب الجديد، ويطبّق التغييرات محليًا.
 ///
@@ -36,6 +37,14 @@ class SyncEngine {
   }) : handlers = handlers ?? const {};
 
   Future<SyncResult> sync() async {
+    // قبل السحب: لو الجهاز ده أقدم من الـsnapshot (جهاز جديد أو رجع بعد غياب)،
+    // بيقرا الحالة الجاهزة بدل ما يعيد تشغيل تاريخ اتمسح أصلاً.
+    var snapshotLoaded = 0;
+    final info = await remote.snapshotInfo();
+    if (info != null && info.watermark > 0 && info.watermark > hlc.value) {
+      snapshotLoaded = await _loadSnapshot(info);
+    }
+
     final pending = await outbox.pending();
     if (pending.isNotEmpty) {
       await remote.pushOps(pending);
@@ -60,7 +69,55 @@ class SyncEngine {
       _lastOpId = incoming.last.opId;
     }
     await _saveState();
-    return SyncResult(pushed: pending.length, pulled: incoming.length, applied: applied, skipped: skipped);
+    // تسجيل مؤشر الجهاز — من غير كده بيتحسب ميت بعد ٣٠ يوم
+    try {
+      await remote.touchDevice(hlc.value);
+    } catch (_) {}
+    return SyncResult(
+        pushed: pending.length,
+        pulled: incoming.length,
+        applied: applied,
+        skipped: skipped,
+        snapshotRows: snapshotLoaded);
+  }
+
+  /// بيحمّل صفوف الـsnapshot في الجداول المحلية كما هي (بيانات مادة).
+  /// مابيستبدلش صف محلي أحدث: لو الصف الموجود عنده hlc أكبر، بيسيبه.
+  Future<int> _loadSnapshot(SnapshotInfo info) async {
+    var loaded = 0;
+    for (final entry in info.chunks.entries) {
+      final table = entry.key;
+      if (entry.value <= 0) continue;
+      List<Map<String, dynamic>> rows;
+      try {
+        rows = await remote.snapshotRows(table, chunks: entry.value);
+      } catch (_) {
+        continue; // جدول مش موجود عند النسخة دي — نتخطاه
+      }
+      for (final row in rows) {
+        final id = row['id'];
+        if (id == null) continue;
+        final local = await db.query(table, where: 'id = ?', whereArgs: [id], limit: 1);
+        final incomingHlc = (row['hlc'] as num?)?.toInt() ?? 0;
+        if (local.isEmpty) {
+          try {
+            await db.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
+            loaded++;
+          } catch (_) {}
+        } else {
+          final localHlc = (local.first['hlc'] as num?)?.toInt() ?? 0;
+          if (incomingHlc > localHlc) {
+            try {
+              await db.update(table, row, where: 'id = ?', whereArgs: [id]);
+              loaded++;
+            } catch (_) {}
+          }
+        }
+      }
+    }
+    hlc.observe(info.watermark);
+    await db.update('sync_state', {'last_hlc': info.watermark, 'last_op_id': ''});
+    return loaded;
   }
 
   /// تطبيق عملية واحدة. بترجع false لو كانت متطبقة قبل كده.

@@ -70,11 +70,14 @@ class Hlc {
 
 class SyncResult {
   final int pushed;
+  final int snapshotRows;
   final int pulled;
   final int applied;
   final int skipped;
-  const SyncResult({this.pushed = 0, this.pulled = 0, this.applied = 0, this.skipped = 0});
+  const SyncResult(
+      {this.pushed = 0, this.pulled = 0, this.applied = 0, this.skipped = 0, this.snapshotRows = 0});
 
   @override
-  String toString() => 'SyncResult(pushed=$pushed pulled=$pulled applied=$applied skipped=$skipped)';
+  String toString() =>
+      'SyncResult(pushed=$pushed pulled=$pulled applied=$applied skipped=$skipped snapshot=$snapshotRows)';
 }

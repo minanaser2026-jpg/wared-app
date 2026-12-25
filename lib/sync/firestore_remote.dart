@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'firestore_compaction.dart';
 import 'models.dart';
 import 'remote.dart';
+import 'snapshot.dart';
 
 /// مزامنة على Firestore: كل عملية مستند مستقل في `stores/{storeId}/sync_ops/{opId}`.
 ///
@@ -10,7 +12,13 @@ import 'remote.dart';
 class FirestoreRemote implements SyncRemote {
   final FirebaseFirestore _db;
   final String storeId;
-  FirestoreRemote(this._db, this.storeId);
+  final String? deviceId;
+  FirestoreRemote(this._db, this.storeId, {this.deviceId});
+
+  FirestoreSnapshotReader get _reader => FirestoreSnapshotReader(_db, storeId);
+
+  /// بيتاح لطبقة الضغط.
+  FirebaseFirestore get db => _db;
 
   CollectionReference<Map<String, dynamic>> get _ops =>
       _db.collection('stores').doc(storeId).collection('sync_ops');
@@ -53,6 +61,23 @@ class FirestoreRemote implements SyncRemote {
       return c != 0 ? c : a.opId.compareTo(b.opId);
     });
     return out;
+  }
+
+  @override
+  Future<SnapshotInfo?> snapshotInfo() => _reader.info();
+
+  @override
+  Future<List<Map<String, dynamic>>> snapshotRows(String table, {required int chunks}) =>
+      _reader.rows(table, chunks: chunks);
+
+  @override
+  Future<void> touchDevice(int lastHlc) async {
+    final id = deviceId;
+    if (id == null) return;
+    await _db.collection('stores').doc(storeId).collection('_devices').doc(id).set({
+      'last_hlc': lastHlc,
+      'last_seen': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   /// يتأكد إن المتجر موجود والعضوية مكتوبة (بيتنادى مرة واحدة بعد أول تسجيل دخول).
