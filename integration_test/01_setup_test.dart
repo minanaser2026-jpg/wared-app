@@ -20,14 +20,14 @@ void main() {
     }
     // الإعدادات
     await f.openSettings(t);
-    await f.tap(t, ['الدولة والعملة'], step: 'اختيار الدولة');
+    await f.tapKey(t, 'settings_country', step: 'اختيار الدولة', fallback: ['الدولة والعملة']);
     await f.back(t);
-    await f.tap(t, ['سياسة الخصوصية'], step: 'الخصوصية');
+    await f.tapKey(t, 'settings_privacy', step: 'الخصوصية', fallback: ['سياسة الخصوصية']);
     await f.back(t);
     if (find.text('حذف الحساب وكل البيانات').evaluate().isEmpty) {
       await f.openSettings(t);
     }
-    await f.tap(t, ['حذف الحساب وكل البيانات'], step: 'حذف الحساب');
+    await f.tapKey(t, 'settings_delete', step: 'حذف الحساب', fallback: ['حذف الحساب وكل البيانات']);
     f.dump(t, 'after-delete-tap');
     await f.tap(t, ['متابعة'], step: 'متابعة الحذف');
     await f.tap(t, ['حذف نهائي'], step: 'تأكيد الحذف');

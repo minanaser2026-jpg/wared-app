@@ -142,7 +142,9 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: WBtn(saving ? 'جارٍ الحفظ…' : 'حفظ الفاتورة', onPressed: saving ? null : _save),
+                    child: WBtn(saving ? 'جارٍ الحفظ…' : 'حفظ الفاتورة',
+                        key: const Key('btn_save_invoice'),
+                        onPressed: saving ? null : _save),
                   ),
                 ],
               ),

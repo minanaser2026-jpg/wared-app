@@ -23,12 +23,12 @@ void main() {
     await f.back(t);
 
     // 2) إنشاء صنف
-    await f.tap(t, ['إضافة صنف', 'add'], step: 'إضافة صنف');
+    await f.tapKey(t, 'btn_new_item', step: 'إضافة صنف', fallback: ['إضافة صنف', 'add']);
     await f.fill(t, 'اسم الصنف', 'أرز مصري');
     await f.fill(t, 'سعر البيع', '25');
     await f.fill(t, 'الكمية الحالية', '20');
     await f.fill(t, 'حد التنبيه', '5');
-    await f.tap(t, ['حفظ الصنف'], step: 'حفظ الصنف');
+    await f.tapKey(t, 'btn_save_item', step: 'حفظ الصنف', fallback: ['حفظ الصنف']);
     if (!await f.waitFor(t, find.text('أرز مصري'), seconds: 15)) {
       f.failures.add('الصنف مش ظاهر في القائمة بعد الحفظ');
     }
@@ -38,7 +38,7 @@ void main() {
     f.dump(t, 'item-detail');
     await f.tap(t, ['edit'], step: 'تعديل الصنف');
     await f.fill(t, 'سعر البيع', '27');
-    await f.tap(t, ['حفظ التعديل'], step: 'حفظ تعديل الصنف');
+    await f.tapKey(t, 'btn_save_item', step: 'حفظ تعديل الصنف', fallback: ['حفظ التعديل']);
 
     // 4) تعديل كمية/جرد من التفاصيل
     if (find.text('إضافة كمية للمخزون').evaluate().isEmpty) await f.back(t);
@@ -50,11 +50,11 @@ void main() {
 
     // 5) عميل
     await f.openSettings(t);
-    await f.tap(t, ['العملاء'], step: 'شاشة العملاء');
+    await f.tapKey(t, 'settings_customers', step: 'شاشة العملاء', fallback: ['العملاء']);
     await f.tap(t, ['إضافة عميل'], step: 'إضافة عميل');
     await f.fill(t, 'الاسم', 'أحمد علي');
     await f.fill(t, 'رقم الهاتف', '01100000000');
-    await f.tap(t, ['حفظ'], step: 'حفظ العميل');
+    await f.tapKey(t, 'btn_save_dialog', step: 'حفظ العميل', fallback: ['حفظ']);
     if (!await f.waitFor(t, find.text('أحمد علي'), seconds: 15)) {
       f.failures.add('العميل مش ظاهر في القائمة بعد الحفظ');
     }

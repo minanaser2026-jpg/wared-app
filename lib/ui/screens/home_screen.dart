@@ -115,6 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Expanded(
                       child: WBtn('إضافة صنف',
+                      key: const Key('btn_new_item'),
                           primary: false, icon: 'add_box', height: 52, onPressed: _newItem),
                     ),
                     const SizedBox(width: 10),

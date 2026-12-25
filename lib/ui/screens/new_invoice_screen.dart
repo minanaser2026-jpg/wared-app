@@ -101,6 +101,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                                   Text('لم تُضف أصنافًا بعد', style: ts(14, 600, p.ink2)),
                                   const SizedBox(height: 10),
                                   WBtn('إضافة صنف',
+                                  key: const Key('btn_add_item_to_invoice'),
                                       icon: 'add', height: 46, expand: false, onPressed: _pickItem),
                                 ],
                               ),
@@ -176,6 +177,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                   ),
                   const SizedBox(height: 12),
                   WBtn('مراجعة الفاتورة',
+                      key: const Key('btn_review_invoice'),
                       icon: 'arrow_forward',
                       onPressed: lines.isEmpty
                           ? null

@@ -216,6 +216,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
             ),
             BottomBar(
               child: WBtn(widget.existing == null ? 'حفظ الصنف' : 'حفظ التعديل',
+                  key: const Key('btn_save_item'),
                   onPressed: valid ? _save : null),
             ),
           ],

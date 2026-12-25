@@ -61,6 +61,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const WDivider(),
                     SRow(
                       icon: 'public',
+                      key: const Key('settings_country'),
                       title: 'الدولة والعملة',
                       subtitle: '${prof.name} · ${prof.currencySymbol}',
                       showChevron: true,
@@ -107,6 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     SRow(
                       icon: 'group',
+                      key: const Key('settings_customers'),
                       title: 'العملاء',
                       subtitle: 'دفتر العملاء والأرصدة',
                       showChevron: true,
@@ -161,6 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const WDivider(),
                     SRow(
                       icon: 'shield',
+                      key: const Key('settings_privacy'),
                       title: 'سياسة الخصوصية',
                       subtitle: 'ما يُحفظ على الجهاز وما لا يُرسل',
                       showChevron: true,
@@ -171,6 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SRow(
                       icon: 'delete',
                       iconKind: PillKind.bad,
+                      key: const Key('settings_delete'),
                       title: 'حذف الحساب وكل البيانات',
                       subtitle: 'متطلب Google Play · حذف نهائي من الجهاز',
                       showChevron: true,

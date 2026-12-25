@@ -83,14 +83,25 @@ class FirestoreRemote implements SyncRemote {
   /// يتأكد إن المتجر موجود والعضوية مكتوبة (بيتنادى مرة واحدة بعد أول تسجيل دخول).
   Future<void> ensureStore(String ownerUid) async {
     final ref = _db.collection('stores').doc(storeId);
-    final snap = await ref.get();
-    if (!snap.exists) {
-      await ref.set({
-        'ownerUid': ownerUid,
-        'created_at': FieldValue.serverTimestamp(),
-        'name': '',
-        'country': 'eg',
-      });
+    var exists = false;
+    try {
+      final snap = await ref.get();
+      exists = snap.exists;
+    } on FirebaseException catch (e) {
+      // القواعد بترفض القراءة قبل ما العضوية تتكتب — فبنحاول ننشئ المتجر
+      if (e.code != 'permission-denied') rethrow;
+    }
+    if (!exists) {
+      try {
+        await ref.set({
+          'ownerUid': ownerUid,
+          'created_at': FieldValue.serverTimestamp(),
+          'name': '',
+          'country': 'eg',
+        });
+      } on FirebaseException catch (e) {
+        if (e.code != 'already-exists') rethrow;
+      }
     }
     await ref.collection('members').doc(ownerUid).set({
       'role': 'owner',

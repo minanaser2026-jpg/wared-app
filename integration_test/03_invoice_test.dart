@@ -17,11 +17,11 @@ void main() {
 
     // صنف أول
     await f.tap(t, ['الأصناف'], step: 'تاب الأصناف');
-    await f.tap(t, ['إضافة صنف', 'صنف جديد', 'add'], step: 'إضافة صنف');
+    await f.tapKey(t, 'btn_new_item', step: 'إضافة صنف', fallback: ['إضافة صنف', 'صنف جديد', 'add']);
     await f.fill(t, 'اسم الصنف', 'أرز مصري');
     await f.fill(t, 'سعر البيع', '25');
     await f.fill(t, 'الكمية الحالية', '20');
-    await f.tap(t, ['حفظ الصنف'], step: 'حفظ الصنف');
+    await f.tapKey(t, 'btn_save_item', step: 'حفظ الصنف', fallback: ['حفظ الصنف']);
 
     // فاتورة
     await f.goHome(t);
@@ -30,18 +30,19 @@ void main() {
     await f.tap(t, ['إضافة صنف'], step: 'فتح قائمة الأصناف');
     await f.fillFirst(t, 'أرز', step: 'بحث الأصناف');
     await f.tap(t, ['أرز مصري'], step: 'اختيار الصنف');
-    await f.tap(t, ['مراجعة الفاتورة'], step: 'مراجعة');
-    await f.tap(t, ['حفظ الفاتورة'], step: 'حفظ الفاتورة');
+    await f.tapKey(t, 'btn_review_invoice', step: 'مراجعة', fallback: ['مراجعة الفاتورة']);
+    await f.tapKey(t, 'btn_save_invoice', step: 'حفظ الفاتورة', fallback: ['حفظ الفاتورة']);
     if (find.text('عرض الفاتورة').evaluate().isEmpty) {
       f.failures.add('شاشة نجاح الفاتورة مش ظاهرة');
     }
     await f.tap(t, ['عرض الفاتورة'], step: 'عرض الفاتورة');
     // الإيصال: لازم يبان الرقم المسلسل والضريبة
-    if (find.text('الرقم المسلسل').evaluate().isEmpty) {
+    if (!await f.waitFor(t, find.text('الرقم المسلسل'), seconds: 15)) {
+      f.dump(t, 'receipt-missing');
       f.failures.add('الإيصال مش ظاهر');
     }
     await f.back(t);
-    await f.tap(t, ['العودة إلى الرئيسية'], step: 'رجوع للرئيسية');
+    await f.tapKey(t, 'btn_back_home', step: 'رجوع للرئيسية', fallback: ['العودة إلى الرئيسية']);
     await f.waitFor(t, find.text('فاتورة جديدة'), seconds: 10);
     f.verify();
   });

@@ -122,7 +122,9 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                               MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
                         }),
                         const SizedBox(height: 10),
-                        WBtn('العودة إلى الرئيسية', primary: false, onPressed: () {
+                        WBtn('العودة إلى الرئيسية',
+                            key: const Key('btn_back_home'),
+                            primary: false, onPressed: () {
                           Navigator.of(context).pushAndRemoveUntil(
                               MaterialPageRoute(builder: (_) => const Shell()), (r) => false);
                         }),

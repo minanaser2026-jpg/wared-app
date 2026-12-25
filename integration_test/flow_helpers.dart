@@ -50,10 +50,14 @@ class Flow {
   }
 
   /// ضغط على عنصر بـKey ثابت — مش بيتأثر بتغيّر النصوص أو الأيقونات.
-  Future<bool> tapKey(WidgetTester t, String key, {String? step}) async {
+  Future<bool> tapKey(WidgetTester t, String key, {String? step, List<String> fallback = const []}) async {
     debugPrint('STEP> ${step ?? key}');
     final f = find.byKey(Key(key));
     if (f.evaluate().isEmpty) {
+      if (fallback.isNotEmpty) {
+        debugPrint('KEY> "$key" مش موجود، بجرّب النص');
+        return tap(t, fallback, step: step ?? key);
+      }
       failures.add('${step ?? ''}: مفتاح "$key" مش موجود');
       return false;
     }
@@ -71,7 +75,7 @@ class Flow {
   /// يفتح شاشة الإعدادات من الرئيسية بالـKey.
   Future<void> openSettings(WidgetTester t) async {
     await goHome(t);
-    await tapKey(t, 'btn_settings', step: 'أيقونة الإعدادات');
+    await tapKey(t, 'btn_settings', step: 'أيقونة الإعدادات', fallback: ['settings']);
     await waitFor(t, find.text('حذف الحساب وكل البيانات'), seconds: 10);
   }
 
@@ -163,6 +167,9 @@ class Flow {
       await tap(t, ['ابدأ', 'حفظ البيانات'], step: 'حفظ بيانات المحل');
       await waitFor(t, find.text('فاتورة جديدة'), seconds: 20);
     }
+    debugPrint('KEYS> nav0=${find.byKey(const Key('nav_tab_0')).evaluate().length} '
+        'settings=${find.byKey(const Key('btn_settings')).evaluate().length} '
+        'back=${find.byKey(const Key('btn_back')).evaluate().length}');
   }
 
   /// يفضل يرجع لورا لحد ما شريط التنقل السفلي يبان.
@@ -181,7 +188,7 @@ class Flow {
     for (var i = 0; i < 3; i++) {
       if (find.byKey(const Key('btn_settings')).evaluate().isNotEmpty) return; // إحنا في الرئيسية
       if (find.text('الرئيسية').evaluate().isEmpty) await backToShell(t);
-      await tapKey(t, 'nav_tab_0', step: 'تاب الرئيسية (محاولة ${i + 1})');
+      await tapKey(t, 'nav_tab_0', step: 'تاب الرئيسية (محاولة ${i + 1})', fallback: ['الرئيسية']);
       await waitFor(t, find.byKey(const Key('btn_settings')), seconds: 5);
       dump(t, 'after-gohome-${i + 1}');
     }
