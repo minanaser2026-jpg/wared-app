@@ -70,7 +70,7 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            WSym('add_photo_alternate', size: 26, color: p.ink3),
+                            WSym('add_photo_alternate', size: 34, color: p.ink3),
                             const SizedBox(height: 6),
                             Text('شعار المحل', style: ts(11, 600, p.ink3)),
                           ],

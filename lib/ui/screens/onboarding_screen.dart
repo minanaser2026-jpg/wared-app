@@ -93,15 +93,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              width: 120,
-                              height: 120,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(40),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-                              ),
-                              child: WSym(pg.$4, size: 56, color: Colors.white, weight: 300),
+                            WIconFrame(
+                              pg.$4,
+                              size: 112,
+                              radius: 36,
+                              color: Colors.white,
+                              bg: Colors.white.withValues(alpha: 0.08),
+                              border: Colors.white.withValues(alpha: 0.10),
                             ),
                             const SizedBox(height: 30),
                             Text(pg.$1,

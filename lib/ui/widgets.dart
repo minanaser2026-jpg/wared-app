@@ -605,13 +605,7 @@ class WEmpty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(color: p.accSoft, borderRadius: BorderRadius.circular(32)),
-              alignment: Alignment.center,
-              child: WSym(icon, size: 44, color: p.acc2, weight: 300),
-            ),
+            WIconFrame(icon, size: 96, radius: 32),
             const SizedBox(height: 22),
             Text(title, style: ts(19, 600, p.ink), textAlign: TextAlign.center),
             const SizedBox(height: 8),
@@ -793,6 +787,49 @@ class WBarChart extends StatelessWidget {
             if (i != values.length - 1) const SizedBox(width: 7),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// إطار أيقونة موحّد: الإطار والأيقونة بنسبة متوازنة (الأيقونة ~٦٢٪ من الإطار)
+/// والتوسيط بصري مش هندسي (الحرف بينزل شعرة تحت المركز، فبنرفعه لفوق شوية).
+class WIconFrame extends StatelessWidget {
+  final String icon;
+  final double size;
+  final Color? color;
+  final Color? bg;
+  final Color? border;
+  final double radius;
+  final double iconRatio;
+  const WIconFrame(
+    this.icon, {
+    super.key,
+    this.size = 112,
+    this.color,
+    this.bg,
+    this.border,
+    this.radius = 34,
+    this.iconRatio = 0.62,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final glyph = size * iconRatio;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: bg ?? p.accSoft,
+        borderRadius: BorderRadius.circular(radius),
+        border: border == null ? null : Border.all(color: border!),
+      ),
+      child: Center(
+        child: Transform.translate(
+          offset: Offset(0, -glyph * 0.03),
+          child: WSym(icon, size: glyph, color: color ?? p.acc2, weight: 300),
+        ),
       ),
     );
   }
