@@ -34,8 +34,22 @@ grep -iE "AndroidRuntime|FATAL|E/flutter" "logcat-$T-launch.txt" | tail -30
 adb shell am force-stop com.wared.app
 
 echo "=== [$T] تشغيل الاختبار"
+# تصوير دوري من بره التطبيق: صورة كل ٣ ثواني — مضمونة ومش محتاجة أي كود جوه التطبيق
+rm -f /tmp/stop_cap
+(
+  i=0
+  while [ ! -f /tmp/stop_cap ] && [ "$i" -lt 240 ]; do
+    i=$((i+1))
+    adb exec-out screencap -p > "screenshots/${T}_seq_$(printf %03d "$i").png" 2>/dev/null
+    sleep 3
+  done
+) &
+CAPPER=$!
 timeout 12m flutter test "integration_test/${T}_test.dart" -d emulator-5554
 RC=$?
+touch /tmp/stop_cap
+kill $CAPPER 2>/dev/null
+echo "صور: $(ls screenshots/${T}_seq_*.png 2>/dev/null | wc -l)"
 echo "RESULT $T exit=$RC"
 
 kill $LOGCAT_PID 2>/dev/null
