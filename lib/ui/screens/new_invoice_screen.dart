@@ -62,7 +62,6 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                   WHeader(
                     title: 'فاتورة جديدة',
                     subtitle: 'فاتورة ضريبية مبسطة · ${arDate(DateTime.now())}',
-                    actions: [WIconBtn('more_horiz', onPressed: () {})],
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),

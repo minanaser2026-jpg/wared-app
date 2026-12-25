@@ -60,8 +60,6 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               children: [
                 Expanded(child: Text('الفواتير', style: ts(26, 700, p.ink, spacing: -0.6))),
                 WIconBtn('search', onPressed: _openSearch),
-                const SizedBox(width: 8),
-                WIconBtn('filter_list', onPressed: () {}),
               ],
             ),
           ),

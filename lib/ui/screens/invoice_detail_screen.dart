@@ -65,11 +65,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     title: 'فاتورة ${i.number}',
                     subtitle: arDateTime(i.issuedAt),
                     actions: [
-                      WIconBtn('print',
+                      WIconBtn('receipt',
                           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => ReceiptScreen(invoiceId: i.id)))),
-                      const SizedBox(width: 8),
-                      WIconBtn('more_horiz', onPressed: () {}),
                     ],
                   ),
                   Padding(

@@ -50,7 +50,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   WHeader(
                     title: 'الاشتراك',
                     subtitle: 'خطة المحل · شهري',
-                    actions: [WIconBtn('more_horiz', onPressed: () {})],
                   ),
                   if (b.loading)
                     const Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator())

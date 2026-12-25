@@ -53,7 +53,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           child: WHeader(
             title: 'الإيصال',
             subtitle: 'حراري 80 مم · نسخة المستهلك',
-            actions: [WIconBtn('share', onPressed: () {}), const SizedBox(width: 8)],
+            actions: const [],
           ),
         ),
       ),

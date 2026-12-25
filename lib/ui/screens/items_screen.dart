@@ -65,8 +65,6 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     ],
                   ),
                 ),
-                WIconBtn('barcode_scanner', onPressed: () {}),
-                const SizedBox(width: 8),
                 WIconBtn('add', onPressed: _add),
               ],
             ),

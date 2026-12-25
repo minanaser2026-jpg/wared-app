@@ -84,8 +84,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 WIconBtn('settings', onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
-                const SizedBox(width: 8),
-                WIconBtn('notifications', onPressed: () {}, badge: low > 0),
+                if (low > 0) ...[
+                  const SizedBox(width: 8),
+                  WIconBtn('inventory', onPressed: () => widget.onNavigate(3), badge: true),
+                ],
               ],
             ),
           ),

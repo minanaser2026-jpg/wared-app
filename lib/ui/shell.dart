@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'screens/invoices_screen.dart';
 import 'screens/items_screen.dart';
 import 'screens/reports_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/store_setup_screen.dart';
 import 'widgets.dart';
 
@@ -25,7 +26,7 @@ class _ShellState extends State<Shell> {
       if (!mounted) return;
       if (AppScope.of(context).store.name.isEmpty) {
         Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => const StoreSetupScreen(firstRun: true)));
+            builder: (_) => const OnboardingScreen()));
       }
     });
   }

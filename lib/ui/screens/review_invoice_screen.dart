@@ -141,8 +141,6 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
             BottomBar(
               child: Row(
                 children: [
-                  WSquareBtn('receipt', onPressed: () {}),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: WBtn(saving ? 'جارٍ الحفظ…' : 'حفظ الفاتورة', onPressed: saving ? null : _save),
                   ),
