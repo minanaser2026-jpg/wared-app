@@ -108,14 +108,20 @@ jobs:
             adb logcat -d > logcat_after_launch.txt
             grep -iE "flutter|AndroidRuntime|FATAL|wared" logcat_after_launch.txt | tail -80
 
-            echo "=== 2) الاختبار نفسه"
-            timeout 12m flutter test integration_test/smoke_test.dart -d emulator-5554
-            RC=$?
-            echo "flutter test exit code: $RC"
-            kill $LOGCAT_PID 2>/dev/null
+            adb shell am force-stop com.wared.app
+            echo "=== 2) الاختبارات الأربعة (كل ملف لوحده)"
+            FAILED=0
+            for T in 01_setup 02_catalog 03_invoice 04_ops; do
+              echo "=== ملف $T"
+              timeout 10m flutter test integration_test/${T}_test.dart -d emulator-5554
+              RC=$?
+              echo "RESULT $T exit=$RC"
+              if [ "$RC" != "0" ]; then FAILED=$((FAILED+1)); fi
+            done
+            kill $LOGCAT_PID 2>/dev/null || true
             adb logcat -d > logcat_test.txt
-            grep -iE "flutter|AndroidRuntime|FATAL|wared" logcat_test.txt | tail -120
-            exit $RC
+            echo "ملفات فشلت: $FAILED من 4"
+            exit $FAILED
 
       - name: Upload screenshots and logcat
         if: always()
