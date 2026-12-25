@@ -55,7 +55,7 @@ class Flow {
       await settle(t);
       return;
     } catch (_) {}
-    for (final l in ['رجوع', 'arrow_back']) {
+    for (final l in ['رجوع', 'arrow_back', 'arrow_forward', 'close']) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
         await t.tap(f.first, warnIfMissed: false);
@@ -80,7 +80,10 @@ class Flow {
     // الأونبوردنج ٤ صفحات: زرار كل صفحة اسمه 'التالي' ما عدا الأولى والأخيرة 'ابدأ الآن'.
     // نضغط لحد ما نوصل لشاشة بيانات المحل.
     for (var i = 0; i < 10; i++) {
-      if (find.widgetWithText(TextField, 'اسم المحل').evaluate().isNotEmpty) break;
+      if (find.widgetWithText(TextField, 'اسم المحل').evaluate().isNotEmpty) {
+        dump(t, 'boot-store-setup');
+        break;
+      }
       final nxt = find.text('التالي');
       if (nxt.evaluate().isNotEmpty) {
         await t.tap(nxt.first, warnIfMissed: false);
@@ -96,6 +99,7 @@ class Flow {
       await settle(t);
     }
     if (find.widgetWithText(TextField, 'اسم المحل').evaluate().isNotEmpty) {
+      dump(t, 'boot-before-fill');
       await fill(t, 'اسم المحل', storeName, step: 'بيانات المحل');
       await fill(t, 'رقم الهاتف', '01000000000');
       await fill(t, 'العنوان', 'شارع الجمهورية، المنيا');
