@@ -119,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: WBtn('تسجيل مصروف',
+                      child: WBtn('مصروف',
                           primary: false,
                           icon: 'payments',
                           height: 52,
