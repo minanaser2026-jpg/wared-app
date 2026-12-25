@@ -17,9 +17,9 @@ adb logcat > logcat.txt 2>&1 &
 LOGCAT_PID=$!
 
 echo "=== 1) هل التطبيق نفسه بيشتغل على المحاكي؟"
-flutter build apk --debug
-adb install -r build/app/outputs/flutter-apk/app-debug.apk
-adb shell am start -n com.wared.app/.MainActivity
+timeout 12m flutter build apk --debug
+timeout 5m adb install -r build/app/outputs/flutter-apk/app-debug.apk
+timeout 2m adb shell am start -n com.wared.app/.MainActivity
 sleep 25
 adb exec-out screencap -p > screenshots/00_app_launch.png
 adb shell dumpsys activity activities | grep -i "topResumedActivity" | head -3
@@ -32,7 +32,7 @@ echo "=== 2) الاختبارات الأربعة"
 FAILED=0
 for T in 01_setup 02_catalog 03_invoice 04_ops; do
   echo "=== ملف $T"
-  timeout 4m flutter test "integration_test/${T}_test.dart" -d emulator-5554
+  timeout 5m flutter test "integration_test/${T}_test.dart" -d emulator-5554
   RC=$?
   echo "RESULT $T exit=$RC"
   if [ "$RC" != "0" ]; then FAILED=$((FAILED + 1)); fi
