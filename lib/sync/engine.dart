@@ -145,10 +145,25 @@ class SyncEngine {
     return true;
   }
 
+  /// بيدوّر على الصف المحلي بالهوية العالمية أولًا، وبعدين بالـid القديم
+  /// (توافق مع صفوف اتزامنت قبل وجود الـuid).
+  Future<List<Map<String, Object?>>> _findByUid(String table, String rowId) async {
+    final byUid = await db.query(table, where: 'uid = ?', whereArgs: [rowId], limit: 1);
+    if (byUid.isNotEmpty) return byUid;
+    if (int.tryParse(rowId) != null) {
+      return db.query(table, where: 'id = ?', whereArgs: [rowId], limit: 1);
+    }
+    return const [];
+  }
+
   Future<void> _applyUpsert(SyncOp op) async {
-    final rows = await db.query(op.tbl, where: 'id = ?', whereArgs: [op.rowId], limit: 1);
+    final rows = await _findByUid(op.tbl, op.rowId);
+    final payload = Map<String, dynamic>.from(op.payload)
+      ..remove('id') // الـid محلي — ما بنفرضش id جهاز تاني على قاعدة محلية
+      ..['uid'] = op.rowId;
     if (rows.isEmpty) {
-      await db.insert(op.tbl, {...op.payload, 'id': op.rowId, 'hlc': op.hlc}, conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert(op.tbl, {...payload, 'hlc': op.hlc},
+          conflictAlgorithm: ConflictAlgorithm.replace);
       return;
     }
     final localHlc = (rows.first['hlc'] as num?)?.toInt() ?? 0;
@@ -156,16 +171,17 @@ class SyncEngine {
     // آخر تعديل بيفوز؛ وعند التعادل الجهاز الأكبر معرّفًا بيكسب (ترتيب ثابت عند الجميع)
     final wins = op.hlc > localHlc || (op.hlc == localHlc && op.deviceId.compareTo(localDev) > 0);
     if (!wins) return;
-    await db.update(op.tbl, {...op.payload, 'hlc': op.hlc}, where: 'id = ?', whereArgs: [op.rowId]);
+    await db.update(op.tbl, {...payload, 'hlc': op.hlc},
+        where: 'id = ?', whereArgs: [rows.first['id']]);
   }
 
   Future<void> _applyDelete(SyncOp op) async {
-    final rows = await db.query(op.tbl, where: 'id = ?', whereArgs: [op.rowId], limit: 1);
+    final rows = await _findByUid(op.tbl, op.rowId);
     if (rows.isEmpty) return;
     final localHlc = (rows.first['hlc'] as num?)?.toInt() ?? 0;
     if (op.hlc < localHlc) return; // تعديل أحدث من الحذف بيكسب
     await db.update(op.tbl, {'deleted_at': op.createdAt, 'hlc': op.hlc},
-        where: 'id = ?', whereArgs: [op.rowId]);
+        where: 'id = ?', whereArgs: [rows.first['id']]);
   }
 
   Future<void> _saveState() async {

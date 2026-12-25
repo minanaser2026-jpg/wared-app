@@ -70,6 +70,19 @@ class Repo {
     await db.update('stores', s.toMap(), where: 'id = ?', whereArgs: [s.id]);
   }
 
+  /// هوية عالمية للصف: `<deviceId>-<table>-<id>`. بتتولد مرة واحدة وبتفضل ثابتة.
+  /// الـ`id` الرقمي محلي بس — لو اتبعت لجهاز تاني ممكن يتعارض مع صف عنده.
+  Future<String> uidFor(String table, int id, {DatabaseExecutor? tx}) async {
+    final t = tx ?? db;
+    final rows = await t.query(table, columns: ['uid'], where: 'id = ?', whereArgs: [id], limit: 1);
+    final existing = rows.isEmpty ? null : (rows.first['uid'] as String?);
+    if (existing != null && existing.isNotEmpty) return existing;
+    final dev = sync?.deviceId ?? 'local';
+    final uid = '$dev-$table-$id';
+    await t.update(table, {'uid': uid}, where: 'id = ?', whereArgs: [id]);
+    return uid;
+  }
+
   Future<List<Item>> items({String query = '', String filter = 'all'}) async {
     final where = <String>['deleted_at IS NULL'];
     final args = <Object?>[];
@@ -99,23 +112,25 @@ class Repo {
   Future<int> saveItem(Item it) async {
     if (it.id == 0) {
       final id = await db.insert('items', it.toMap());
+      final uid = await uidFor('items', id);
       await sync?.record(
         deviceId: sync!.deviceId,
         kind: 'upsert',
         tbl: 'items',
-        rowId: '$id',
-        payload: {...it.toMap(), 'id': id},
+        rowId: uid,
+        payload: {...it.toMap(), 'id': id, 'uid': uid},
       );
       await _audit('أضاف الصنف', 'item', id, it.name);
       return id;
     }
     await db.update('items', it.toMap(), where: 'id = ?', whereArgs: [it.id]);
+    final uid = await uidFor('items', it.id);
     await sync?.record(
       deviceId: sync!.deviceId,
       kind: 'upsert',
       tbl: 'items',
-      rowId: '${it.id}',
-      payload: {...it.toMap(), 'id': it.id},
+      rowId: uid,
+      payload: {...it.toMap(), 'id': it.id, 'uid': uid},
     );
     await _audit('عدّل الصنف', 'item', it.id, it.name);
     return it.id;
@@ -124,7 +139,8 @@ class Repo {
   Future<void> deleteItem(int id) async {
     await db.update('items', {'deleted_at': DateTime.now().toIso8601String()},
         where: 'id = ?', whereArgs: [id]);
-    await sync?.record(deviceId: sync!.deviceId, kind: 'delete', tbl: 'items', rowId: '$id', payload: {});
+    final uid = await uidFor('items', id);
+    await sync?.record(deviceId: sync!.deviceId, kind: 'delete', tbl: 'items', rowId: uid, payload: {});
     await _audit('حذف الصنف', 'item', id, '');
   }
 
@@ -194,10 +210,26 @@ class Repo {
   Future<int> saveCustomer(Customer c) async {
     if (c.id == 0) {
       final id = await db.insert('customers', c.toMap());
+      final uid = await uidFor('customers', id);
+      await sync?.record(
+        deviceId: sync!.deviceId,
+        kind: 'upsert',
+        tbl: 'customers',
+        rowId: uid,
+        payload: {...c.toMap(), 'id': id, 'uid': uid},
+      );
       await _audit('أضاف عميلًا', 'customer', id, c.name);
       return id;
     }
     await db.update('customers', c.toMap(), where: 'id = ?', whereArgs: [c.id]);
+    final cuid = await uidFor('customers', c.id);
+    await sync?.record(
+      deviceId: sync!.deviceId,
+      kind: 'upsert',
+      tbl: 'customers',
+      rowId: cuid,
+      payload: {...c.toMap(), 'id': c.id, 'uid': cuid},
+    );
     await _audit('عدّل عميلًا', 'customer', c.id, c.name);
     return c.id;
   }
@@ -228,13 +260,19 @@ class Repo {
 
   Future<void> recordPayment(Payment pay) async {
     final payId = await db.insert('payments', pay.toMap());
+    final payUid = await uidFor('payments', payId);
+    final custUid = await uidFor('customers', pay.customerId);
+    final invUid = pay.invoiceId == null ? null : await uidFor('invoices', pay.invoiceId!);
     await sync?.record(
       deviceId: sync!.deviceId,
       kind: 'op',
       tbl: 'payments',
-      rowId: '$payId',
+      rowId: payUid,
       payload: {
         'handler': 'payment.record',
+        'uid': payUid,
+        'customer_uid': custUid,
+        'invoice_uid': invUid,
         'customer_id': pay.customerId,
         'invoice_id': pay.invoiceId,
         'amount': pay.amount,
@@ -324,6 +362,7 @@ class Repo {
         ),
       );
       final id = await txn.insert('invoices', inv.toMap());
+      final invUid = await uidFor('invoices', id, tx: txn);
       for (final l in draft.lines) {
         await txn.insert('invoice_lines', {...l.toMap(), 'invoice_id': id});
         await txn.rawUpdate('UPDATE items SET stock = stock - ? WHERE id = ?', [l.qty, l.itemId]);
@@ -337,16 +376,25 @@ class Repo {
           'note': '',
         });
       }
+      final custUid2 = draft.customerId == null
+          ? null
+          : await uidFor('customers', draft.customerId!, tx: txn);
+      final lineUids = <String>[];
+      for (final l in draft.lines) {
+        lineUids.add(await uidFor('items', l.itemId, tx: txn));
+      }
       await sync?.record(
         deviceId: sync!.deviceId,
         kind: 'op',
         tbl: 'invoices',
-        rowId: '$id',
+        rowId: invUid,
         tx: txn,
         payload: {
           'handler': 'invoice.issue',
+          'uid': invUid,
           'series': sync!.series,
           'seq': seq,
+          'customer_uid': custUid2,
           'customer_id': draft.customerId,
           'customer_name': draft.customerName,
           'issued_at': issued.toIso8601String(),
@@ -359,13 +407,14 @@ class Repo {
           'status': paidFull ? 'paid' : 'due',
           'payment_method': draft.paymentMethod,
           'lines': [
-            for (final l in draft.lines)
+            for (var i = 0; i < draft.lines.length; i++)
               {
-                'item_id': l.itemId,
-                'name': l.name,
-                'qty': l.qty,
-                'unit_price': l.unitPrice,
-                'line_total': l.lineTotal,
+                'item_uid': lineUids[i],
+                'item_id': draft.lines[i].itemId,
+                'name': draft.lines[i].name,
+                'qty': draft.lines[i].qty,
+                'unit_price': draft.lines[i].unitPrice,
+                'line_total': draft.lines[i].lineTotal,
               }
           ],
         },

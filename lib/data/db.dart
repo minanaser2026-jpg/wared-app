@@ -188,13 +188,41 @@ class Db {
     }
   }
 
+  /// عمود الهوية العالمية `uid`: هوية المزامنة بين الأجهزة.
+  /// الـ`id` الرقمي يفضل محلي للربط بين الجداول — والـ`uid` هو اللي بيسافر.
+  static Future<void> _ensureUidColumns(Database db) async {
+    String prefix = 'L';
+    try {
+      final st = await db.query('sync_state', where: 'id = 1', limit: 1);
+      final dev = st.isEmpty ? '' : (st.first['device_id'] as String? ?? '');
+      if (dev.isNotEmpty) prefix = dev;
+    } catch (_) {}
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees']) {
+      try {
+        await db.execute('ALTER TABLE $t ADD COLUMN uid TEXT');
+      } catch (_) {
+        // العمود موجود
+      }
+      // تعبئة الصفوف القديمة بهوية ثابتة مبنية على الجهاز (ما تتغيّرش بعد كده)
+      try {
+        await db.rawUpdate(
+            "UPDATE $t SET uid = ? || '-' || '$t-' || id WHERE uid IS NULL OR uid = ''", [prefix]);
+      } catch (_) {}
+      try {
+        await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_${t}_uid ON $t(uid)');
+      } catch (_) {
+        // لو فيه تكرار قديم، الفهرس بيتخطى لحد ما يتصلح
+      }
+    }
+  }
+
   static Future<Database> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
     final dbPath = path ?? p.join(await f.getDatabasesPath(), 'wared.db');
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -202,6 +230,7 @@ class Db {
             await db.execute(s);
           }
           await _ensureSyncColumns(db);
+          await _ensureUidColumns(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -210,6 +239,9 @@ class Db {
               await db.execute(ddl);
             }
             await _ensureSyncColumns(db);
+          }
+          if (oldVersion < 4) {
+            await _ensureUidColumns(db);
           }
           if (oldVersion < 2) {
             await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));
