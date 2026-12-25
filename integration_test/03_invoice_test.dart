@@ -24,7 +24,7 @@ void main() {
     await f.tap(t, ['حفظ الصنف'], step: 'حفظ الصنف');
 
     // فاتورة
-    await f.backToShell(t);
+    await f.goHome(t);
     await f.tap(t, ['فاتورة جديدة'], step: 'فاتورة جديدة');
     await f.fill(t, 'ابحث بالاسم أو الباركود', 'أرز');
     await f.tap(t, ['أرز مصري'], step: 'اختيار الصنف');

@@ -27,7 +27,7 @@ void main() {
     await f.back(t);
 
     // وردية
-    await f.backToShell(t);
+    await f.goHome(t);
     await f.tap(t, ['settings'], step: 'الإعدادات');
     await f.tap(t, ['قفل الوردية'], step: 'الوردية');
     await f.tap(t, ['قفل الوردية'], step: 'قفل الوردية');

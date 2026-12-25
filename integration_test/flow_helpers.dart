@@ -29,6 +29,10 @@ class Flow {
     for (final l in labels) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
+        try {
+          await t.ensureVisible(f.first);
+          await t.pump(const Duration(milliseconds: 150));
+        } catch (_) {}
         await t.tap(f.first, warnIfMissed: false);
         await settle(t);
         return true;
@@ -115,6 +119,12 @@ class Flow {
       await back(t);
       await settle(t);
     }
+  }
+
+  /// يروح لتاب الرئيسية (شريط التنقل تحت) وبعده أيقونة الإعدادات بتبقى متاحة.
+  Future<void> goHome(WidgetTester t) async {
+    if (find.text('الرئيسية').evaluate().isEmpty) await backToShell(t);
+    await tap(t, ['الرئيسية'], step: 'تاب الرئيسية');
   }
 
   /// يطبع كل النصوص الظاهرة على الشاشة — للتشخيص لما خطوة تفشل.
