@@ -112,8 +112,15 @@ void main() {
     print('SYNC> push #2: $r2');
 
     final after = await db.query('invoices');
-    expect(after.length, 1, reason: 'فاتورة واحدة محليًا');
+    // الجهاز التاني ممكن يكون زامن قبلي، فأنا بشوف فاتورته كمان — ده صح.
+    final mine = after.where((r) => r['device_id'] == 'device-$letter').toList();
+    expect(mine.length, 1, reason: 'فاتورتي أنا مرة واحدة بالظبط');
+    final uids = after.map((r) => r['uid']).toList();
+    expect(uids.toSet().length, uids.length, reason: 'مفيش فاتورة مكررة بنفس الهوية');
+    // ignore: avoid_print
+    print('SYNC> invoices locally=${after.length} mine=${mine.length} uids=${uids.toSet().length}');
     expect(await outbox.pendingCount(), 0, reason: 'مفيش عمليات معلقة بعد المزامنة');
+    expect(r2.pulled, 0, reason: 'المزامنة التانية ما بتسحبش حاجة جديدة');
 
     // ٤) الخلاصة للـjob اللي بيتحقق
     // ignore: avoid_print
