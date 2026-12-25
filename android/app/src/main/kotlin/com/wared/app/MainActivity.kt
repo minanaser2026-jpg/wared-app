@@ -1,4 +1,4 @@
-package com.wared.wared
+package com.wared.app
 
 import io.flutter.embedding.android.FlutterActivity
 
