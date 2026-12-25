@@ -174,7 +174,18 @@ class Flow {
 
   /// يفضل يرجع لورا لحد ما شريط التنقل السفلي يبان.
   Future<void> backToShell(WidgetTester t) async {
-    for (var i = 0; i < 8; i++) {
+    // لو فيه dialog مفتوح، لازم يتقفل الأول
+    if (find.byType(Dialog).evaluate().isNotEmpty || find.byType(AlertDialog).evaluate().isNotEmpty) {
+      for (final l in ['إلغاء', 'تم', 'حسنًا', 'موافق', 'close']) {
+        final f = find.text(l);
+        if (f.evaluate().isNotEmpty) {
+          await t.tap(f.first, warnIfMissed: false);
+          await settle(t);
+          break;
+        }
+      }
+    }
+    for (var i = 0; i < 12; i++) {
       if (find.text('الرئيسية').evaluate().isNotEmpty) return;
       debugPrint('BACK> محاولة ${i + 1}');
       await back(t);
@@ -185,7 +196,7 @@ class Flow {
 
   /// يروح لتاب الرئيسية (شريط التنقل تحت) وبعده أيقونة الإعدادات بتبقى متاحة.
   Future<void> goHome(WidgetTester t) async {
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 5; i++) {
       if (find.byKey(const Key('btn_settings')).evaluate().isNotEmpty) return; // إحنا في الرئيسية
       if (find.text('الرئيسية').evaluate().isEmpty) await backToShell(t);
       await tapKey(t, 'nav_tab_0', step: 'تاب الرئيسية (محاولة ${i + 1})', fallback: ['الرئيسية']);

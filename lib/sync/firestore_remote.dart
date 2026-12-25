@@ -64,20 +64,39 @@ class FirestoreRemote implements SyncRemote {
   }
 
   @override
-  Future<SnapshotInfo?> snapshotInfo() => _reader.info();
+  Future<SnapshotInfo?> snapshotInfo() async {
+    try {
+      return await _reader.info();
+    } on FirebaseException catch (e) {
+      // القواعد ممكن ترفض مسار _snapshots — الجهاز بيكمل بسحب التاريخ العادي
+      if (e.code == 'permission-denied') return null;
+      rethrow;
+    }
+  }
 
   @override
-  Future<List<Map<String, dynamic>>> snapshotRows(String table, {required int chunks}) =>
-      _reader.rows(table, chunks: chunks);
+  Future<List<Map<String, dynamic>>> snapshotRows(String table, {required int chunks}) async {
+    try {
+      return await _reader.rows(table, chunks: chunks);
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') return const [];
+      rethrow;
+    }
+  }
 
   @override
   Future<void> touchDevice(int lastHlc) async {
     final id = deviceId;
     if (id == null) return;
-    await _db.collection('stores').doc(storeId).collection('_devices').doc(id).set({
-      'last_hlc': lastHlc,
-      'last_seen': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    try {
+      await _db.collection('stores').doc(storeId).collection('_devices').doc(id).set({
+        'last_hlc': lastHlc,
+        'last_seen': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } on FirebaseException catch (e) {
+      // سجل الأجهزة مساعد — فشله ما يوقفش المزامنة
+      if (e.code != 'permission-denied') rethrow;
+    }
   }
 
   /// يتأكد إن المتجر موجود والعضوية مكتوبة (بيتنادى مرة واحدة بعد أول تسجيل دخول).
