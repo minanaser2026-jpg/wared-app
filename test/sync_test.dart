@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:wared/data/db.dart';
+import 'package:wared/data/models.dart';
+import 'package:wared/data/repo.dart';
 import 'package:wared/sync/engine.dart';
 import 'package:wared/sync/handlers.dart';
 import 'package:wared/sync/models.dart';
@@ -139,6 +141,35 @@ void main() {
       expect((it.first['stock'] as num).toDouble(), 8, reason: 'الجهاز ${d.id}: خصمين لازم ينزلوا الرصيد لـ8');
       expect((await d.db.query('stock_moves')).length, 2);
     }
+  });
+
+  test('الفاتورة الحقيقية من Repo بتتسجل في الـoutbox كعملية append-only', () async {
+    final remote = InMemoryRemote();
+    final a = await device('a', remote);
+    a.engine.deviceId = 'a';
+    a.engine.series = 'A';
+    final store = await Repo.loadStore(a.db);
+    store.name = 'بقالة النور';
+    final repo = Repo(a.db, store)..sync = a.engine;
+
+    await repo.saveItem(Item(id: 0, name: 'أرز', sellPrice: 2500, stock: 10, unit: 'كجم'));
+    final items = await a.db.query('items');
+    final itemId = items.first['id'] as int;
+
+    final inv = await repo.createInvoice(InvoiceDraft(
+      lines: [InvoiceLine(itemId: itemId, name: 'أرز', qty: 2, unitPrice: 2500)],
+    ));
+
+    final pending = await a.outbox.pending();
+    expect(pending.length, greaterThanOrEqualTo(2)); // صنف + فاتورة
+    final invoiceOp = pending.firstWhere((o) => o.kind == 'op');
+    expect(invoiceOp.payload['handler'], 'invoice.issue');
+    expect(invoiceOp.payload['series'], 'A');
+    expect(invoiceOp.payload['seq'], inv.seq);
+
+    // والفاتورة نفسها اتخصم مخزونها مرة واحدة
+    final after = await a.db.query('items', where: 'id = ?', whereArgs: [itemId]);
+    expect((after.first['stock'] as num).toDouble(), 8);
   });
 
   test('الحذف (tombstone) بيكسب لو مفيش تعديل أحدث', () async {

@@ -5,6 +5,11 @@ import 'core/tax.dart';
 import 'data/db.dart';
 import 'data/models.dart';
 import 'data/repo.dart';
+import 'sync/engine.dart';
+import 'sync/handlers.dart';
+import 'sync/models.dart';
+import 'sync/outbox.dart';
+import 'sync/remote.dart';
 import 'theme/theme.dart';
 import 'ui/screens/launch_screen.dart';
 
@@ -18,11 +23,33 @@ class AppState extends ChangeNotifier {
     db = database ?? await Db.instance();
     store = await Repo.loadStore(db!);
     repo = Repo(db!, store);
+    repo.sync = await _buildSync(db!);
     mode = store.themeMode == 'light'
         ? ThemeMode.light
         : store.themeMode == 'dark'
             ? ThemeMode.dark
             : ThemeMode.system;
+  }
+
+  /// تجهيز محرك المزامنة: هوية الجهاز + الساعة المنطقية + الـoutbox.
+  Future<SyncEngine> _buildSync(Database db) async {
+    var rows = await db.query('sync_state', where: 'id = 1', limit: 1);
+    if (rows.isEmpty) {
+      final id = 'd${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+      await db.insert('sync_state', {'id': 1, 'device_id': id, 'device_series': 'A', 'last_hlc': 0});
+      rows = await db.query('sync_state', where: 'id = 1', limit: 1);
+    }
+    final state = rows.first;
+    final engine = SyncEngine(
+      db: db,
+      remote: NotConfiguredRemote(),
+      outbox: Outbox(db),
+      hlc: Hlc((state['last_hlc'] as num?)?.toInt() ?? 0),
+      handlers: defaultHandlers(),
+    );
+    engine.deviceId = state['device_id'] as String;
+    engine.series = (state['device_series'] as String?) ?? 'A';
+    return engine;
   }
 
   CountryProfile get profile => CountryProfile.of(store.country);

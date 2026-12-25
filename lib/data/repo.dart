@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import '../core/tax.dart';
+import '../sync/engine.dart';
 import 'models.dart';
 
 class InvoiceDraft {
@@ -42,6 +43,10 @@ class DaySeries {
 }
 
 class Repo {
+  /// محرك المزامنة (اختياري). لما يكون موجود، كل تعديل بيتسجل في الـoutbox
+  /// في نفس الـtransaction — فمفيش تعديل يضيع لو التطبيق اتقفل فجأة.
+  SyncEngine? sync;
+
   final Database db;
   final Store store;
   Repo(this.db, this.store);
@@ -91,10 +96,24 @@ class Repo {
   Future<int> saveItem(Item it) async {
     if (it.id == 0) {
       final id = await db.insert('items', it.toMap());
+      await sync?.record(
+        deviceId: sync!.deviceId,
+        kind: 'upsert',
+        tbl: 'items',
+        rowId: '$id',
+        payload: {...it.toMap(), 'id': id},
+      );
       await _audit('أضاف الصنف', 'item', id, it.name);
       return id;
     }
     await db.update('items', it.toMap(), where: 'id = ?', whereArgs: [it.id]);
+    await sync?.record(
+      deviceId: sync!.deviceId,
+      kind: 'upsert',
+      tbl: 'items',
+      rowId: '${it.id}',
+      payload: {...it.toMap(), 'id': it.id},
+    );
     await _audit('عدّل الصنف', 'item', it.id, it.name);
     return it.id;
   }
@@ -102,6 +121,7 @@ class Repo {
   Future<void> deleteItem(int id) async {
     await db.update('items', {'deleted_at': DateTime.now().toIso8601String()},
         where: 'id = ?', whereArgs: [id]);
+    await sync?.record(deviceId: sync!.deviceId, kind: 'delete', tbl: 'items', rowId: '$id', payload: {});
     await _audit('حذف الصنف', 'item', id, '');
   }
 
@@ -204,7 +224,21 @@ class Repo {
   }
 
   Future<void> recordPayment(Payment pay) async {
-    await db.insert('payments', pay.toMap());
+    final payId = await db.insert('payments', pay.toMap());
+    await sync?.record(
+      deviceId: sync!.deviceId,
+      kind: 'op',
+      tbl: 'payments',
+      rowId: '$payId',
+      payload: {
+        'handler': 'payment.record',
+        'customer_id': pay.customerId,
+        'invoice_id': pay.invoiceId,
+        'amount': pay.amount,
+        'method': pay.method,
+        'paid_at': pay.paidAt.toIso8601String(),
+      },
+    );
     var left = pay.amount;
     final dues = await db.query('invoices',
         where: 'customer_id = ? AND status = ?',
@@ -300,6 +334,39 @@ class Repo {
           'note': '',
         });
       }
+      await sync?.record(
+        deviceId: sync!.deviceId,
+        kind: 'op',
+        tbl: 'invoices',
+        rowId: '$id',
+        tx: txn,
+        payload: {
+          'handler': 'invoice.issue',
+          'series': sync!.series,
+          'seq': seq,
+          'customer_id': draft.customerId,
+          'customer_name': draft.customerName,
+          'issued_at': issued.toIso8601String(),
+          'subtotal': totals.subtotalMinor,
+          'tax': totals.taxMinor,
+          'total': totals.totalMinor,
+          'tax_rate': profile.vatRate,
+          'tax_inclusive': store.taxInclusive ? 1 : 0,
+          'paid': paidFull ? totals.totalMinor : 0,
+          'status': paidFull ? 'paid' : 'due',
+          'payment_method': draft.paymentMethod,
+          'lines': [
+            for (final l in draft.lines)
+              {
+                'item_id': l.itemId,
+                'name': l.name,
+                'qty': l.qty,
+                'unit_price': l.unitPrice,
+                'line_total': l.lineTotal,
+              }
+          ],
+        },
+      );
       await txn.insert('audit_log', {
         'store_id': store.id,
         'actor': 'المالك',

@@ -24,6 +24,9 @@ class SyncEngine {
 
   String _lastOpId = '';
 
+  String deviceId = '';
+  String series = 'A';
+
   SyncEngine({
     required this.db,
     required this.remote,

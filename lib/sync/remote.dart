@@ -52,3 +52,13 @@ class RemotePausedException implements Exception {
   @override
   String toString() => message;
 }
+
+/// remote مؤقت لحد ما إعدادات Firebase توصل: مابيرفعش حاجة، والعمليات بتفضل
+/// محفوظة في الـoutbox على الجهاز — فمفيش تعديل بيضيع.
+class NotConfiguredRemote implements SyncRemote {
+  @override
+  Future<void> pushOps(List<SyncOp> ops) async {}
+
+  @override
+  Future<List<SyncOp>> pullOps(int sinceHlc, String sinceOpId, {int limit = 500}) async => const [];
+}
