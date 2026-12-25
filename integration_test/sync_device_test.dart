@@ -33,12 +33,26 @@ void main() {
     try {
       cred = await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password);
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found') {
+      // ignore: avoid_print
+      print('SYNC> sign-in failed: ${e.code} — بحاول أنشئ الحساب');
+      const retryable = {
+        'user-not-found',
+        'invalid-credential',
+        'invalid-login-credentials',
+        'wrong-password',
+      };
+      if (!retryable.contains(e.code)) {
+        // ignore: avoid_print
+        print('SYNC> FATAL auth error: ${e.code} ${e.message}');
+        rethrow;
+      }
+      try {
         cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email, password: password);
-      } else if (e.code == 'email-already-in-use') {
-        // الجهاز التاني سبق وأنشأ الحساب في نفس اللحظة
-        cred = await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password);
-      } else {
+        // ignore: avoid_print
+        print('SYNC> account created');
+      } on FirebaseAuthException catch (e2) {
+        // ignore: avoid_print
+        print('SYNC> create failed: ${e2.code} ${e2.message}');
         rethrow;
       }
     }
