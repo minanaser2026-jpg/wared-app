@@ -35,7 +35,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final app = AppScope.of(context);
-    final cur = app.profile.currencySymbol;
     final active = b.hasActive;
     final renew = b.renewalDate;
 

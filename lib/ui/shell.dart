@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../app.dart';
 import '../theme/tokens.dart';
 import 'screens/home_screen.dart';
 import 'screens/invoices_screen.dart';
 import 'screens/items_screen.dart';
 import 'screens/reports_screen.dart';
+import 'screens/store_setup_screen.dart';
 import 'widgets.dart';
 
 class Shell extends StatefulWidget {
@@ -15,6 +17,18 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   late int _i = widget.initial;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (AppScope.of(context).store.name.isEmpty) {
+        Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => const StoreSetupScreen(firstRun: true)));
+      }
+    });
+  }
 
   void go(int i) => setState(() => _i = i);
 

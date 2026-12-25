@@ -10,6 +10,7 @@ import 'customers_screen.dart';
 import 'expenses_screen.dart';
 import 'privacy_screen.dart';
 import 'shift_screen.dart';
+import 'store_setup_screen.dart';
 import 'subscription_screen.dart';
 import 'tax_report_screen.dart';
 
@@ -50,7 +51,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: s.name.isEmpty ? 'بيانات المحل' : s.name,
                       subtitle: s.address.isEmpty ? 'اضغط لإضافة العنوان' : s.address,
                       showChevron: true,
-                      onTap: _editStore,
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const StoreSetupScreen()));
+                        if (mounted) setState(() {});
+                      },
                     ),
                     const WDivider(),
                     SRow(
@@ -187,6 +192,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               : 'فاتح دائمًا',
                       showChevron: true,
                       onTap: _pickTheme,
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'workspace_premium',
+                      title: 'الاشتراك',
+                      subtitle: 'خطة المحل · عبر Google Play',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
                     ),
                     const WDivider(),
                     const SRow(

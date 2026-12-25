@@ -3,7 +3,6 @@ import '../../app.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../data/reports_repo.dart';
-import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 
@@ -37,7 +36,6 @@ class _AuditScreenState extends State<AuditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context);
     return Scaffold(
       body: SafeArea(
         bottom: false,

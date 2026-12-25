@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+import '../../app.dart';
+import '../../core/tax.dart';
+import '../../theme/theme.dart';
+import '../../theme/tokens.dart';
+import '../widgets.dart';
+
+/// ٦.٢٨ بيانات المحل
+class StoreSetupScreen extends StatefulWidget {
+  final bool firstRun;
+  const StoreSetupScreen({super.key, this.firstRun = false});
+  @override
+  State<StoreSetupScreen> createState() => _StoreSetupScreenState();
+}
+
+class _StoreSetupScreenState extends State<StoreSetupScreen> {
+  late final TextEditingController name;
+  late final TextEditingController phone;
+  late final TextEditingController address;
+  late final TextEditingController vat;
+  String business = 'بقالة';
+  static const types = ['بقالة', 'صيدلية', 'ملابس', 'مطعم', 'قطع غيار', 'أخرى'];
+
+  @override
+  void initState() {
+    super.initState();
+    final s = AppScope.of(context).store;
+    name = TextEditingController(text: s.name);
+    phone = TextEditingController(text: s.phone);
+    address = TextEditingController(text: s.address);
+    vat = TextEditingController(text: s.vatNumber);
+    if (s.businessType.isNotEmpty) business = s.businessType;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final app = AppScope.of(context);
+    final prof = app.profile;
+    final vatOk = vat.text.trim().isEmpty || TaxEngine.validVat(vat.text, prof);
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 20),
+                children: [
+                  WHeader(
+                    title: 'بيانات المحل',
+                    subtitle: widget.firstRun ? 'تظهر على الفواتير والإيصالات' : 'يمكن تعديلها لاحقًا',
+                    back: !widget.firstRun,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Center(
+                      child: Container(
+                        width: 88,
+                        height: 88,
+                        decoration: BoxDecoration(
+                          color: p.surf2,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: T.hair(p.brightness)),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            WSym('add_photo_alternate', size: 26, color: p.ink3),
+                            const SizedBox(height: 6),
+                            Text('شعار المحل', style: ts(11, 600, p.ink3)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: WCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: name,
+                            onChanged: (_) => setState(() {}),
+                            style: ts(15, 600, p.ink),
+                            decoration: InputDecoration(
+                              labelText: 'اسم المحل',
+                              labelStyle: ts(12, 600, p.ink3),
+                              border: InputBorder.none,
+                            ),
+                          ),
+                          const WDivider(),
+                          TextField(
+                            controller: phone,
+                            keyboardType: TextInputType.phone,
+                            textDirection: TextDirection.ltr,
+                            style: ts(15, 600, p.ink),
+                            decoration: InputDecoration(
+                              labelText: 'رقم الهاتف',
+                              labelStyle: ts(12, 600, p.ink3),
+                              border: InputBorder.none,
+                            ),
+                          ),
+                          const WDivider(),
+                          TextField(
+                            controller: address,
+                            style: ts(15, 600, p.ink),
+                            decoration: InputDecoration(
+                              labelText: 'العنوان',
+                              labelStyle: ts(12, 600, p.ink3),
+                              border: InputBorder.none,
+                            ),
+                          ),
+                          const WDivider(),
+                          TextField(
+                            controller: vat,
+                            textDirection: TextDirection.ltr,
+                            onChanged: (_) => setState(() {}),
+                            style: ts(15, 600, p.ink),
+                            decoration: InputDecoration(
+                              labelText: 'الرقم الضريبي (اختياري)',
+                              helperText: vatOk
+                                  ? null
+                                  : prof.isEgypt
+                                      ? 'الرقم الضريبي المصري ٩ أرقام'
+                                      : 'الرقم الضريبي السعودي ١٥ رقمًا يبدأ بـ٣',
+                              helperStyle: ts(11.5, 600, p.bad),
+                              labelStyle: ts(12, 600, p.ink3),
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text('نوع النشاط', style: ts(19, 600, p.ink)),
+                  ),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final t in types)
+                          GestureDetector(
+                            onTap: () => setState(() => business = t),
+                            child: Container(
+                              height: 34,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: t == business ? p.acc : p.surf,
+                                borderRadius: BorderRadius.circular(T.rPill),
+                                border: t == business ? null : Border.all(color: T.hair(p.brightness)),
+                              ),
+                              child: Text(t, style: ts(12.5, 600, t == business ? p.accInk : p.ink2)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      'الرقم الضريبي اختياري، وإدخاله يفعّل رمز التحقق على الإيصال.',
+                      style: ts(11.5, 500, p.ink3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            BottomBar(
+              child: WBtn(
+                widget.firstRun ? 'ابدأ' : 'حفظ البيانات',
+                onPressed: (name.text.trim().isEmpty || !vatOk) ? null : _save,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save() async {
+    final app = AppScope.of(context);
+    final s = app.store;
+    s.name = name.text.trim();
+    s.phone = phone.text.trim();
+    s.address = address.text.trim();
+    s.vatNumber = vat.text.trim();
+    s.businessType = business;
+    await app.updateStore(s);
+    if (!mounted) return;
+    if (widget.firstRun) {
+      Navigator.of(context).pop(true);
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+}
