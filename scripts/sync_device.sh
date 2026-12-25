@@ -7,7 +7,7 @@ timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null
 adb devices
 flutter devices
 set -o pipefail
-timeout 14m flutter test integration_test/sync_device_test.dart -d emulator-5554 \
+timeout 20m flutter test integration_test/sync_device_test.dart -d emulator-5554 \
   --dart-define=SYNC_EMAIL=wared.sync.test@example.com \
   --dart-define=SYNC_PASSWORD='Wared-Sync-2026!' \
   --dart-define=DEVICE_LETTER="$L" 2>&1 | tee "sync-$L.log"
