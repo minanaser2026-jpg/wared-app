@@ -32,7 +32,7 @@ echo "=== 2) الاختبارات الأربعة"
 FAILED=0
 for T in 01_setup 02_catalog 03_invoice 04_ops; do
   echo "=== ملف $T"
-  timeout 10m flutter test "integration_test/${T}_test.dart" -d emulator-5554
+  timeout 4m flutter test "integration_test/${T}_test.dart" -d emulator-5554
   RC=$?
   echo "RESULT $T exit=$RC"
   if [ "$RC" != "0" ]; then FAILED=$((FAILED + 1)); fi

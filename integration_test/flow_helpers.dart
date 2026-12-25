@@ -18,6 +18,7 @@ class Flow {
 
   /// يستنى لحد ما عنصر يظهر (بحد أقصى ثواني محددة) بدل ما يفترض إن الشاشة جاهزة.
   Future<bool> waitFor(WidgetTester t, Finder f, {int seconds = 20}) async {
+    debugPrint('WAIT> $f');
     for (var i = 0; i < seconds * 5; i++) {
       if (f.evaluate().isNotEmpty) return true;
       await t.pump(const Duration(milliseconds: 200));
@@ -26,6 +27,7 @@ class Flow {
   }
 
   Future<bool> tap(WidgetTester t, List<String> labels, {String? step}) async {
+    debugPrint('STEP> ${step ?? labels.first}');
     for (final l in labels) {
       final f = find.text(l);
       if (f.evaluate().isNotEmpty) {
@@ -43,6 +45,7 @@ class Flow {
   }
 
   Future<bool> fill(WidgetTester t, String label, String value, {String? step}) async {
+    debugPrint('FILL> ${step ?? label}');
     final f = find.widgetWithText(TextField, label);
     if (f.evaluate().isEmpty) {
       failures.add('${step ?? ''}: حقل "$label" مش موجود');
