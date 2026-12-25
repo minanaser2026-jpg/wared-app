@@ -140,8 +140,13 @@ class Flow {
 
   /// يروح لتاب الرئيسية (شريط التنقل تحت) وبعده أيقونة الإعدادات بتبقى متاحة.
   Future<void> goHome(WidgetTester t) async {
-    if (find.text('الرئيسية').evaluate().isEmpty) await backToShell(t);
-    await tap(t, ['الرئيسية'], step: 'تاب الرئيسية');
+    for (var i = 0; i < 3; i++) {
+      if (find.text('settings').evaluate().isNotEmpty) return; // إحنا في الرئيسية فعلاً
+      if (find.text('الرئيسية').evaluate().isEmpty) await backToShell(t);
+      await tap(t, ['الرئيسية'], step: 'تاب الرئيسية (محاولة ${i + 1})');
+      await waitFor(t, find.text('settings'), seconds: 5);
+      dump(t, 'after-gohome-${i + 1}');
+    }
   }
 
   /// يطبع كل النصوص الظاهرة على الشاشة — للتشخيص لما خطوة تفشل.
