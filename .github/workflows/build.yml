@@ -52,7 +52,12 @@ jobs:
 
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [01_setup, 02_catalog, 03_invoice, 04_ops]
+    name: emulator-${{ matrix.test }}
     steps:
       - uses: actions/checkout@v4
 
@@ -76,7 +81,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Integration tests + screenshots on real emulator
+      - name: Emulator + one test file
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -85,16 +90,15 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash scripts/emulator_tests.sh
+          script: bash scripts/emulator_one.sh ${{ matrix.test }}
 
-      - name: Upload screenshots and logcat
+      - name: Upload result for ${{ matrix.test }}
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wared-screenshots
+          name: wared-${{ matrix.test }}
           path: |
             screenshots/
-            logcat.txt
-            logcat_after_launch.txt
-            logcat_test.txt
+            logcat-${{ matrix.test }}.txt
+            logcat-${{ matrix.test }}-launch.txt
           if-no-files-found: warn
