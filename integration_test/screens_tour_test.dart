@@ -31,7 +31,8 @@ void main() {
         debugPrint('SHOT-FAIL> $id: مفيش RepaintBoundary');
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 2.0);
+      // pixelRatio 1 عشان استهلاك الذاكرة على المحاكي — 2.0 كان بيقتل العملية عند الشاشة السابعة
+      final image = await boundary.toImage(pixelRatio: 1.0);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       final dir = Directory('${await getDatabasesPath()}/../files/shots');
       if (!dir.existsSync()) dir.createSync(recursive: true);
