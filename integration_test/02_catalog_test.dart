@@ -43,7 +43,10 @@ void main() {
     // 4) تعديل كمية/جرد من التفاصيل
     if (find.text('إضافة كمية للمخزون').evaluate().isEmpty) await f.back(t);
     await f.tap(t, ['إضافة كمية للمخزون'], step: 'إضافة كمية للمخزون');
+    await f.back(t);   // يقفل شيت إضافة الكمية
+    await f.back(t);   // يرجع من تفاصيل الصنف
     await f.backToShell(t);
+    f.dump(t, 'after-item-flow');
 
     // 5) عميل
     await f.tap(t, ['settings'], step: 'الإعدادات');

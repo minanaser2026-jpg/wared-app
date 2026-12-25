@@ -42,13 +42,7 @@ void main() {
     }
     await f.back(t);
     await f.tap(t, ['العودة إلى الرئيسية'], step: 'رجوع للرئيسية');
-
-    // الفواتير + تفاصيل + دفعة/إرجاع
-    await f.tap(t, ['الفواتير'], step: 'تاب الفواتير');
-    await f.tap(t, ['أرز مصري'], step: 'فتح الفاتورة');
-    f.dump(t, 'invoice-detail');
-    await f.tap(t, ['تسجيل دفعة', 'دفعة', 'المدفوع'], step: 'تسجيل دفعة');
-    await f.back(t);
+    await f.waitFor(t, find.text('فاتورة جديدة'), seconds: 10);
     f.verify();
   });
 }

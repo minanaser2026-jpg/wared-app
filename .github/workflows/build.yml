@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [01_setup, 02_catalog, 03_invoice, 04_ops]
+        test: [01_setup, 02_catalog, 03_invoice, 04_ops, 05_payment]
     name: emulator-${{ matrix.test }}
     steps:
       - uses: actions/checkout@v4
