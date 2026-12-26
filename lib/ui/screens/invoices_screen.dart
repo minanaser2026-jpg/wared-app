@@ -12,10 +12,11 @@ class InvoicesScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
   const InvoicesScreen({super.key, required this.onNavigate});
   @override
-  State<InvoicesScreen> createState() => _InvoicesScreenState();
+  State<InvoicesScreen> createState() => InvoicesScreenState();
 }
 
-class _InvoicesScreenState extends State<InvoicesScreen> {
+/// الحالة عامة عشان الشِل يقدر يطلب إعادة تحميل القائمة لما المستخدم يرجع للتاب.
+class InvoicesScreenState extends State<InvoicesScreen> {
   int filter = 0;
   String query = '';
   bool loading = true;
@@ -47,6 +48,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     _scroll.dispose();
     super.dispose();
   }
+
+  /// إعادة قراءة القائمة من قاعدة البيانات (بتتنادى لما التاب يتفتح من جديد،
+  /// عشان الفاتورة اللي اتسجلت في تاب تاني تظهر من غير ما المستخدم يقفل التطبيق).
+  Future<void> reload() => _load();
 
   Future<void> _load() async {
     final r = AppScope.of(context).repo;

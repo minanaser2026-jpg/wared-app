@@ -20,6 +20,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   late int _i = widget.initial;
+  final GlobalKey<InvoicesScreenState> _invoicesKey = GlobalKey<InvoicesScreenState>();
 
   @override
   void initState() {
@@ -33,7 +34,12 @@ class _ShellState extends State<Shell> {
     });
   }
 
-  void go(int i) => setState(() => _i = i);
+  void go(int i) {
+    setState(() => _i = i);
+    // التابات بتفضل حيّة (IndexedStack)، فقائمة الفواتير لازم تقرا تاني لما تتفتح،
+    // وإلا فاتورة اتسجلت من تاب تاني مش هتظهر.
+    if (i == 1) _invoicesKey.currentState?.reload();
+  }
 
   /// زر الرجوع في أندرويد: جوه التطبيق بيرجع خطوة، وعلى الرئيسية بيسأل الأول.
   Future<bool> _confirmExit() async {
@@ -77,7 +83,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final pages = [
       HomeScreen(onNavigate: go),
-      InvoicesScreen(onNavigate: go),
+      InvoicesScreen(key: _invoicesKey, onNavigate: go),
       const SizedBox.shrink(),
       ItemsScreen(onNavigate: go),
       const ReportsScreen(),

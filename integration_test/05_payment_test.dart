@@ -57,8 +57,17 @@ void main() {
 
     // الفواتير: الفاتورة لازم تكون ظاهرة في القائمة
     await f.tap(t, ['الفواتير'], step: 'تاب الفواتير');
+    // الفاتورة لازم تبان في القائمة: صف «فاتورة <رقم>» ومفيش رسالة «لا فواتير بعد»
     final row = find.textContaining('فاتورة ');
-    final seen = await f.waitFor(t, row, seconds: 12);
+    var seen = false;
+    for (var i = 0; i < 30; i++) {
+      await t.pump(const Duration(milliseconds: 500));
+      if (find.text('لا فواتير بعد').evaluate().isEmpty &&
+          row.evaluate().isNotEmpty) {
+        seen = true;
+        break;
+      }
+    }
     debugPrint('INVOICE-LIST=${seen ? 'OK' : 'EMPTY'}');
     if (seen) {
       await t.tap(row.first, warnIfMissed: false);
