@@ -32,7 +32,8 @@ service cloud.firestore {
       allow read: if isMember(storeId);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update: if isOwner(storeId);
-      allow delete: if false;
+      // حذف الحساب: المالك فقط يقدر يمسح مستند المتجر (متطلب جوجل بلاي)
+      allow delete: if isOwner(storeId);
 
       match /members/{uid} {
         allow read: if isMember(storeId);
@@ -40,15 +41,15 @@ service cloud.firestore {
         allow update, delete: if isOwner(storeId);
       }
 
-      match /items/{docId}      { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /customers/{docId}  { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /invoices/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /payments/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /stock_moves/{docId}{ allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /expenses/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /shifts/{docId}     { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /audit_log/{docId}  { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
-      match /settings/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
+      match /items/{docId}      { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /customers/{docId}  { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /invoices/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /payments/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /stock_moves/{docId}{ allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /expenses/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /shifts/{docId}     { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /audit_log/{docId}  { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
+      match /settings/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
       // سجل الأجهزة: بيحدد أبطأ جهاز نشط — من غيره مفيش ضغط آمن
       match /_devices/{deviceId} { allow read, write: if isMember(storeId); }
 
@@ -68,7 +69,7 @@ service cloud.firestore {
         match /settings/{chunkId}     { allow read, write: if isMember(storeId); }
       }
 
-      match /sync_ops/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); }
+      match /sync_ops/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if isMember(storeId); }
     }
 
     match /{document=**} {
