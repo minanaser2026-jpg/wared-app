@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
-import '../../core/tax.dart';
 import '../../sync/sync_controller.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -179,19 +178,12 @@ class _SyncScreenState extends State<SyncScreen> {
                 bottomRight: Radius.circular(T.rHero),
               ),
             ),
-            child: Column(
+            child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Wordmark(size: 46, color: Colors.white),
-                    const Spacer(),
-                    _countryPill(context),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text('فاتورتك ومخزنك في جيبك.',
+                Wordmark(size: 46, color: Colors.white),
+                SizedBox(height: 8),
+                Text('فاتورتك ومخزنك في جيبك.',
                     style: TextStyle(
                         fontFamily: 'Rubik',
                         fontSize: 16,
@@ -277,80 +269,6 @@ class _SyncScreenState extends State<SyncScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// دولة العمل: نفس مصدر الحقيقة اللي في الإعدادات — app.store.country.
-  /// التغيير من هنا بيكتب في نفس السجل المحفوظ، فمفيش نسختين يختلفوا.
-  Widget _countryPill(BuildContext context) {
-    final app = AppScope.of(context);
-    final cp = CountryProfile.of(app.store.country);
-    return GestureDetector(
-      key: const Key('signin_country'),
-      onTap: _pickCountry,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(T.rPill),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(cp.isEgypt ? '🇪🇬' : '🇸🇦', style: const TextStyle(fontSize: 15, height: 1)),
-            const SizedBox(width: 7),
-            Text('${cp.name} · ${cp.currencySymbol}',
-                style: const TextStyle(
-                    fontFamily: 'Rubik',
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white)),
-            const SizedBox(width: 3),
-            WSym('expand_more', size: 18, color: Colors.white.withValues(alpha: 0.85)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickCountry() async {
-    final app = AppScope.of(context);
-    final p = Pal.of(context);
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: p.surf,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('الدولة والعملة', style: ts(19, 600, p.ink)),
-            const SizedBox(height: 4),
-            Text('الدولة بتحدد اسم الفاتورة، ونسبة الضريبة، والعملة، وصياغة الإيصال في كل التطبيق.',
-                textAlign: TextAlign.center,
-                style: ts(12.5, 500, p.ink2, height: 1.6)),
-            const SizedBox(height: 12),
-            for (final cp in [CountryProfile.eg, CountryProfile.sa])
-              SRow(
-                icon: 'public',
-                title: cp.name,
-                subtitle: '${cp.currencySymbol} · ${cp.vatLabel}',
-                trailing: app.store.country == cp.code ? WSym('check', size: 22, color: p.ok) : null,
-                onTap: () async {
-                  app.store.country = cp.code;
-                  await app.updateStore(app.store);
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                  if (mounted) setState(() {});
-                },
-              ),
-          ],
-        ),
       ),
     );
   }

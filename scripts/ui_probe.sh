@@ -276,22 +276,6 @@ sleep 3
 shot 13_signin_design2
 echo "SIGNIN-DESIGN2: $(texts)"
 
-echo "--- مفتاح الدولة (مصر/السعودية) — لازم يغيّر اسم الفاتورة والعملة في كل التطبيق"
-tap_text "مصر" || adb shell input tap 870 250
-sleep 3
-shot 13b_country_sheet
-echo "COUNTRY-SHEET: $(texts)"
-tap_text "السعودية" || adb shell input tap 540 700
-sleep 3
-shot 13c_country_sa
-echo "COUNTRY-SA: $(texts)"
-tap_text "السعودية" || adb shell input tap 870 250
-sleep 3
-tap_text "مصر" || adb shell input tap 540 640
-sleep 3
-shot 13d_country_eg
-echo "COUNTRY-EG: $(texts)"
-
 echo "--- الصفحات القانونية جوه التطبيق"
 tap_text "سياسة الخصوصية" || adb shell input tap 200 1450
 sleep 3
