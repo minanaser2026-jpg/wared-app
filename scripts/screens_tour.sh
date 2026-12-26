@@ -27,14 +27,14 @@ rm -f /tmp/stop_cap
     i=$((i+1))
     if adb exec-out screencap -p > /tmp/shot_tmp.png 2>/dev/null; then
       SZ=$(stat -c%s /tmp/shot_tmp.png 2>/dev/null || echo 0)
-      if [ "$SZ" -gt 2000 ]; then cp /tmp/shot_tmp.png "screenshots/frame_$(date +%H%M%S)_$(printf %03d "$i").png"; fi
+      if [ "$SZ" -gt 2000 ]; then cp /tmp/shot_tmp.png "screenshots/device_$(printf %03d "$i").png"; fi
     fi
     sleep 2
   done
 ) &
 CAPPER=$!
 
-timeout 18m flutter test --dart-define=WALK=true integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | python3 -u -c "import sys,time\nfor l in sys.stdin: sys.stdout.write(time.strftime('%H:%M:%S ')+l); sys.stdout.flush()" | tee tour-log.txt
+timeout 18m flutter test --dart-define=WALK=true integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
 RC=$?
 touch /tmp/stop_cap
 kill $CAPPER 2>/dev/null

@@ -21,19 +21,42 @@ void main() {
 
   /// بيصوّر الشجرة كلها من RepaintBoundary وبيكتب PNG على مساحة التطبيق،
   /// وبعدين السكربت بيسحبها بـ adb run-as.
-  /// بصمة الشاشة: بنطبع اسمها في اللوج، والسكربت برّه بيصوّر الجهاز كل ثانيتين.
-  /// التصوير من جوّه التطبيق (toImage) بيوقّع العملية على شاشة الرئيسية على المحاكي،
-  /// فبنعتمد على تصوير الجهاز ونربط كل صورة بالاسم اللي قبلها في اللوج.
+  /// صورة من داخل التطبيق. بتشتغل على كل الشاشات ما عدا الرئيسية: تصويرها
+  /// من جوّه التطبيق بيوقّع العملية على المحاكي (مشكلة في شجرة الرسم نفسها).
   Future<void> shot(WidgetTester t, String name) async {
     n++;
     final id = '${n.toString().padLeft(2, '0')}_${name}_$mode';
-    debugPrint('SCREEN> $id');
-    // نمسك الشاشة ظاهرة ~٤ ثواني عشان لوب التصوير برّه يلحقها
-    final end = DateTime.now().add(const Duration(seconds: 4));
+    debugPrint('SHOT> $id');
+    try {
+      final boundary = shotKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) {
+        debugPrint('SHOT-FAIL> $id: مفيش RepaintBoundary');
+        return;
+      }
+      final image = await boundary.toImage(pixelRatio: 0.55);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final dir = Directory('${await getDatabasesPath()}/../files/shots');
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      File('${dir.path}/$id.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      debugPrint('SHOT-OK> $id');
+    } catch (e) {
+      debugPrint('SHOT-FAIL> $id: $e');
+    }
+    await t.pump(const Duration(milliseconds: 50));
+  }
+
+  /// للشاشة اللي بتوقّع التطبيق: بنعلّم في اللوج ونسيبها ظاهرة، والسكربت
+  /// برّه بيصوّر الجهاز ويسمّي الصور بالترتيب.
+  Future<void> shotDevice(WidgetTester t, String name) async {
+    n++;
+    final id = '${n.toString().padLeft(2, '0')}_${name}_$mode';
+    debugPrint('DEVICE> $id');
+    final end = DateTime.now().add(const Duration(seconds: 5));
     while (DateTime.now().isBefore(end)) {
       await t.pump(const Duration(milliseconds: 150));
     }
-    debugPrint('SCREEN-END> $id');
+    debugPrint('DEVICE-END> $id');
   }
 
   Future<void> settle(WidgetTester t) async {
@@ -153,7 +176,7 @@ void main() {
     }
 
     // ٣) حالات فاضية
-    await shot(t, 'home_empty');
+    await shotDevice(t, 'home_empty');
     await tab(t, 'الفواتير');
     await shot(t, 'invoices_empty');
     await tab(t, 'الأصناف');
@@ -315,7 +338,7 @@ void main() {
     await tap(t, ['داكن دائمًا', 'داكن'], what: 'اختيار داكن');
     await shot(t, 'settings');
     await back(t);
-    await shot(t, 'home');
+    await shotDevice(t, 'home');
     await tab(t, 'الفواتير');
     await shot(t, 'invoices');
     await tab(t, 'الأصناف');
