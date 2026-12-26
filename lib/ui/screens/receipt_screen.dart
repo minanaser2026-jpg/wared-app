@@ -253,6 +253,17 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   /// ياخد صورة الإيصال من الشاشة نفسها (RepaintBoundary) ويحطها في PDF بمقاس ورق
   /// ٨٠ مم. الطريقة دي بتضمن إن العربي يطلع صح بنفس شكل الشاشة بالظبط.
+  /// صورة الإيصال بعرض الطابعة بالنقاط بالظبط: بنصوّر الشاشة بنسبة تكبير
+  /// تخلي عرض الورق = عرض الطابعة، فالنص يطلع حاد من غير تصغير يضيّع الحروف.
+  Future<Uint8List?> _printPng(int paperMm) async {
+    final ctx = _paperKey.currentContext;
+    final boundary = ctx?.findRenderObject() as RenderRepaintBoundary?;
+    final logical = boundary?.size.width ?? 380;
+    final dots = EscPos.dotsFor(paperMm).toDouble();
+    final pr = (dots / logical).clamp(1.0, 6.0);
+    return _paperPng(pixelRatio: pr);
+  }
+
   /// طباعة على الطابعة الحرارية بالبلوتوث (ESC/POS). لو مفيش طابعة محفوظة،
   /// بيفتح اختيار الطابعة المقترنة بالتليفون.
   Future<void> _printThermal() async {
@@ -270,7 +281,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         st.printerName = picked.name;
         await app.updateStore(st);
       }
-      final png = await _paperPng();
+      final png = await _printPng(app.store.paperMm);
       if (png == null) throw 'تعذّر تحضير الإيصال';
       final bytes = EscPos.fromPng(png, paperMm: app.store.paperMm);
       final ok = await PrinterService.send(bytes, mac: mac);
@@ -347,9 +358,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   Future<void> _dumpEscPos() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final png = await _paperPng();
-      if (png == null) throw 'تعذّر تحضير الإيصال';
       final mm = AppScope.of(context).store.paperMm;
+      final png = await _printPng(mm);
+      if (png == null) throw 'تعذّر تحضير الإيصال';
       final bytes = EscPos.fromPng(png, paperMm: mm);
       final b = EscPos.bitmapFromPng(png, paperMm: mm);
       final dir = await getApplicationDocumentsDirectory();
@@ -362,11 +373,11 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     }
   }
 
-  Future<Uint8List?> _paperPng() async {
+  Future<Uint8List?> _paperPng({double pixelRatio = 3}) async {
     final ctx = _paperKey.currentContext;
     if (ctx == null) return null;
     final boundary = ctx.findRenderObject() as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 3);
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     return data?.buffer.asUint8List();

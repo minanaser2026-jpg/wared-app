@@ -12,6 +12,8 @@ adb shell settings put global animator_duration_scale 0 2>/dev/null
 echo "=== الـAPK اللي هيتثبت (نفس نسخة التسليم)"
 APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 [ -f "$APK" ] || APK=$(ls build/app/outputs/flutter-apk/*arm64*.apk 2>/dev/null | head -1)
+[ -f "$APK" ] || APK=$(ls ./*arm64*.apk 2>/dev/null | head -1)
+[ -f "$APK" ] || APK=$(find . -name "*arm64*release*.apk" 2>/dev/null | head -1)
 echo "APK: $APK  bytes=$(stat -c%s "$APK" 2>/dev/null)"
 ls -la build/app/outputs/flutter-apk/ 2>/dev/null
 
