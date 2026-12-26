@@ -19,7 +19,23 @@ adb shell settings put global animator_duration_scale 0 2>/dev/null
 mkdir -p screenshots
 adb shell run-as com.wared.app rm -rf files/shots 2>/dev/null
 
-timeout 18m flutter test integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
+# صور التطبيق بتتسحب أول ما تتكتب: flutter test بيشيل التطبيق في الآخر فتضيع الملفات
+rm -f /tmp/stop_shots
+(
+  while [ ! -f /tmp/stop_shots ]; do
+    for f in $(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r'); do
+      case "$f" in
+        *.png) [ -f "screenshots/$f" ] || adb exec-out run-as com.wared.app cat "files/shots/$f" > "screenshots/$f" 2>/dev/null ;;
+      esac
+    done
+    sleep 4
+  done
+) &
+SHOT_PULL=$!
+
+timeout 18m flutter test --dart-define=WALK=true integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
+touch /tmp/stop_shots
+kill $SHOT_PULL 2>/dev/null
 RC=$?
 echo "TOUR exit=$RC"
 NAMES=$(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r')
@@ -29,6 +45,14 @@ for f in $NAMES; do
     *.png) adb exec-out run-as com.wared.app cat "files/shots/$f" > "screenshots/$f" 2>/dev/null ;;
   esac
 done
+echo "=== سحب أوامر الطابعة (نسخة الفحص)"
+mkdir -p receipts
+for f in $(adb exec-out run-as com.wared.app ls app_flutter 2>/dev/null | tr -d '\r'); do
+  case "$f" in
+    wared-receipt-*) adb exec-out run-as com.wared.app cat "app_flutter/$f" > "receipts/$f" 2>/dev/null ;;
+  esac
+done
+ls -la receipts 2>/dev/null | head
 echo "صور اتسحبت: $(ls screenshots/*.png 2>/dev/null | wc -l)"
 mkdir -p screenshots
 if [ -d /tmp/pulled/shots ]; then cp /tmp/pulled/shots/*.png screenshots/ 2>/dev/null; fi

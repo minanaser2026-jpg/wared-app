@@ -242,6 +242,14 @@ void main() {
     await shot(t, 'invoice_saved');
     await tap(t, ['عرض الفاتورة'], what: 'عرض الفاتورة');
     await shot(t, 'receipt');
+    // في نسخة الفحص فقط: نحفظ أوامر الطابعة الحقيقية (٥٨ و٨٠ مم) عشان نراجعها
+    if (find.byKey(const Key('btn_dump_escpos')).evaluate().isNotEmpty) {
+      await t.tap(find.byKey(const Key('btn_dump_escpos')), warnIfMissed: false);
+      for (var i = 0; i < 30; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      await shot(t, 'receipt_dumped');
+    }
     await back(t);
     await tap(t, ['العودة إلى الرئيسية'], what: 'رجوع للرئيسية');
 
@@ -264,6 +272,25 @@ void main() {
     await shot(t, 'reports');
     await tap(t, ['ضريبة القيمة المضافة', 'تقرير الضريبة'], what: 'تقرير الضريبة');
     await shot(t, 'tax_report');
+    await back(t);
+
+    // ١٢ب) عن التطبيق والصفحات القانونية والمزامنة (شاشات أساسية في المعرض)
+    await tab(t, 'الرئيسية');
+    await tap(t, ['settings'], what: 'الإعدادات');
+    await tap(t, ['عن التطبيق'], what: 'عن التطبيق');
+    await shot(t, 'about');
+    await back(t);
+    await tap(t, ['شروط الاستخدام'], what: 'شروط الاستخدام');
+    await shot(t, 'terms');
+    await back(t);
+    await tap(t, ['الدعم والمساعدة'], what: 'الدعم والمساعدة');
+    await shot(t, 'support');
+    await back(t);
+    await tap(t, ['المزامنة السحابية'], what: 'المزامنة');
+    await shot(t, 'sync_signin');
+    await tap(t, ['إنشاء حساب', 'حساب جديد'], what: 'إنشاء حساب');
+    await shot(t, 'create_account');
+    await back(t);
     await back(t);
 
     // ١٣) الوضع الليلي — نعيد أهم الشاشات

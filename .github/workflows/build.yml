@@ -185,6 +185,7 @@ jobs:
           name: wared-screens
           path: |
             screenshots/
+            receipts/
             tour-log.txt
           if-no-files-found: warn
   sync-device:
