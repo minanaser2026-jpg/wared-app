@@ -22,16 +22,33 @@ class _SyncScreenState extends State<SyncScreen> {
   final _pass = TextEditingController();
   bool _create = false;
 
+  SyncController? _listening;
+
   @override
   void initState() {
     super.initState();
     final c = AppScope.of(context).sync;
     _email.text = c.email ?? '';
+    _listen(c);
     c.refresh();
+  }
+
+  /// الشاشة لازم تسمع الكنترولر نفسه: تسجيل الدخول أو إنشاء الحساب بيغيّر
+  /// حالته من غير ما AppState يتبعتله إشعار، فكانت الشاشة تفضل على الفورم
+  /// بعد ما الحساب يتعمل فعلاً.
+  void _listen(SyncController c) {
+    if (identical(_listening, c)) return;
+    _listening?.removeListener(_onSyncChanged);
+    _listening = c..addListener(_onSyncChanged);
+  }
+
+  void _onSyncChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _listening?.removeListener(_onSyncChanged);
     _email.dispose();
     _pass.dispose();
     super.dispose();
