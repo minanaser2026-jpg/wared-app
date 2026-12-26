@@ -108,6 +108,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     SRow(
+                      icon: 'cloud_sync',
+                      key: const Key('settings_sync'),
+                      title: 'المزامنة السحابية',
+                      subtitle: 'حساب واحد · نسخة على السحابة بين الأجهزة',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const SyncScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
                       icon: 'group',
                       key: const Key('settings_customers'),
                       title: 'العملاء',

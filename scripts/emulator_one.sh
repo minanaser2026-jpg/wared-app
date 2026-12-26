@@ -64,6 +64,9 @@ RC=$?
 touch /tmp/stop_cap
 kill $CAPPER 2>/dev/null
 if [ "$T" = "03_invoice" ]; then
+  # flutter test بيعمل uninstall للتطبيق في الآخر، فالمسار بيبني نسخة WALK ويثبتها بنفسه
+  echo "=== [$T] بناء نسخة المسار (WALK) وتثبيتها"
+  timeout 8m flutter build apk --debug --dart-define=WALK=true
   echo "=== [$T] مسار الدفعة والإرجاع بإيد adb"
   bash scripts/payment_walk.sh
 fi
