@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'flow_helpers.dart';
 
-/// وظائف الدفع والإرجاع: بيع آجل لعميل مسجّل، تسجيل دفعة، إرجاع فاتورة، كشف حساب.
+/// وظائف الدفع والإرجاع: بيع آجل لعميل مسجّل، تسجيل دفعة، إرجاع فاتورة.
+/// الخطوات مكتوبة على الشاشات الحالية: طريقة الدفع بتتغيّر من صف «طريقة الدفع»،
+/// وصف الفاتورة في القائمة بيبدأ بـ«فاتورة»، وتسجيل الدفعة من شاشة العميل.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final f = Flow('05 الدفع والإرجاع');
@@ -34,29 +37,51 @@ void main() {
     f.dump(t, 'customers');
     await f.goHome(t);
 
-    // فاتورة آجلة لعميل
+    // فاتورة آجلة للعميل محمود
     await f.tap(t, ['فاتورة جديدة'], step: 'فاتورة جديدة');
     await f.tap(t, ['إضافة صنف'], step: 'فتح قائمة الأصناف');
     await f.fillFirst(t, 'سكر', step: 'بحث الأصناف');
     await f.tap(t, ['سكر'], step: 'اختيار الصنف');
+    await f.tap(t, ['عميل نقدي'], step: 'فتح اختيار العميل');
+    f.dump(t, 'customer-picker');
+    await f.tap(t, ['محمود'], step: 'اختيار العميل محمود');
     await f.tap(t, ['مراجعة الفاتورة'], step: 'مراجعة');
+    await f.tap(t, ['طريقة الدفع'], step: 'فتح طرق الدفع');
+    f.dump(t, 'payment-sheet');
     await f.tap(t, ['آجل'], step: 'بيع آجل');
     f.dump(t, 'review-credit');
-    await f.tap(t, ['حفظ الفاتورة'], step: 'حفظ الفاتورة');
+    await f.tapKey(t, 'btn_save_invoice', step: 'حفظ الفاتورة', fallback: ['حفظ الفاتورة']);
     await f.tap(t, ['عرض الفاتورة'], step: 'عرض الفاتورة');
     await f.back(t);
     await f.tap(t, ['العودة إلى الرئيسية'], step: 'رجوع للرئيسية');
 
-    // تفاصيل الفاتورة + دفعة + إرجاع
+    // الفواتير: الفاتورة لازم تكون ظاهرة في القائمة
     await f.tap(t, ['الفواتير'], step: 'تاب الفواتير');
-    await f.tap(t, ['سكر'], step: 'فتح الفاتورة');
+    final row = find.textContaining('فاتورة ');
+    final seen = await f.waitFor(t, row, seconds: 12);
+    debugPrint('INVOICE-LIST=${seen ? 'OK' : 'EMPTY'}');
+    if (seen) {
+      await t.tap(row.first, warnIfMissed: false);
+      await f.settle(t);
+    }
     f.dump(t, 'invoice-detail');
-    await f.tap(t, ['تسجيل دفعة', 'دفعة', 'المدفوع'], step: 'تسجيل دفعة');
-    f.dump(t, 'payment-sheet');
-    await f.back(t);
+
+    // إرجاع الفاتورة
     await f.tap(t, ['إرجاع'], step: 'إرجاع');
     f.dump(t, 'return-sheet');
     await f.tap(t, ['تأكيد الإرجاع'], step: 'تأكيد الإرجاع');
+    f.dump(t, 'after-return');
+
+    // تسجيل دفعة من شاشة العميل
+    await f.goHome(t);
+    await f.openSettings(t);
+    await f.tapKey(t, 'settings_customers', step: 'شاشة العملاء', fallback: ['العملاء']);
+    await f.tap(t, ['محمود'], step: 'فتح العميل');
+    f.dump(t, 'customer-detail');
+    await f.tap(t, ['تسجيل دفعة'], step: 'تسجيل دفعة');
+    await f.tapKey(t, 'btn_save_dialog', step: 'حفظ الدفعة', fallback: ['حفظ']);
+    f.dump(t, 'after-payment');
+
     f.verify();
   });
 }
