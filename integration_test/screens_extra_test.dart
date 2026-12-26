@@ -144,56 +144,88 @@ void main() {
     if (!ok) problems.add('شاشة الإعدادات مفتحتش');
   }
 
-  Future<void> startApp(WidgetTester t) async {
+  /// آخر صفوف الإعدادات (عن التطبيق والاشتراك) تحت شريط التنقل، فلازم القائمة
+  /// تنزل لآخرها قبل الضغط، وإلا اللمسة تقع على الشريط.
+  Future<void> scrollSettingsToEnd(WidgetTester t) async {
+    final list = find.byType(Scrollable);
+    if (list.evaluate().isEmpty) return;
+    for (var i = 0; i < 4; i++) {
+      await t.drag(list.last, const Offset(0, -500));
+      await t.pump(const Duration(milliseconds: 250));
+    }
+    await settle(t);
+  }
+
+  Future<void> openRow(WidgetTester t, String key, String marker, String shotName) async {
+    await scrollSettingsToEnd(t);
+    await tapKey(t, key, what: 'فتح $marker');
+    var seen = false;
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+      if (find.text(marker).evaluate().length > 1) {
+        seen = true;
+        break;
+      }
+    }
+    if (!seen) problems.add('$marker مفتحتش');
+    await settle(t);
+    await shot(t, shotName);
+  }
+
+  testWidgets('شاشات عن التطبيق والاشتراك والصفحات القانونية', (t) async {
     try {
       await binding.convertFlutterSurfaceToImage();
       await t.pump();
     } catch (_) {}
     await boot(t);
     await openSettings(t);
-  }
 
-  testWidgets('شاشة عن التطبيق', (t) async {
-    await startApp(t);
-    await tapKey(t, 'settings_about', what: 'فتح عن التطبيق', fallback: ['عن التطبيق']);
+    // ١) عن التطبيق — فوق وتحت
+    await scrollSettingsToEnd(t);
+    await tapKey(t, 'settings_about', what: 'فتح عن التطبيق');
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+      if (find.text('ما الجديد').evaluate().isNotEmpty) break;
+    }
+    if (find.text('ما الجديد').evaluate().isEmpty) problems.add('شاشة عن التطبيق مفتحتش');
     await settle(t);
     await shot(t, 'about_top');
-
-    final scrollables = find.byType(Scrollable);
-    if (scrollables.evaluate().isNotEmpty) {
-      await t.drag(scrollables.last, const Offset(0, -600));
+    final sc = find.byType(Scrollable);
+    if (sc.evaluate().isNotEmpty) {
+      await t.drag(sc.last, const Offset(0, -600));
       await settle(t);
     }
     await shot(t, 'about_bottom');
-    debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
-    expect(problems, isEmpty, reason: problems.join(' | '));
-  });
+    await back(t);
+    await settle(t);
 
-  testWidgets('شاشة الاشتراك', (t) async {
-    await startApp(t);
-    await tapKey(t, 'settings_subscription', what: 'فتح الاشتراك', fallback: ['الاشتراك']);
+    // ٢) الاشتراك
+    await scrollSettingsToEnd(t);
+    await tapKey(t, 'settings_subscription', what: 'فتح الاشتراك');
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+      if (find.textContaining('اشتراك').evaluate().isNotEmpty) break;
+    }
     await settle(t);
     await shot(t, 'subscription');
-    final tapped = await tap(t, ['استعادة عملية شراء'], what: 'استعادة الشراء');
-    if (tapped) {
+    if (await tap(t, ['استعادة عملية شراء'], what: 'استعادة الشراء')) {
       for (var i = 0; i < 30; i++) {
         await t.pump(const Duration(milliseconds: 200));
       }
       await shot(t, 'subscription_restore');
     }
-    debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
-    expect(problems, isEmpty, reason: problems.join(' | '));
-  });
+    await back(t);
+    await settle(t);
 
-  testWidgets('الصفحات القانونية داخل التطبيق', (t) async {
-    await startApp(t);
-    for (final page in [('settings_privacy', 'privacy'), ('settings_terms', 'terms'), ('settings_support', 'support')]) {
-      await tapKey(t, page.$1, what: 'فتح ${page.$2}');
-      await settle(t);
-      await shot(t, page.$2);
-      await back(t);
-      await settle(t);
-    }
+    // ٣) الصفحات القانونية داخل التطبيق
+    await openRow(t, 'settings_privacy', 'سياسة الخصوصية', 'privacy');
+    await back(t);
+    await settle(t);
+    await openRow(t, 'settings_terms', 'شروط الاستخدام', 'terms');
+    await back(t);
+    await settle(t);
+    await openRow(t, 'settings_support', 'الدعم والمساعدة', 'support');
+
     debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
     expect(problems, isEmpty, reason: problems.join(' | '));
   });
