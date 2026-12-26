@@ -10,7 +10,18 @@ mkdir -p screenshots
 N=0
 
 shot() { N=$((N+1)); adb exec-out screencap -p > "screenshots/walk_$(printf %02d "$N")_$1.png" 2>/dev/null; echo "SHOT $(printf %02d "$N") $1"; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; }
+# سحب شجرة العناصر: بنمسح الملف الأول عشان ما نقراش نسخة قديمة لو الـdump فشل
+dump() {
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  for _i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+    if grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null; then return 0; fi
+    sleep 1
+  done
+  echo "DUMP-FAIL"
+  return 1
+}
 
 texts() {
   dump
@@ -116,17 +127,23 @@ wait_app() {
   echo "APP NOT IN FOREGROUND:"; adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -4
   return 1
 }
+ensure_app() {
+  if ! adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*com.wared.app"; then
+    echo "APP-LOST — إعادة تشغيل"
+    adb shell am start -n com.wared.app/.MainActivity >/dev/null 2>&1
+    sleep 5
+    wait_app
+  fi
+}
 check() { if echo "$1" | grep -q "$2"; then echo "CHECK-OK $2"; else echo "CHECK-MISS $2"; fi; }
-
-echo "=== [walk] تثبيت نسخة المسار"
-adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
 echo "=== [walk] شريط التنقل الثلاثي (نظام أندرويد)"
 adb shell cmd overlay list 2>/dev/null | grep -i navbar
-adb shell cmd overlay enable com.android.systemui.navbar.threebutton 2>&1
 adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton 2>&1
-sleep 4
+sleep 12
 
+echo "=== [walk] تثبيت نسخة المسار"
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
 adb shell am force-stop com.wared.app
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 wait_app
@@ -137,6 +154,7 @@ echo "HOME-TEXTS: $(texts)"
 echo "NAV-ICON-BOUNDS: $(bounds_of home)"
 adb shell dumpsys window displays 2>/dev/null | grep -E "stable=|mCurrentFocus" | head -3
 
+ensure_app
 echo "=== [walk] الفواتير → فاتورة جديدة → الفاتورة"
 tap_text "receipt_long"
 shot 02_invoices
@@ -150,6 +168,7 @@ shot 04_invoice_detail
 T=$(texts); echo "DETAIL-TEXTS: $T"; check "$T" "إرجاع"
 echo "DETAIL-BOTTOM-BOUNDS: $(bounds_of إرجاع) / $(bounds_of الإيصال)"
 
+ensure_app
 echo "=== [walk] الإعدادات → العملاء → العميل"
 tap_text "home"
 tap_text "settings"
@@ -163,6 +182,7 @@ shot 07_customer_before_pay
 T=$(texts); echo "CUST-DETAIL-TEXTS: $T"; check "$T" "تسجيل دفعة"
 echo "PAY-BTN-BOUNDS: $(bounds_of تسجيل دفعة)"
 
+ensure_app
 echo "=== [walk] تسجيل الدفعة"
 tap_text "تسجيل دفعة"
 shot 08_payment_dialog
@@ -172,6 +192,7 @@ sleep 3
 shot 09_customer_after_pay
 T=$(texts); echo "AFTER-PAY-TEXTS: $T"; check "$T" "0.00"
 
+ensure_app
 echo "=== [walk] حالة الفاتورة بعد الدفعة"
 back; back; back
 tap_text "receipt_long"
@@ -179,6 +200,7 @@ tap_text "محمود عبد الله" || tap_region 0 500 1080 2200
 shot 10_invoice_paid
 T=$(texts); echo "INVOICE-AFTER-PAY: $T"; check "$T" "مدفوعة"
 
+ensure_app
 echo "=== [walk] الإرجاع"
 tap_text "إرجاع"
 shot 11_return_dialog
@@ -188,6 +210,7 @@ sleep 3
 shot 12_invoice_returned
 T=$(texts); echo "INVOICE-AFTER-RETURN: $T"; check "$T" "مرتجعة"
 
+ensure_app
 echo "=== [walk] الإعدادات + المزامنة"
 tap_text "home"
 tap_text "settings"
@@ -197,6 +220,7 @@ shot 14_sync
 echo "SYNC-TEXTS: $(texts)"
 back; back
 
+ensure_app
 echo "=== [walk] التقارير + الأصناف"
 tap_text "monitoring"
 shot 15_reports
