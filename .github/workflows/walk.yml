@@ -436,6 +436,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
           script: bash scripts/screens_extra.sh
 
+      - name: تحقق من نتيجة اختبار الشاشات الإضافية
+        if: always()
+        run: |
+          rc=$(cat screens_extra_rc.txt 2>/dev/null || echo missing)
+          echo "screens_extra rc=$rc"
+          [ "$rc" = "0" ]
+
       - name: Upload screens-extra
         if: always()
         uses: actions/upload-artifact@v4
@@ -444,4 +451,5 @@ jobs:
           path: |
             screenshots/
             ui_test.log
+            screens_extra_rc.txt
           if-no-files-found: warn

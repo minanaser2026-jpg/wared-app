@@ -41,5 +41,6 @@ touch /tmp/stop_cap
 kill $CAPPER 2>/dev/null
 grep -a 'SHOT\|Exception\|reason:' ui_test.log | head -40 || true
 echo "SCREENS=$(ls screenshots/*.png 2>/dev/null | wc -l)"
-echo "EXTRA-EXIT=$RC"
+echo "$RC" > screens_extra_rc.txt
+echo "EXTRA-EXIT=$RC" | tee -a ui_test.log
 exit $RC

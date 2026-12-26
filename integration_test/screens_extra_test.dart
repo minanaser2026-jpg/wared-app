@@ -24,6 +24,18 @@ void main() {
     }
   }
 
+
+  /// آخر صفوف الإعدادات (عن التطبيق) تحت شريط التنقل، فالضغط عليه من مكانه
+  /// الأول بيقع على الشريط. بننزّل القائمة الأول لحد آخرها.
+  Future<void> scrollSettingsToEnd(WidgetTester t) async {
+    final list = find.byType(Scrollable);
+    if (list.evaluate().isEmpty) return;
+    for (var i = 0; i < 3; i++) {
+      await t.drag(list.last, const Offset(0, -400));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+  }
+
   testWidgets('شاشة عن التطبيق', (t) async {
     try {
       await binding.convertFlutterSurfaceToImage();
@@ -31,6 +43,7 @@ void main() {
     } catch (_) {}
     await f.boot(t);
     await f.openSettings(t);
+    await scrollSettingsToEnd(t);
     await f.tapKey(t, 'settings_about', step: 'فتح عن التطبيق', fallback: ['عن التطبيق']);
     final opened = await f.waitFor(t, find.byType(AboutScreen), seconds: 20);
     expect(opened, isTrue, reason: 'شاشة عن التطبيق مفتحتش');
@@ -50,6 +63,7 @@ void main() {
   testWidgets('شاشة الاشتراك', (t) async {
     await f.boot(t);
     await f.openSettings(t);
+    await scrollSettingsToEnd(t);
     await f.tapKey(t, 'settings_subscription', step: 'فتح الاشتراك', fallback: ['الاشتراك']);
     final opened = await f.waitFor(t, find.byType(SubscriptionScreen), seconds: 20);
     expect(opened, isTrue, reason: 'شاشة الاشتراك مفتحتش');
