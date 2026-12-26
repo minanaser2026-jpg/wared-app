@@ -126,7 +126,8 @@ void main() {
     expect(signedIn, isTrue, reason: 'الحساب ماتعملش من شاشة المزامنة');
 
     // رجوع للإعدادات، وتزحلق لصف الحذف
-    await tester.pageBack();
+    // رجوع من شاشة المزامنة بزر الهيدر الحقيقي (التطبيق مش بيستخدم AppBar)
+    await tester.tap(find.byKey(const Key('btn_back')).first);
     await settle(tester, 2);
     final del = find.byKey(const Key('settings_delete'));
     await scrollTo(tester, del);
