@@ -63,6 +63,9 @@ class _SyncScreenState extends State<SyncScreen> {
                   text: 'المزامنة مش مظبطة على هذا الجهاز. التطبيق شغال محلي بالكامل وكل بياناتك محفوظة عليه.',
                 ),
               ),
+            // كارت حالة المزامنة بيظهر بعد الدخول بس: قبل ما يكون فيه حساب
+            // مفيش حاجة تتزامن، وكارت «مش متصل» فوق شاشة الدخول بيبان كأنه خطأ.
+            if (c.email != null) ...[
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -96,6 +99,7 @@ class _SyncScreenState extends State<SyncScreen> {
                 ),
               ),
             ),
+            ],
             if (c.notice != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -211,11 +215,14 @@ class _SyncScreenState extends State<SyncScreen> {
                     primary: false, onPressed: c.busy ? null : () => c.signInWithGoogle()),
               ),
               const SizedBox(height: 6),
-              Center(
-                child: TextButton(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: WBtn(
+                  _create ? 'عندي حساب بالفعل' : 'إنشاء حساب جديد',
+                  key: const Key('sync_toggle_mode'),
+                  primary: false,
+                  height: 46,
                   onPressed: () => setState(() => _create = !_create),
-                  child: Text(_create ? 'عندي حساب بالفعل' : 'معنديش حساب — إنشاء حساب جديد',
-                      style: ts(12.5, 600, p.ink3)),
                 ),
               ),
             ] else ...[

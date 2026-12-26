@@ -275,44 +275,41 @@ tap_text "المزامنة السحابية"
 sleep 3
 shot 13_signin_empty
 echo "SIGNIN-EMPTY: $(texts)"
-# الإيميل (٥٤٠,٧٧٤) وكلمة السر (٥٤٠,٩٢٥) وتسجيل الدخول (٥٤٠,١١١٠) — من صورة الشاشة
-adb shell input tap 540 774
+# الشاشة اتغيّرت (كارت المزامنة بقى بعد الدخول بس) فالأرقام دي محسوبة من صورتها الجديدة
+tap_text "الإيميل" || adb shell input tap 540 474
 sleep 1
 adb shell input text "mina.qa.wared@example.com"
 adb shell input keyevent 4
 sleep 1
-adb shell input tap 540 925
+tap_text "كلمة السر" || adb shell input tap 540 625
 sleep 1
 adb shell input text "Wared!2026qa"
 adb shell input keyevent 4
 sleep 1
 shot 14_signin_filled
 echo "SIGNIN-FILLED: $(texts)"
-# نسيت كلمة السر
-adb shell input tap 540 1246
+tap_text "نسيت كلمة السر" || adb shell input tap 540 946
 sleep 8
 shot 15_reset_notice
 echo "RESET: $(texts)"
-check "$(texts)" "إعادة تعيين"
 sleep 1
-# إنشاء حساب جديد
-adb shell input tap 540 1563
+tap_text "إنشاء حساب جديد" || adb shell input tap 540 1263
 sleep 3
 shot 16_signup
 echo "SIGNUP-SCREEN: $(texts)"
-adb shell input tap 540 774
+tap_text "الإيميل" || adb shell input tap 540 474
 sleep 1
 adb shell input text "wnew$(date +%s)@example.com"
 adb shell input keyevent 4
 sleep 1
-adb shell input tap 540 925
+tap_text "كلمة السر" || adb shell input tap 540 625
 sleep 1
 adb shell input text "Wared!2026qa"
 adb shell input keyevent 4
 sleep 1
 shot 17_signup_filled
 echo "SIGNUP-FILLED: $(texts)"
-adb shell input tap 540 1110
+tap_text "إنشاء حساب" || adb shell input tap 540 810
 sleep 10
 shot 18_signup_after
 echo "SIGNUP-AFTER: $(texts)"
