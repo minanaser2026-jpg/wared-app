@@ -39,13 +39,13 @@ jobs:
           if [ -z "$KS_B64" ]; then
             echo "no release keystore secret — ببني release موقّع بمفتاح الـdebug للاختبار"
             printf 'storePassword=wareddebug\nkeyPassword=wareddebug\nkeyAlias=wareddebug\nstoreFile=%s/android/app/wared-debug.jks\n' "$PWD" > android/key.properties
-            flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
+            flutter build apk --release --split-per-abi
             exit 0
           fi
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
-          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
-          flutter build apk --release --obfuscate --split-debug-info=build/symbols
+          flutter build appbundle --release
+          flutter build apk --release
 
       - name: حجم الـAPK وأكبر العناصر
         run: |
@@ -68,13 +68,6 @@ jobs:
             build/app/outputs/bundle/release/*.aab
           if-no-files-found: warn
 
-      - name: رموز الأخطاء (symbols) بعد التعتيم
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: wared-symbols
-          path: build/symbols/
-          if-no-files-found: warn
 
   emulator:
     runs-on: ubuntu-latest

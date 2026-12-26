@@ -15,6 +15,7 @@ class GoldenHarness {
     if (_fontsLoaded) return;
     final fonts = {
       'Rubik': 'assets/fonts/Rubik.ttf',
+      'NotoArabic': 'assets/fonts/NotoSansArabic.ttf',
       'MSymbols': 'assets/fonts/MaterialSymbolsRounded.ttf',
     };
     for (final e in fonts.entries) {

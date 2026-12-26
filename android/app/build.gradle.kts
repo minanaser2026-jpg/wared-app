@@ -58,24 +58,11 @@ android {
         abortOnError = false
     }
 
-    // ضغط مكتبات Dart/Flutter داخل الـAPK: بيوفر حوالي ١٠ ميجا من الحجم
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
-        }
-    }
-
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
-            // تصغير الحجم: R8 بيشيل الكود غير المستخدم و shrinkResources بيشيل
-            // الموارد غير المستخدمة. القواعد في proguard-rules.pro
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
