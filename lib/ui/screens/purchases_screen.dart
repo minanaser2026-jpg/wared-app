@@ -76,7 +76,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: WEmpty(
                         icon: 'shopping_cart',
-                        title: 'مفيش فواتير شراء بعد',
+                        title: 'لا توجد فواتير شراء بعد',
                         body: 'سجّل فاتورة الشراء لما تستلم بضاعة، والمخزون هيزيد تلقائيًا.',
                       ),
                     )

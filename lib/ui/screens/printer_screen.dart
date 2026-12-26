@@ -33,9 +33,9 @@ class _PrinterScreenState extends State<PrinterScreen> {
       if (!on) {
         error = 'البلوتوث مقفول. افتحه من شريط التليفون وبعدين اضغط تحديث.';
       } else if (!perm) {
-        error = 'التطبيق محتاج إذن البلوتوث عشان يشوف الطابعة. اقبل الإذن وجرب تاني.';
+        error = 'يحتاج التطبيق إذن البلوتوث للعثور على الطابعة. اقبل الإذن ثم أعد المحاولة.';
       } else if (list.isEmpty) {
-        error = 'مفيش طابعة مقترنة بالتليفون. اقترن بالطابعة من إعدادات البلوتوث الأول.';
+        error = 'لا توجد طابعة مقترنة بالهاتف. اقترن بالطابعة من إعدادات البلوتوث أولًا.';
       }
     });
   }
@@ -53,7 +53,7 @@ class _PrinterScreenState extends State<PrinterScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(ok
             ? 'الطابعة اتحفظت واتوصلت: ${p.name}'
-            : 'الطابعة اتحفظت: ${p.name} — مش قادر أوصل بيها دلوقتي')));
+            : 'تم حفظ الطابعة: ${p.name} — تعذّر الاتصال بها الآن')));
   }
 
   @override
@@ -136,7 +136,7 @@ class _PrinterScreenState extends State<PrinterScreen> {
                         Expanded(
                           child: Text(
                             store.printerName.isEmpty
-                                ? 'مفيش طابعة محفوظة'
+                                ? 'لا توجد طابعة محفوظة'
                                 : 'الطابعة: ${store.printerName}',
                             style: ts(14, 600, p.ink),
                           ),

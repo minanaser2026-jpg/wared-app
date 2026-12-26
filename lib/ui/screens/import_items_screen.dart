@@ -133,7 +133,7 @@ class _ImportItemsScreenState extends State<ImportItemsScreen> {
                         icon: 'info',
                         text: bad.isEmpty
                             ? 'كل الصفوف صالحة. اضغط حفظ لإضافتها إلى أصنافك.'
-                            : 'الصفوف اللي فيها خطأ مش هتتحفظ. صحّحها في الملف والصق تاني.',
+                            : 'الصفوف التي تحتوي على أخطاء لن تُحفظ. صحّحها في الملف ثم أعد اللصق.',
                       ),
                     ),
                     if (saved) ...[

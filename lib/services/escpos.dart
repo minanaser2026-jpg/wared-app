@@ -44,7 +44,7 @@ class EscPos {
   static Bitmap bitmapFromPng(Uint8List png, {int paperMm = 80, int threshold = 168}) {
     final dots = dotsFor(paperMm);
     final src = img.decodePng(png) ?? img.decodeImage(png);
-    if (src == null) throw 'مش قادر أقرا صورة الإيصال';
+    if (src == null) throw 'تعذّرت قراءة صورة الإيصال';
     var g = img.grayscale(src.clone());
     if (g.width > dots) {
       g = img.copyResize(g, width: dots, interpolation: img.Interpolation.average);

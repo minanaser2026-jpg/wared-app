@@ -73,7 +73,7 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
       if (mounted) {
         setState(() => saving = false);
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('مش قادر أحفظ فاتورة الشراء · $e')));
+            .showSnackBar(SnackBar(content: Text('تعذّر حفظ فاتورة الشراء · $e')));
       }
     }
   }
@@ -130,8 +130,8 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: WEmpty(
                         icon: 'inventory',
-                        title: 'مفيش أصناف في الفاتورة',
-                        body: 'اضغط «إضافة صنف» واختار الأصناف اللي استلمتها من المورد.',
+                        title: 'لا توجد أصناف في الفاتورة',
+                        body: 'اضغط «إضافة صنف» واختر الأصناف التي استلمتها من المورّد.',
                       ),
                     )
                   else

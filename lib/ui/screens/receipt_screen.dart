@@ -265,7 +265,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     return _paperPng(pixelRatio: pr);
   }
 
-  /// طباعة على الطابعة الحرارية بالبلوتوث (ESC/POS). لو مفيش طابعة محفوظة،
+  /// طباعة على الطابعة الحرارية بالبلوتوث (ESC/POS). لو لا توجد طابعة محفوظة،
   /// بيفتح اختيار الطابعة المقترنة بالتليفون.
   Future<void> _printThermal() async {
     final app = AppScope.of(context);
@@ -286,13 +286,13 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       if (png == null) throw 'تعذّر تحضير الإيصال';
       final bytes = await escposInBackground(png, app.store.paperMm);
       final ok = await PrinterService.send(bytes, mac: mac);
-      if (!ok) throw 'مفيش اتصال بالطابعة';
+      if (!ok) throw 'لا يوجد اتصال بالطابعة';
       messenger.showSnackBar(const SnackBar(content: Text('اتبعث الإيصال للطابعة')));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-          content: Text(e == 'مفيش اتصال بالطابعة'
-              ? 'مفيش اتصال بالطابعة. اتأكد إنها شغالة ومقترنة بتليفونك.'
-              : 'مش قادر أطبع الإيصال · $e')));
+          content: Text(e == 'لا يوجد اتصال بالطابعة'
+              ? 'لا يوجد اتصال بالطابعة. اتأكد إنها شغالة ومقترنة بتليفونك.'
+              : 'تعذّرت طباعة الإيصال · $e')));
     } finally {
       if (mounted) setState(() => _printing = false);
     }
@@ -311,7 +311,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       if (!ok) throw 'اتقفلت شاشة الطباعة';
     } catch (e) {
       messenger.showSnackBar(
-          SnackBar(content: Text('مش قادر أفتح الطباعة · $e')));
+          SnackBar(content: Text('تعذّر فتح الطباعة · $e')));
     } finally {
       if (mounted) setState(() => _printing = false);
     }
@@ -324,7 +324,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     if (list.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
-              'مفيش طابعة مقترنة بتليفونك. اقترن بالطابعة من إعدادات البلوتوث الأول.')));
+              'لا توجد طابعة مقترنة بهاتفك. اقترن بالطابعة من إعدادات البلوتوث أولًا.')));
       return null;
     }
     return showModalBottomSheet<BtPrinter>(
@@ -371,7 +371,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       }
       messenger.showSnackBar(SnackBar(content: Text('اتحفظ في: ${dir.path}')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('مش قادر أحفظ أوامر الطابعة · $e')));
+      messenger.showSnackBar(SnackBar(content: Text('تعذّر حفظ أوامر الطابعة · $e')));
     }
   }
 
@@ -418,7 +418,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         messenger.showSnackBar(SnackBar(content: Text('اتحفظ: ${saved.path}')));
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('مش قادر أحفظ نسخة الإيصال · $e')));
+      messenger.showSnackBar(SnackBar(content: Text('تعذّر حفظ نسخة الإيصال · $e')));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }

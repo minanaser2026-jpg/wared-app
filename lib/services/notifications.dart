@@ -60,7 +60,7 @@ class Notifications {
           // الفشل هنا معناه إن تسجيل الجهاز على Firebase اترفض — الرسالة الخام
           // في اللوج، والمستخدم يشوف جملة عربية قصيرة.
           debugPrint('FCM token failed: $e');
-          lastError = 'إشعارات السحابة مش متاحة على الجهاز ده دلوقتي';
+          lastError = 'إشعارات السحابة غير متاحة على هذا الجهاز حاليًا';
         }
         FirebaseMessaging.onMessage.listen((m) {
           final n = m.notification;
@@ -133,7 +133,7 @@ class Notifications {
     await _local.periodicallyShow(
       7,
       'تذكير وارد',
-      'افتح وارد وسجّل فواتير النهارده قبل ما تقفل المحل',
+      'افتح وارد وسجّل فواتير اليوم قبل إغلاق المحل',
       RepeatInterval.daily,
       const NotificationDetails(
         android: AndroidNotificationDetails(

@@ -19,7 +19,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const pages = [
     (
       'أصدر فاتورة في ثوانٍ',
-      'فاتورة، إيصال، ورقم تحقق — كل ده من تليفونك بدون نت.',
+      'فاتورة، إيصال، ورمز تحقق — كل ذلك من هاتفك دون إنترنت.',
       'ابدأ الآن',
       'receipt_long'
     ),

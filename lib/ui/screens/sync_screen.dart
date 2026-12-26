@@ -66,7 +66,7 @@ class _SyncScreenState extends State<SyncScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: WNote(
                   icon: 'cloud_off',
-                  text: 'المزامنة مش مظبطة على هذا الجهاز. التطبيق شغال محلي بالكامل وكل بياناتك محفوظة عليه.',
+                  text: 'المزامنة غير مُهيّأة على هذا الجهاز. التطبيق يعمل محليًا بالكامل وكل بياناتك محفوظة عليه.',
                 ),
               ),
             const SizedBox(height: 12),
@@ -83,9 +83,9 @@ class _SyncScreenState extends State<SyncScreen> {
                         const SizedBox(width: 8),
                         Text(
                           c.status == SyncStatus.syncing
-                              ? 'بيزامن دلوقتي…'
+                              ? 'تجري المزامنة الآن…'
                               : c.status == SyncStatus.error
-                                  ? 'فيه مشكلة'
+                                  ? 'توجد مشكلة'
                                   : 'متصل · ${c.email}',
                           style: ts(14, 600, p.ink),
                         ),
@@ -121,11 +121,11 @@ class _SyncScreenState extends State<SyncScreen> {
                         children: [
                           WSym('mark_email_unread', size: 20, color: p.warn),
                           const SizedBox(width: 8),
-                          Text('الإيميل لسه مش متأكد', style: ts(14, 600, p.ink)),
+                          Text('البريد الإلكتروني لم يُؤكَّد بعد', style: ts(14, 600, p.ink)),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text('بعتنالك رسالة تأكيد على ${c.email}. اضغط اللينك اللي فيها.',
+                      Text('أرسلنا رسالة تأكيد إلى ${c.email}. اضغط الرابط الموجود فيها.',
                           style: ts(12.5, 500, p.ink2, height: 1.6)),
                       const SizedBox(height: 10),
                       WBtn('ابعت رسالة التأكيد تاني',

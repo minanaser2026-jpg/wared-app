@@ -162,7 +162,7 @@ class SyncController extends ChangeNotifier {
     notifyListeners();
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: mail.trim());
-      notice = 'بعتنالك رسالة فيها لينك إعادة تعيين كلمة السر على ${mail.trim()}';
+      notice = 'أرسلنا رسالة تحتوي رابط إعادة تعيين كلمة المرور إلى ${mail.trim()}';
       return true;
     } on FirebaseAuthException catch (e) {
       error = _authMessage(e.code);
@@ -193,7 +193,7 @@ class SyncController extends ChangeNotifier {
     } on FirebaseAuthException catch (e) {
       if (!quiet) {
         error = e.code == 'too-many-requests'
-            ? 'بعتنالك رسائل كتير — استنى شوية وجرب تاني'
+            ? 'أُرسلت رسائل كثيرة — انتظر قليلًا ثم حاول مرة أخرى'
             : 'تعذّر إرسال رسالة التأكيد (${e.code})';
         notifyListeners();
       }
@@ -217,7 +217,7 @@ class SyncController extends ChangeNotifier {
       await u.reload();
       final fresh = FirebaseAuth.instance.currentUser;
       emailVerified = fresh?.emailVerified ?? false;
-      notice = emailVerified ? 'الإيميل اتأكد ✓' : 'لسه مش متأكد — افتح الرسالة واضغط اللينك';
+      notice = emailVerified ? 'الإيميل اتأكد ✓' : 'لم يتم التأكيد بعد — افتح الرسالة واضغط الرابط';
       notifyListeners();
     } catch (e) {
       error = 'تعذّر تحديث الحالة: $e';
@@ -239,7 +239,7 @@ class SyncController extends ChangeNotifier {
   /// مزامنة الآن — نفس المسار اللي بيتنادى منه التطبيق (دفع، سحب، تطبيق).
   Future<void> syncNow() async {
     if (engine.remote is NotConfiguredRemote) {
-      error = 'سجّل الدخول الأول عشان المزامنة تشتغل';
+      error = 'سجّل الدخول أولًا لتشغيل المزامنة';
       status = SyncStatus.error;
       notifyListeners();
       return;
@@ -282,7 +282,7 @@ class SyncController extends ChangeNotifier {
       busy = false;
       notifyListeners();
       return e.code == 'permission-denied'
-          ? 'مش قادر يمسح البيانات السحابية للحساب ده. جرّب تاني، ولو المشكلة فضلت ابعت طلب حذف من الإعدادات ← سياسة الخصوصية.'
+          ? 'تعذّر حذف البيانات السحابية لهذا الحساب. أعد المحاولة، وإذا استمرت المشكلة فأرسل طلب حذف من الإعدادات ← الدعم والمساعدة.'
           : 'تعذّر حذف البيانات السحابية: ${e.code}';
     } catch (e) {
       busy = false;

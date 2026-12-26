@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../legal/legal.dart';
+import '../../legal/legal_content.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
@@ -20,7 +21,7 @@ class SupportScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [
-            const WHeader(title: 'الدعم والمساعدة', subtitle: 'وارد · نساعدك في أي مشكلة'),
+            const WHeader(title: 'الدعم والمساعدة', subtitle: 'وارد · مساعدة في أي مشكلة'),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: WCard(
@@ -30,7 +31,7 @@ class SupportScreen extends StatelessWidget {
                   children: [
                     Text('تواصل معنا', style: ts(16, 700, p.ink)),
                     const SizedBox(height: 8),
-                    Text('ابعتلنا على الإيميل ده وهنرد عليك. اكتب نوع المشكلة وإصدار التطبيق.',
+                    Text(kSupportIntro,
                         style: ts(13.5, 500, p.ink2, height: 1.8)),
                     const SizedBox(height: 6),
                     SelectableText(kSupportEmail, style: ts(14, 600, p.acc)),
@@ -47,12 +48,9 @@ class SupportScreen extends StatelessWidget {
                   children: [
                     Text('حذف الحساب والبيانات', style: ts(16, 700, p.ink)),
                     const SizedBox(height: 8),
-                    Text(
-                        'الحذف من جوه التطبيق: الإعدادات ← «حذف الحساب وكل البيانات». لو أنت مسجّل دخول، الحذف بيشمل الحساب والنسخة السحابية وبيانات الجهاز.',
-                        style: ts(13.5, 500, p.ink2, height: 1.8)),
+                    Text(kDeleteIntro, style: ts(13.5, 500, p.ink2, height: 1.8)),
                     const SizedBox(height: 6),
-                    Text('ولو مش قادر تدخل التطبيق، ابعت طلب حذف على نفس الإيميل من العنوان المسجّل في حسابك.',
-                        style: ts(13.5, 500, p.ink2, height: 1.8)),
+                    Text(kDeleteWeb, style: ts(13.5, 500, p.ink2, height: 1.8)),
                   ],
                 ),
               ),
@@ -62,28 +60,7 @@ class SupportScreen extends StatelessWidget {
               child: Text('أسئلة شائعة', style: ts(19, 600, p.ink)),
             ),
             const SizedBox(height: 8),
-            for (final q in const [
-              (
-                'نسيت كلمة السر',
-                'من شاشة «المزامنة» اكتب إيميلك واضغط «نسيت كلمة السر؟»، هيوصلك لينك على الإيميل تحدد منه كلمة سر جديدة.'
-              ),
-              (
-                'أنقل بياناتي لجهاز تاني',
-                'سجّل الدخول بنفس الحساب على الجهاز الجديد من شاشة «المزامنة»، وبعد أول مزامنة بيانات محلك بتنزل عليه.'
-              ),
-              (
-                'المزامنة مش بتشتغل',
-                'اتأكد إن فيه إنترنت، وإنك مسجّل دخول. شاشة «المزامنة» بتقول آخر مزامنة وكام عملية مستنية الرفع.'
-              ),
-              (
-                'أطبع إيصال',
-                'من شاشة الإيصال اختار الطباعة: بلوتوث حراري ٥٨ أو ٨٠ مم، أو طباعة النظام، أو حفظ نسخة. إعدادات الطابعة في الإعدادات ← الطابعة.'
-              ),
-              (
-                'ألغي الاشتراك',
-                'الإلغاء من حسابك في جوجل بلاي ← الاشتراكات. بياناتك بتفضل موجودة والاطلاع والتصدير بيفضلوا متاحين.'
-              ),
-            ])
+            for (final q in kSupportFaq)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: WCard(

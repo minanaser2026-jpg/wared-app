@@ -69,7 +69,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ],
                     if (n.lastError != null) ...[
                       const SizedBox(height: 6),
-                      Text('الإشعارات مش متاحة على الجهاز ده دلوقتي', style: ts(11.5, 500, p.bad)),
+                      Text('الإشعارات غير متاحة على هذا الجهاز حاليًا', style: ts(11.5, 500, p.bad)),
                     ],
                   ],
                 ),
@@ -107,11 +107,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: WBtn('جرّب إشعار دلوقتي',
+              child: WBtn('جرّب إشعارًا الآن',
                   icon: 'notifications',
                   key: const Key('btn_test_notification'),
                   onPressed: () => Notifications.instance.show(
-                      'وارد', 'ده إشعار تجريبي من التطبيق — لو شايفه يبقى الإشعارات شغالة.')),
+                      'وارد', 'هذا إشعار تجريبي من التطبيق — إذا ظهر فالإشعارات تعمل.')),
             ),
             const SizedBox(height: 12),
             Padding(

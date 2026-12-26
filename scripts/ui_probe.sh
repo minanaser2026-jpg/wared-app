@@ -140,6 +140,48 @@ start_app() {
 check() { if echo "$1" | grep -q "$2"; then echo "CHECK-OK $2"; else echo "CHECK-MISS $2"; fi; }
 applog() { echo "APPLOG: $(adb logcat -d 2>/dev/null | grep -aE 'FLUTTER-ERROR|ZONE-ERROR|notif show|notif shown|FCM token|notifications init failed' | tail -8 | tr '\n' ' ' | cut -c1-700)"; }
 
+# زر عام: أقل عنصر قابل للضغط فيه نص (الزر الأساسي عادةً تحت)
+tap_bottom_button() {
+  local c
+  dump
+  c=$(python3 - <<'PYBT'
+import re, xml.etree.ElementTree as ET
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+best=None
+for n in t.iter('node'):
+    if n.get('clickable') != 'true': continue
+    txt = (n.get('text') or n.get('content-desc') or '').strip()
+    if not txt: continue
+    m = re.findall(r'\d+', n.get('bounds') or '')
+    if len(m)!=4: continue
+    a,b,cc,d = map(int,m)
+    if best is None or b > best[1]: best=((a+cc)//2,(b+d)//2)
+if best: print(f'{best[0]} {best[1]}'); raise SystemExit(0)
+raise SystemExit(1)
+PYBT
+)
+  if [ -n "$c" ]; then echo "TAP-BOTTOM $c"; adb shell input tap $c; sleep 2; return 0; fi
+  return 1
+}
+
+echo "########## قسم ٠: أول تشغيل لمستخدم جديد (تثبيت نظيف)"
+adb uninstall com.wared.app >/dev/null 2>&1
+adb shell pm clear com.wared.app >/dev/null 2>&1
+adb install build/app/outputs/flutter-apk/app-debug.apk
+adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
+sleep 7
+dismiss_dialog
+shot 00a_first_screen
+echo "FIRST-SCREEN: $(texts)"
+for k in 1 2 3 4; do
+  tap_bottom_button || break
+  sleep 3
+  dismiss_dialog
+  shot "00$(printf %s "$k")_step_$k"
+  echo "STEP-$k: $(texts)"
+done
+
 echo "########## تثبيت"
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
