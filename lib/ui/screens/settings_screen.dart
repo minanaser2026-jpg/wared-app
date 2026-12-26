@@ -12,6 +12,7 @@ import 'employees_screen.dart';
 import 'expenses_screen.dart';
 import 'notifications_screen.dart';
 import 'privacy_screen.dart';
+import 'printer_screen.dart';
 import 'purchases_screen.dart';
 import 'shift_screen.dart';
 import 'store_setup_screen.dart';
@@ -117,6 +118,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const PurchasesScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'print',
+                      key: const Key('settings_printer'),
+                      title: 'الطابعة',
+                      subtitle: 'طباعة الإيصال ومقاس الورق',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const PrinterScreen())),
                     ),
                     const WDivider(),
                     SRow(

@@ -1,7 +1,7 @@
 name: wared
 description: "وارد — تطبيق فواتير ومخزون للمحلات الصغيرة"
 publish_to: 'none'
-version: 1.0.1+10
+version: 1.0.1+11
 
 environment:
   sdk: ^3.9.0
@@ -27,6 +27,10 @@ dependencies:
   share_plus: ^10.1.2
   firebase_messaging: ^15.1.6
   flutter_local_notifications: ^18.0.1
+  printing: ^6.0.0
+  esc_pos_utils_plus: ^2.0.4
+  image: ^4.14.0
+  print_bluetooth_thermal: ^1.2.5
 
 dev_dependencies:
   flutter_test:

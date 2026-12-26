@@ -19,6 +19,9 @@ class Db {
       tax_inclusive INTEGER NOT NULL DEFAULT 1,
       theme_mode TEXT NOT NULL DEFAULT 'system',
       store_code TEXT NOT NULL DEFAULT '',
+      printer_mac TEXT NOT NULL DEFAULT '',
+      printer_name TEXT NOT NULL DEFAULT '',
+      paper_mm INTEGER NOT NULL DEFAULT 80,
       created_at TEXT NOT NULL
     )''',
     '''CREATE TABLE customers(
@@ -245,7 +248,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 5,
+        version: 6,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -254,6 +257,7 @@ class Db {
           }
           await _ensureSyncColumns(db);
           await _ensureUidColumns(db);
+          await _ensurePrinterColumns(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -274,6 +278,9 @@ class Db {
             await _ensureSyncColumns(db);
             await _ensureUidColumns(db);
           }
+          if (oldVersion < 6) {
+            await _ensurePrinterColumns(db);
+          }
           if (oldVersion < 2) {
             await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));
             try {
@@ -286,6 +293,21 @@ class Db {
       ),
     );
     return _db!;
+  }
+
+  /// أعمدة الطابعة (إصدار ٦): الطابعة المحفوظة ومقاس الورق.
+  static Future<void> _ensurePrinterColumns(Database db) async {
+    for (final sql in [
+      "ALTER TABLE stores ADD COLUMN printer_mac TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE stores ADD COLUMN printer_name TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE stores ADD COLUMN paper_mm INTEGER NOT NULL DEFAULT 80",
+    ]) {
+      try {
+        await db.execute(sql);
+      } catch (_) {
+        // العمود موجود بالفعل
+      }
+    }
   }
 
   static Future<Database> instance() async => _db ??= await open();

@@ -10,6 +10,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../app.dart';
 import '../../core/format.dart';
+import '../../main.dart' show kWalkMode;
+import '../../services/escpos.dart';
+import '../../services/printer.dart';
 import '../../data/models.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -27,6 +30,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   List<InvoiceLine> lines = [];
   final GlobalKey _paperKey = GlobalKey();
   bool _exporting = false;
+  bool _printing = false;
 
   @override
   void initState() {
@@ -188,6 +192,13 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                 ),
                 ),
                 const SizedBox(height: 14),
+                WBtn(
+                  _printing ? 'جارٍ الطباعة…' : 'طباعة الإيصال',
+                  icon: 'print',
+                  key: const Key('btn_print_thermal'),
+                  onPressed: _exporting || _printing ? null : _printThermal,
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -211,10 +222,30 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const WNote(
-                  icon: 'print',
-                  text: 'الطباعة الحرارية تُضاف مع شاشة إقران الطابعة (مرحلة لاحقة). الإيصال الآن يُعرض كاملًا ورمزه جاهز.',
+                WBtn(
+                  'طباعة عبر النظام (واي فاي)',
+                  primary: false,
+                  icon: 'cloud_sync',
+                  height: 48,
+                  key: const Key('btn_print_system'),
+                  onPressed: _exporting || _printing ? null : _printSystem,
                 ),
+                const SizedBox(height: 10),
+                const WNote(
+                  icon: 'info',
+                  text: 'الطباعة على الطابعة الحرارية بالبلوتوث. لو الطابعة على الواي فاي استخدم «طباعة عبر النظام».',
+                ),
+                // زر الفحص فقط — بيحفظ أوامر الطابعة في ملف عشان نتأكد منها من غير
+                // طابعة حقيقية. مش ظاهر في أي نسخة عادية (kWalkMode ثابت وقت البناء).
+                if (kWalkMode) ...[
+                  const SizedBox(height: 10),
+                  WBtn('حفظ أوامر الطابعة (فحص)',
+                      primary: false,
+                      icon: 'download',
+                      height: 44,
+                      key: const Key('btn_dump_escpos'),
+                      onPressed: _printing ? null : _dumpEscPos),
+                ],
               ],
             ),
     );
@@ -222,6 +253,115 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   /// ياخد صورة الإيصال من الشاشة نفسها (RepaintBoundary) ويحطها في PDF بمقاس ورق
   /// ٨٠ مم. الطريقة دي بتضمن إن العربي يطلع صح بنفس شكل الشاشة بالظبط.
+  /// طباعة على الطابعة الحرارية بالبلوتوث (ESC/POS). لو مفيش طابعة محفوظة،
+  /// بيفتح اختيار الطابعة المقترنة بالتليفون.
+  Future<void> _printThermal() async {
+    final app = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _printing = true);
+    try {
+      var mac = app.store.printerMac;
+      if (mac.isEmpty) {
+        final picked = await _pickPrinter();
+        if (picked == null) return;
+        mac = picked.mac;
+        final st = app.store;
+        st.printerMac = picked.mac;
+        st.printerName = picked.name;
+        await app.updateStore(st);
+      }
+      final png = await _paperPng();
+      if (png == null) throw 'تعذّر تحضير الإيصال';
+      final bytes = EscPos.fromPng(png, paperMm: app.store.paperMm);
+      final ok = await PrinterService.send(bytes, mac: mac);
+      if (!ok) throw 'مفيش اتصال بالطابعة';
+      messenger.showSnackBar(const SnackBar(content: Text('اتبعث الإيصال للطابعة')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(e == 'مفيش اتصال بالطابعة'
+              ? 'مفيش اتصال بالطابعة. اتأكد إنها شغالة ومقترنة بتليفونك.'
+              : 'مش قادر أطبع الإيصال · $e')));
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
+  }
+
+  /// طباعة عبر نظام الجهاز — أي طابعة واي فاي أو شبكة معرّفة على التليفون.
+  Future<void> _printSystem() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _printing = true);
+    try {
+      final f = await _buildPdf();
+      if (f == null) throw 'تعذّر تحضير الإيصال';
+      final bytes = await f.readAsBytes();
+      final ok = await PrinterService.systemPrint(bytes,
+          jobName: 'إيصال ${inv!.number}');
+      if (!ok) throw 'اتقفلت شاشة الطباعة';
+    } catch (e) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('مش قادر أفتح الطباعة · $e')));
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
+  }
+
+  /// شاشة اختيار الطابعة من الطابعات المقترنة بالتليفون.
+  Future<BtPrinter?> _pickPrinter() async {
+    final list = await PrinterService.paired();
+    if (!mounted) return null;
+    if (list.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'مفيش طابعة مقترنة بتليفونك. اقترن بالطابعة من إعدادات البلوتوث الأول.')));
+      return null;
+    }
+    return showModalBottomSheet<BtPrinter>(
+      context: context,
+      builder: (ctx) {
+        final p = Pal.of(ctx);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Text('اختار الطابعة', style: ts(15, 700, p.ink)),
+              const SizedBox(height: 6),
+              for (final d in list)
+                ListTile(
+                  key: Key('pick_printer_${d.mac}'),
+                  leading: const WSym('print', size: 20),
+                  title: Text(d.name, style: ts(13.5, 600, p.ink)),
+                  subtitle: Text(d.mac, style: ts(11, 500, p.ink3)),
+                  onTap: () => Navigator.of(ctx).pop(d),
+                ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// فحص فقط: بيحفظ أوامر ESC/POS الحقيقية لإيصال حقيقي في ملف، وبيطبع
+  /// مقاس الصورة اللي الطابعة هتطبعها.
+  Future<void> _dumpEscPos() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final png = await _paperPng();
+      if (png == null) throw 'تعذّر تحضير الإيصال';
+      final mm = AppScope.of(context).store.paperMm;
+      final bytes = EscPos.fromPng(png, paperMm: mm);
+      final b = EscPos.bitmapFromPng(png, paperMm: mm);
+      final dir = await getApplicationDocumentsDirectory();
+      final f = File('${dir.path}/wared-receipt-${inv!.number}.escpos');
+      await f.writeAsBytes(bytes, flush: true);
+      debugPrint('ESCPOS-BYTES: ${bytes.length} DOTS=${b.width} ROWS=${b.height} MM=$mm');
+      messenger.showSnackBar(SnackBar(content: Text('اتحفظ: ${f.path}')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('مش قادر أحفظ أوامر الطابعة · $e')));
+    }
+  }
+
   Future<Uint8List?> _paperPng() async {
     final ctx = _paperKey.currentContext;
     if (ctx == null) return null;

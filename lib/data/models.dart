@@ -11,6 +11,9 @@ class Store {
   bool taxInclusive;
   String themeMode; // system | light | dark
   String storeCode;
+  String printerMac;   // عنوان الطابعة الحرارية المحفوظة
+  String printerName;  // اسمها زي ما ظاهر في التليفون
+  int paperMm;         // عرض ورق الإيصال: ٥٨ أو ٨٠ مم
   DateTime createdAt;
 
   Store({
@@ -26,6 +29,9 @@ class Store {
     this.taxInclusive = true,
     this.themeMode = 'system',
     this.storeCode = '',
+    this.printerMac = '',
+    this.printerName = '',
+    this.paperMm = 80,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime(2026);
 
@@ -42,6 +48,9 @@ class Store {
         'tax_inclusive': taxInclusive ? 1 : 0,
         'theme_mode': themeMode,
         'store_code': storeCode,
+        'printer_mac': printerMac,
+        'printer_name': printerName,
+        'paper_mm': paperMm,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -58,6 +67,9 @@ class Store {
         taxInclusive: (m['tax_inclusive'] ?? 1) == 1,
         themeMode: (m['theme_mode'] ?? 'system') as String,
         storeCode: (m['store_code'] ?? '') as String,
+        printerMac: (m['printer_mac'] ?? '') as String,
+        printerName: (m['printer_name'] ?? '') as String,
+        paperMm: (m['paper_mm'] ?? 80) as int,
         createdAt: DateTime.parse((m['created_at'] ?? '2026-01-01') as String),
       );
 }

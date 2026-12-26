@@ -154,6 +154,21 @@ shot 03_daily_reminder
 echo "REMINDER: $(texts)"
 back
 
+echo "--- إعدادات الطابعة"
+tap_text "settings"
+tap_text "الطابعة"
+sleep 3
+shot 03b_printer_settings
+echo "PRINTER-SCREEN: $(texts)"
+tap_text "٥٨ مم"
+sleep 2
+shot 03c_printer_58
+echo "PRINTER-58: $(texts)"
+tap_text "٨٠ مم"
+sleep 2
+back
+sleep 1
+
 echo "########## قسم ٢: المشتريات"
 start_app
 tap_text "settings"
@@ -211,9 +226,32 @@ if [ -n "$PDF" ]; then
   adb exec-out run-as com.wared.app cat "app_flutter/$PDF" > "screenshots/receipt_export.pdf" 2>/dev/null
   echo "PDF-BYTES: $(stat -c%s screenshots/receipt_export.pdf 2>/dev/null)"
 fi
+echo "--- أوامر الطابعة الحرارية (من غير طابعة حقيقية)"
+tap_text "حفظ أوامر الطابعة (فحص)"
+sleep 5
+shot 12_escpos_dump
+echo "ESCPOS-LOG: $(adb logcat -d 2>/dev/null | grep -a 'ESCPOS-BYTES' | tail -2 | tr '\n' ' ' | cut -c1-200)"
+ESC=$(adb shell run-as com.wared.app ls app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "escpos$")
+echo "ESCPOS-FILE: $ESC"
+if [ -n "$ESC" ]; then
+  adb exec-out run-as com.wared.app cat "app_flutter/$ESC" > "screenshots/receipt.escpos" 2>/dev/null
+  echo "ESCPOS-BYTES-ON-DISK: $(stat -c%s screenshots/receipt.escpos 2>/dev/null)"
+fi
+echo "--- زر الطباعة على طابعة بلوتوث (المحاكي مفيهوش بلوتوث)"
+tap_text "طباعة الإيصال"
+sleep 5
+shot 13_print_no_printer
+echo "PRINT-THERMAL: $(texts)"
+echo "--- الطباعة عبر النظام"
+tap_text "طباعة عبر النظام (واي فاي)"
+sleep 8
+shot 14_system_print
+echo "PRINT-SYSTEM: $(texts)"
+back
+sleep 2
 tap_text "مشاركة الإيصال"
 sleep 7
-shot 12_share_sheet
+shot 15_share_sheet
 echo "SHARE: $(texts)"
 back
 sleep 2
