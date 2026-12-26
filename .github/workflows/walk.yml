@@ -380,6 +380,7 @@ jobs:
             adb wait-for-device
             timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
             adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+            adb shell pm grant com.wared.app android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
             mkdir -p screenshots
             ( for i in $(seq -w 1 260); do adb exec-out screencap -p > "screenshots/ui_$i.png" 2>/dev/null; sleep 2; done ) &
             LOOP=$!

@@ -22,7 +22,25 @@ void main() {
     print('UI-TEST email=$email');
 
     app.main();
-    await settle(tester, 8);
+
+    // أول تشغيل: التطبيق بيعرض شاشة تعريف بأربع خطوات. بنستنى لحد ما تظهر،
+    // وبنتخطاها زي ما المستخدم بيعمل، وبعدها بنستنى الشاشة الرئيسية.
+    var ready = false;
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      if (find.text('تخطي').evaluate().isNotEmpty) {
+        print('UI-ONBOARDING=shown');
+        await tester.tap(find.text('تخطي'));
+        await settle(tester, 3);
+        continue;
+      }
+      if (find.byKey(const Key('btn_settings')).evaluate().isNotEmpty) {
+        ready = true;
+        break;
+      }
+    }
+    print('UI-READY=$ready');
+    expect(ready, isTrue, reason: 'الشاشة الرئيسية مش ظاهرة بعد 45 ثانية');
 
     // الإعدادات ← المزامنة السحابية
     expect(find.byKey(const Key('btn_settings')), findsOneWidget,
