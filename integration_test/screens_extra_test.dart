@@ -111,7 +111,7 @@ void main() {
 
   /// أول تشغيل كامل: قاعدة بيانات جديدة، تعريف، بيانات المحل، الرئيسية.
   /// وبيتصوّر خطوة بخطوة، لأن ده أول تشغيل حقيقي اللي بيشوفه المستخدم.
-  Future<void> boot(WidgetTester t) async {
+  Future<void> boot(WidgetTester t, {bool capture = false}) async {
     try {
       final dir = await getDatabasesPath();
       await deleteDatabase(p.join(dir, 'wared.db'));
@@ -121,29 +121,29 @@ void main() {
     await t.pumpWidget(RepaintBoundary(key: shotKey, child: WaredApp(state: state)));
     await settle(t);
 
-    // شاشة التعريف — أربع صفحات
-    await shot(t, 'onboarding_1');
+    // شاشة التعريف — أربع صفحات (الصور اختيارية: جولة المعرض هي اللي بتصوّرها)
+    if (capture) await shot(t, 'onboarding_1');
     for (var page = 2; page <= 4; page++) {
       await tap(t, ['التالي', 'ابدأ الآن'], what: 'صفحة ${page - 1}');
-      await shot(t, 'onboarding_$page');
+      if (capture) await shot(t, 'onboarding_$page');
     }
     await tap(t, ['ابدأ الآن'], what: 'أونبوردنج');
     await settle(t);
 
     // بيانات المحل — فاضية، وبعد الكتابة
-    await shot(t, 'store_setup');
+    if (capture) await shot(t, 'store_setup');
     await fill(t, 'اسم المحل', 'بقالة النور');
     await fill(t, 'رقم الهاتف', '01000000000');
     await fill(t, 'العنوان', 'شارع الجمهورية، المنيا');
     await settle(t);
-    await shot(t, 'store_setup_filled');
+    if (capture) await shot(t, 'store_setup_filled');
     await tap(t, ['ابدأ', 'حفظ البيانات'], what: 'حفظ بيانات المحل');
     for (var i = 0; i < 25; i++) {
       if (find.text('فاتورة جديدة').evaluate().isNotEmpty) break;
       await settle(t);
     }
     await settle(t);
-    await shot(t, 'home_first_run');
+    if (capture) await shot(t, 'home_first_run');
     if (find.text('فاتورة جديدة').evaluate().isEmpty) problems.add('الرئيسية مفتحتش بعد بيانات المحل');
   }
 
