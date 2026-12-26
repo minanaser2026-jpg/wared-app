@@ -382,7 +382,11 @@ jobs:
             adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
             adb shell pm grant com.wared.app android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
             mkdir -p screenshots
-            ( for i in $(seq -w 1 260); do adb exec-out screencap -p > "screenshots/ui_$i.png" 2>/dev/null; sleep 2; done ) &
+            ( for i in $(seq -w 1 300); do
+                adb shell screencap -p /sdcard/u.png >/dev/null 2>&1 &&
+                  adb pull /sdcard/u.png "screenshots/ui_$i.png" >/dev/null 2>&1
+                sleep 2
+              done ) &
             LOOP=$!
             set +e
             flutter test integration_test/delete_account_ui_test.dart -d emulator-5554 2>&1 | tee ui_test.log
