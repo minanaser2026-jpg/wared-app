@@ -93,9 +93,17 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester, 1);
     await tester.tap(find.byKey(const Key('sync_signin')));
-    await settle(tester, 16);
 
-    final signedIn = find.byKey(const Key('sync_signout')).evaluate().isNotEmpty;
+    // التسجيل بيبعت رسالة تأكيد على البريد بعد إنشاء الحساب، فالشاشة بتفضل مشغولة
+    // لحد ما الطلب يخلص — بنستنى ظهور زر «تسجيل الخروج» بدل مدة ثابتة.
+    var signedIn = false;
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      if (find.byKey(const Key('sync_signout')).evaluate().isNotEmpty) {
+        signedIn = true;
+        break;
+      }
+    }
     print('UI-SIGNUP=${signedIn ? 'OK' : 'FAIL'} email=$email');
     expect(signedIn, isTrue, reason: 'الحساب ماتعملش من شاشة المزامنة');
 
