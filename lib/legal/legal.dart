@@ -3,7 +3,7 @@
 /// ومفتوحة لأي حد من غير تسجيل دخول.
 library;
 
-const String kSupportEmail = 'minanaser2026@gmail.com';
+const String kSupportEmail = 'support@remixofficial.online';
 
 /// اسم المطوّر اللي بيظهر في «عن التطبيق». ده السطر الوحيد اللي بيتغيّر لما
 /// يتحدد الاسم؛ وهو فاضي حاليًا عشان الشاشة ما تعرضش اسم مخترع.
