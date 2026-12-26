@@ -63,6 +63,10 @@ timeout 12m flutter test "integration_test/${T}_test.dart" -d emulator-5554
 RC=$?
 touch /tmp/stop_cap
 kill $CAPPER 2>/dev/null
+if [ "$T" = "03_invoice" ]; then
+  echo "=== [$T] مسار الدفعة والإرجاع بإيد adb"
+  bash scripts/payment_walk.sh
+fi
 echo "صور: $(ls screenshots/${T}_seq_*.png 2>/dev/null | wc -l)"
 echo "RESULT $T exit=$RC"
 
