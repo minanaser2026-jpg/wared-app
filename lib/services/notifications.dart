@@ -48,16 +48,10 @@ class Notifications {
         description: 'تذكير يومي بتسجيل فواتير اليوم',
         importance: Importance.defaultImportance,
       ));
-      final granted = await androidPlugin?.requestNotificationsPermission();
-      permissionGranted = granted ?? false;
       ready = true;
 
       if (Firebase.apps.isNotEmpty) {
         FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
-        final settings = await FirebaseMessaging.instance.requestPermission();
-        if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-          permissionGranted = true;
-        }
         token = await FirebaseMessaging.instance.getToken();
         FirebaseMessaging.onMessage.listen((m) {
           final n = m.notification;
@@ -71,6 +65,27 @@ class Notifications {
       lastError = '$e';
       debugPrint('notifications init failed: $e');
     }
+  }
+
+  /// طلب إذن الإشعارات — بيتنادى من شاشة الإشعارات نفسها (مش من أول تشغيل
+  /// التطبيق، عشان ما نطلبش إذن قبل ما المستخدم يشوف فايدة).
+  Future<bool> ensurePermission() async {
+    if (!ready) return false;
+    try {
+      final androidPlugin = _local.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await androidPlugin?.requestNotificationsPermission();
+      permissionGranted = granted ?? permissionGranted;
+      if (Firebase.apps.isNotEmpty) {
+        final settings = await FirebaseMessaging.instance.requestPermission();
+        if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+          permissionGranted = true;
+        }
+      }
+    } catch (e) {
+      lastError = '$e';
+    }
+    return permissionGranted;
   }
 
   Future<void> show(String title, String body,

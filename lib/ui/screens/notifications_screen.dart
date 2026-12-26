@@ -23,6 +23,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _load() async {
     final n = Notifications.instance;
+    await n.ensurePermission();
     final on = await n.reminderEnabled();
     if (!mounted) return;
     setState(() {

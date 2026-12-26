@@ -92,6 +92,16 @@ wait_app() {
   done
   echo "APP NOT IN FOREGROUND"; return 1
 }
+allow_permission() {
+  dump
+  if grep -q "Allow" /tmp/ui.xml 2>/dev/null; then
+    local c
+    c=$(center_of "Allow")
+    if [ -n "$c" ]; then echo "TAP allow $c"; adb shell input tap $c; sleep 2; return 0; fi
+  fi
+  return 0
+}
+
 open_sync() {
   wait_app
   tap_text "settings"

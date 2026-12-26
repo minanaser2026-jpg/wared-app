@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# فحص الإشعارات وشاشة المشتريات على محاكي حقيقي.
+# فحص تسجيل الدخول والمزامنة على محاكي حقيقي، خطوة بخطوة، بصور ولوج.
 # التطبيق لازم يكون مبني بـ--dart-define=WALK=true (نفس نسخة المسار).
 set +e
 mkdir -p screenshots
@@ -92,13 +92,24 @@ wait_app() {
   done
   echo "APP NOT IN FOREGROUND"; return 1
 }
+# لو ظهرت نافذة إذن النظام (إشعارات/كاميرا) بنضغط السماح
+allow_permission() {
+  dump
+  if grep -q "Allow" /tmp/ui.xml 2>/dev/null; then
+    local c
+    c=$(center_of "Allow")
+    if [ -n "$c" ]; then echo "TAP allow $c"; adb shell input tap $c; sleep 2; return 0; fi
+  fi
+  return 0
+}
+
 open_sync() {
   wait_app
   tap_text "settings"
   tap_text "المزامنة السحابية"
 }
 
-echo "=== [notif+purchases] تثبيت وتشغيل"
+echo "=== [notif] تثبيت وتشغيل"
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 adb shell am force-stop com.wared.app
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
@@ -107,14 +118,16 @@ sleep 8
 
 echo "=== [notif] الإعدادات → الإشعارات"
 tap_text "settings"
-tap_text "\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a"
+tap_text "الإشعارات"
 sleep 3
+allow_permission
+sleep 2
 shot 01_notifications_screen
 T=$(texts); echo "NOTIF-SCREEN: $T"
 echo "$T" | grep -q "FCM" && echo "CHECK-OK fcm token block" || echo "CHECK-MISS fcm token block"
 
 echo "=== [notif] إشعار تجريبي + شريط الإشعارات"
-tap_text "\u062c\u0631\u0651\u0628 \u0625\u0634\u0639\u0627\u0631"
+tap_text "جرّب إشعار"
 sleep 4
 adb shell cmd statusbar expand-notifications
 sleep 3
@@ -124,43 +137,43 @@ adb shell cmd statusbar collapse
 sleep 2
 
 echo "=== [notif] تشغيل التذكير اليومي"
-tap_text "\u062a\u0630\u0643\u064a\u0631 \u064a\u0648\u0645\u064a"
+tap_text "تذكير يومي"
 sleep 3
 shot 03_daily_reminder_on
 echo "REMINDER-TEXTS: $(texts)"
 
 echo "=== [purchases] المشتريات"
 back
-tap_text "\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a"
+tap_text "المشتريات"
 sleep 3
 shot 04_purchases_empty
 echo "PURCHASES-EMPTY: $(texts)"
 
 echo "=== [purchases] فاتورة شراء جديدة"
-tap_text "\u0641\u0627\u062a\u0648\u0631\u0629 \u0634\u0631\u0627\u0621 \u062c\u062f\u064a\u062f\u0629"
+tap_text "فاتورة شراء جديدة"
 sleep 3
 shot 05_new_purchase
 echo "NEW-PURCHASE: $(texts)"
-tap_text "\u0625\u0636\u0627\u0641\u0629 \u0635\u0646\u0641"
+tap_text "إضافة صنف"
 sleep 3
 shot 06_item_picker
 echo "PICKER: $(texts)"
-tap_text "\u0632\u064a\u062a \u0639\u0627\u0641\u064a\u0629"
+tap_text "زيت عافية"
 sleep 3
-tap_text "\u0625\u0636\u0627\u0641\u0629 \u0635\u0646\u0641"
+tap_text "إضافة صنف"
 sleep 3
-tap_text "\u0633\u0643\u0631"
+tap_text "سكر"
 sleep 3
 shot 07_purchase_lines
 echo "LINES: $(texts)"
-tap_text "\u062d\u0641\u0638 \u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u0634\u0631\u0627\u0621"
-sleep 5
+tap_text "حفظ فاتورة الشراء"
+sleep 6
 shot 08_purchases_list_after
 T=$(texts); echo "PURCHASES-AFTER: $T"
-echo "$T" | grep -q "\u0627\u0644\u0645\u0634\u062a\u0631\u064a\u0627\u062a" && echo "CHECK-OK purchases list" || echo "CHECK-MISS purchases list"
+echo "$T" | grep -q "المشتريات" && echo "CHECK-OK purchases list" || echo "CHECK-MISS purchases list"
 
 echo "=== [purchases] تفاصيل الفاتورة"
-tap_region 0 700 1080 2000
+tap_region 0 600 1080 2000
 sleep 3
 shot 09_purchase_detail
 echo "PURCHASE-DETAIL: $(texts)"
