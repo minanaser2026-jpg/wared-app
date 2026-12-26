@@ -33,6 +33,11 @@ class CountryProfile {
   String get dueShortLabel => isEgypt ? 'المستحق' : 'المستحق عليك';
   String get paidLabel => isEgypt ? 'مسدد' : 'مدفوع';
   String get taxShortLabel => isEgypt ? 'الضريبة 14%' : 'الضريبة 15%';
+
+  /// اسم الضريبة بنسبة الفاتورة نفسها — الفاتورة القديمة تحتفظ بنسبتها لو
+  /// المحل غيّر بلده بعد كده، عشان الرقم المطبوع يطابق النسبة المكتوبة.
+  String taxLabelFor(double rate) => 'ضريبة القيمة المضافة ${(rate * 100).round()}%';
+  String taxShortFor(double rate) => 'الضريبة ${(rate * 100).round()}%';
   String get customersDueTitle => isEgypt ? 'مستحقات على العملاء' : 'مبالغ مستحقة على العملاء';
   String get taxAuthority => isEgypt ? 'مصلحة الضرائب المصرية' : 'هيئة الزكاة والضريبة والجمارك';
   int get vatNumberLength => isEgypt ? 9 : 15;

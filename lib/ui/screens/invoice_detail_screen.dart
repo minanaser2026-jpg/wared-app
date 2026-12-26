@@ -144,7 +144,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              Text(prof.vatLabel, style: ts(13, 500, p.ink2)),
+                              Text(prof.taxLabelFor(i.taxRate), style: ts(13, 500, p.ink2)),
                               const Spacer(),
                               Money(i.tax, currency: cur, size: 14),
                             ],
