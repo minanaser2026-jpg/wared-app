@@ -252,28 +252,43 @@ shot 12_invoice_returned
 T=$(texts); echo "INVOICE-AFTER-RETURN: $T"; check "$T" "مرتجعة"
 
 ensure_app
-echo "=== [walk] الإعدادات + المزامنة"
+echo "=== [walk] الرجوع للتابات من شاشة الفاتورة"
+back
+ensure_app
+
+echo "=== [walk] الإعدادات → العملاء → المصاريف → المزامنة"
 tap_text "home"
 tap_text "settings"
-shot 13_settings_3button
+shot 13_settings
+echo "SETTINGS-TEXTS: $(texts)"
+tap_text "العملاء"
+shot 14_customers
+echo "CUSTOMERS-TEXTS: $(texts)"
+back
+tap_text "المصاريف"
+shot 15_expenses
+echo "EXPENSES-TEXTS: $(texts)"
+back
 tap_text "المزامنة السحابية"
-shot 14_sync
-echo "SYNC-TEXTS: $(texts)"
-back; back
+shot 16_sync
+T=$(texts); echo "SYNC-TEXTS: $T"; check "$T" "تسجيل الدخول"
+back
+back
 
-ensure_app
 echo "=== [walk] التقارير + الأصناف"
+ensure_app
 tap_text "monitoring"
-shot 15_reports
+shot 17_reports
 echo "REPORTS-TEXTS: $(texts)"
 tap_text "inventory_2"
-shot 16_items
+shot 18_items
 echo "ITEMS-TEXTS: $(texts)"
+
 echo "=== [walk] قياسات المنطقة الآمنة — threebutton"
 adb shell wm size; adb shell wm density
 adb shell dumpsys window 2>/dev/null | grep -iE "mStableInsets|mContentInsets|mCurrentFocus" | head -6
 measure
-shot 17_home_threebutton_measure
+shot 19_home_threebutton_measure
 
 echo "=== [walk] قياسات المنطقة الآمنة — gesture"
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural 2>&1
@@ -284,6 +299,6 @@ wait_app
 sleep 5
 adb shell dumpsys window 2>/dev/null | grep -iE "mStableInsets|mContentInsets" | head -4
 measure
-shot 18_home_gestural_measure
+shot 20_home_gestural_measure
 
 echo "صور المسار: $(ls screenshots/walk_*.png 2>/dev/null | wc -l)"
