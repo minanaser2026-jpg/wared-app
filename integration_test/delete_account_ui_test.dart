@@ -52,6 +52,8 @@ void main() {
       print('UI-STORE-SETUP=shown');
       await tester.enterText(find.byType(TextField).first, 'بقالة الفحص');
       await settle(tester, 1);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester, 1);
       await tester.tap(find.text('ابدأ'));
       await settle(tester, 5);
     }
@@ -87,6 +89,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('sync_email')), email);
     await settle(tester, 1);
     await tester.enterText(find.byKey(const Key('sync_password')), pass);
+    await settle(tester, 1);
+    FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester, 1);
     await tester.tap(find.byKey(const Key('sync_signin')));
     await settle(tester, 16);
