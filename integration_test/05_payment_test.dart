@@ -75,13 +75,7 @@ void main() {
     }
     f.dump(t, 'invoice-detail');
 
-    // إرجاع الفاتورة
-    await f.tap(t, ['إرجاع'], step: 'إرجاع');
-    f.dump(t, 'return-sheet');
-    await f.tap(t, ['تأكيد الإرجاع'], step: 'تأكيد الإرجاع');
-    f.dump(t, 'after-return');
-
-    // تسجيل دفعة من شاشة العميل
+    // تسجيل دفعة من شاشة العميل (قبل الإرجاع: الإرجاع بيقفل الرصيد فبيتعطّل زر الدفع)
     await f.goHome(t);
     await f.openSettings(t);
     await f.tapKey(t, 'settings_customers', step: 'شاشة العملاء', fallback: ['العملاء']);
@@ -90,6 +84,20 @@ void main() {
     await f.tap(t, ['تسجيل دفعة'], step: 'تسجيل دفعة');
     await f.tapKey(t, 'btn_save_dialog', step: 'حفظ الدفعة', fallback: ['حفظ']);
     f.dump(t, 'after-payment');
+
+    // إرجاع الفاتورة
+    await f.goHome(t);
+    await f.tap(t, ['الفواتير'], step: 'تاب الفواتير');
+    final row2 = find.textContaining('فاتورة ');
+    await f.waitFor(t, row2, seconds: 10);
+    if (row2.evaluate().isNotEmpty) {
+      await t.tap(row2.first, warnIfMissed: false);
+      await f.settle(t);
+    }
+    await f.tap(t, ['إرجاع'], step: 'إرجاع');
+    f.dump(t, 'return-sheet');
+    await f.tap(t, ['تأكيد الإرجاع'], step: 'تأكيد الإرجاع');
+    f.dump(t, 'after-return');
 
     f.verify();
   });
