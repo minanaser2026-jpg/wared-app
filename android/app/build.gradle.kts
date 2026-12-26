@@ -58,6 +58,13 @@ android {
         abortOnError = false
     }
 
+    // ضغط مكتبات Dart/Flutter داخل الـAPK: بيوفر حوالي ١٠ ميجا من الحجم
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")

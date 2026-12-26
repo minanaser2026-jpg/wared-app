@@ -9,12 +9,11 @@ adb shell settings put global window_animation_scale 0 2>/dev/null
 adb shell settings put global transition_animation_scale 0 2>/dev/null
 adb shell settings put global animator_duration_scale 0 2>/dev/null
 
-echo "=== بناء نسخة الريليز (arm64) بالتعتيم"
-flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/symbols 2>&1 | tail -5
+echo "=== الـAPK اللي هيتثبت (نفس نسخة التسليم)"
 APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-[ -f "$APK" ] || APK=$(ls build/app/outputs/flutter-apk/app-release.apk 2>/dev/null)
+[ -f "$APK" ] || APK=$(ls build/app/outputs/flutter-apk/*arm64*.apk 2>/dev/null | head -1)
 echo "APK: $APK  bytes=$(stat -c%s "$APK" 2>/dev/null)"
-ls -la build/app/outputs/flutter-apk/
+ls -la build/app/outputs/flutter-apk/ 2>/dev/null
 
 adb logcat -c
 adb logcat > release-logcat.txt 2>&1 &
