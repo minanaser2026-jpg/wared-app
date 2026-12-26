@@ -31,7 +31,7 @@ class Notifications {
 
   Future<void> init() async {
     try {
-      const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const android = AndroidInitializationSettings('ic_stat_wared');
       await _local.initialize(const InitializationSettings(android: android));
 
       final androidPlugin = _local.resolvePlatformSpecificImplementation<
@@ -110,7 +110,9 @@ class Notifications {
           channelLabel,
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
+          // الأيقونة الصغيرة لازم تكون أحادية اللون، وإلا أندرويد يرسم دايرة فاضية
+          icon: 'ic_stat_wared',
+          largeIcon: const DrawableResourceAndroidBitmap('ic_launcher'),
         ),
       ),
     );
@@ -130,6 +132,8 @@ class Notifications {
           reminderChannelName,
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
+          icon: 'ic_stat_wared',
+          largeIcon: const DrawableResourceAndroidBitmap('ic_launcher'),
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
