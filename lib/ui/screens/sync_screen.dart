@@ -349,7 +349,9 @@ class _SyncScreenState extends State<SyncScreen> {
       );
 
   Widget _createToggle(Pal p) {
-    // مفيش صيغة سؤال: لينك واحد بس — «إنشاء حساب جديد» أو «تسجيل الدخول».
+    // الصياغة المعتمدة: «ليس لديك حساب؟» + لينك «إنشاء حساب جديد»،
+    // وفي وضع التسجيل: «لديك حساب؟» + لينك «تسجيل الدخول». فصحى، من غير عامية.
+    final q = _create ? 'لديك حساب؟ ' : 'ليس لديك حساب؟ ';
     final a = _create ? 'تسجيل الدخول' : 'إنشاء حساب جديد';
     return InkWell(
       key: const Key('sync_toggle_mode'),
@@ -358,10 +360,15 @@ class _SyncScreenState extends State<SyncScreen> {
       child: SizedBox(
         height: 48,
         child: Center(
-          child: Text(
-            a,
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: q, style: ts(14, 500, p.ink2)),
+              TextSpan(
+                text: a,
+                style: ts(14, 700, p.acc).copyWith(decoration: TextDecoration.underline),
+              ),
+            ]),
             textAlign: TextAlign.center,
-            style: ts(14, 700, p.acc).copyWith(decoration: TextDecoration.underline),
           ),
         ),
       ),
