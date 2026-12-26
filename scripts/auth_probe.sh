@@ -164,6 +164,20 @@ allow_permission() {
   return 0
 }
 
+# إحداثيات نسبية من مقاس الشاشة الحقيقي — الصور مصغّرة، فالأرقام الثابتة بتغلط.
+SCREEN=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk '{print $3}')
+SW=${SCREEN%x*}; SH=${SCREEN#*x}
+[ -z "$SW" ] && SW=1080
+[ -z "$SH" ] && SH=2340
+echo "SCREEN: ${SW}x${SH}"
+# نسب مقيسة من صور الشاشة (مركز كل عنصر ÷ ارتفاع الشاشة)
+Y_EMAIL=$((SH*332/1000))
+Y_PASS=$((SH*406/1000))
+Y_BTN_SIGNIN=$((SH*504/1000))
+Y_BTN_CREATE=$((SH*491/1000))
+X_MID=$((SW/2))
+echo "COORDS: mid=$X_MID email=$Y_EMAIL pass=$Y_PASS signin=$Y_BTN_SIGNIN create=$Y_BTN_CREATE"
+
 open_sync() {
   wait_app
   tap_text "settings"
@@ -187,20 +201,20 @@ EXIST_PASS="Wared2026qa"
 open_sync
 shot 20a_signin_for_existing
 echo "SIGNIN-EXISTING-SCREEN: $(texts)"
-adb shell input tap 540 805
+adb shell input tap $X_MID $Y_EMAIL
 sleep 1
 adb shell input text "$EXIST_EMAIL"
 sleep 1
-adb shell input tap 540 983
+adb shell input tap $X_MID $Y_PASS
 sleep 1
 adb shell input text "$EXIST_PASS"
 sleep 1
-adb shell input keyevent 111
-sleep 1
+adb shell input keyevent 4
+sleep 2
 shot 20b_existing_filled
 echo "EXISTING-FILLED: $(texts)"
 # زر «تسجيل الدخول» في وضع الدخول عند y≈1179 على 1080×2340 (مقيس من صورة الشاشة)
-adb shell input tap 540 1179
+adb shell input tap $X_MID $Y_BTN_SIGNIN
 sleep 12
 shot 20c_after_signin_existing
 T=$(texts); echo "AFTER-SIGNIN-EXISTING: $T"
@@ -235,13 +249,16 @@ echo "=== [auth] إنشاء حساب بالإيميل: $EMAIL"
 tap_button "إنشاء حساب جديد"
 shot 02_create_mode
 echo "CREATE-MODE: $(texts)"
-tap_edit 0
+adb shell input tap $X_MID $Y_EMAIL
+sleep 1
 adb shell input text "$EMAIL"
 sleep 1
-tap_edit 1
+adb shell input tap $X_MID $Y_PASS
+sleep 1
 adb shell input text "$PASS"
 sleep 1
-adb shell input keyevent 111
+adb shell input keyevent 4
+sleep 2
 shot 03_filled
 echo "FILLED: $(texts)"
 tap_button "إنشاء حساب"
@@ -255,16 +272,19 @@ tap_button "تسجيل الخروج"
 sleep 5
 shot 05_signed_out
 echo "SIGNED-OUT: $(texts)"
-tap_edit 0
+adb shell input tap $X_MID $Y_EMAIL
+sleep 1
 adb shell input text "$EMAIL"
 sleep 1
-tap_edit 1
+adb shell input tap $X_MID $Y_PASS
+sleep 1
 adb shell input text "$PASS"
 sleep 1
-adb shell input keyevent 111
+adb shell input keyevent 4
+sleep 2
 shot 05b_filled_signin
 echo "SIGNIN-FILLED: $(texts)"
-adb shell input tap 540 1179
+adb shell input tap $X_MID $Y_BTN_SIGNIN
 sleep 10
 shot 06_after_signin
 T=$(texts); echo "AFTER-SIGNIN: $T"
