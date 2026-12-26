@@ -2,6 +2,11 @@
 # فحص تسجيل الدخول والمزامنة على محاكي حقيقي، خطوة بخطوة، بصور ولوج.
 # التطبيق لازم يكون مبني بـ--dart-define=WALK=true (نفس نسخة المسار).
 set +e
+# إخفاء نوافذ ANR/الانهيار: نافذة «Pixel Launcher isn't responding» كانت بتمنع
+# كل اللمسات في الرن السابق (كل خطوة كانت بترجع FAIL وSCREEN-NOW = نفس النافذة).
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+adb shell settings put secure anr_show_background 0 >/dev/null 2>&1
+adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
 mkdir -p screenshots
 N=0
 EMAIL="waredqa$(date +%s)@example.com"

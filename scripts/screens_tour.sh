@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # جولة صور على المحاكي: flutter drive بيكتب كل screenshot في screenshots/
 set +e
+# إخفاء نوافذ ANR/الانهيار: نافذة «Pixel Launcher isn't responding» كانت بتمنع
+# كل اللمسات في الرن السابق (كل خطوة كانت بترجع FAIL وSCREEN-NOW = نفس النافذة).
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+adb shell settings put secure anr_show_background 0 >/dev/null 2>&1
+adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
 mkdir -p screenshots
 adb wait-for-device
 timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'

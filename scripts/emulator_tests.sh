@@ -2,6 +2,11 @@
 # يشغّل التطبيق على المحاكي، يتأكد إنه بيفتح فعلاً، وياخد صورة من الجهاز،
 # وبعدها يشغّل ملفات الاختبار الأربعة كل واحد لوحده.
 set +e
+# إخفاء نوافذ ANR/الانهيار: نافذة «Pixel Launcher isn't responding» كانت بتمنع
+# كل اللمسات في الرن السابق (كل خطوة كانت بترجع FAIL وSCREEN-NOW = نفس النافذة).
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+adb shell settings put secure anr_show_background 0 >/dev/null 2>&1
+adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
 mkdir -p screenshots
 
 adb wait-for-device

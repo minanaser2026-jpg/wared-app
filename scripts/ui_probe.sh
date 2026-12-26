@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # فحص وظائف التطبيق على محاكي حقيقي: إشعارات، مشتريات، إيصال PDF/مشاركة، استعادة كلمة السر، تأكيد الإيميل.
 set +e
+# إخفاء نوافذ ANR/الانهيار: نافذة «Pixel Launcher isn't responding» كانت بتمنع
+# كل اللمسات في الرن السابق (كل خطوة كانت بترجع FAIL وSCREEN-NOW = نفس النافذة).
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+adb shell settings put secure anr_show_background 0 >/dev/null 2>&1
+adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
 # إيقاف الأنيميشن — بيسرّع uiautomator dump ويمنع الشاشات النص-فاضية
 adb shell settings put global window_animation_scale 0 >/dev/null 2>&1
 adb shell settings put global transition_animation_scale 0 >/dev/null 2>&1
