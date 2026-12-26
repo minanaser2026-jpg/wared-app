@@ -52,7 +52,14 @@ class Notifications {
 
       if (Firebase.apps.isNotEmpty) {
         FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
-        token = await FirebaseMessaging.instance.getToken();
+        try {
+          token = await FirebaseMessaging.instance.getToken();
+        } catch (e) {
+          // الفشل هنا معناه إن تسجيل الجهاز على Firebase اترفض — الرسالة الخام
+          // في اللوج، والمستخدم يشوف جملة عربية قصيرة.
+          debugPrint('FCM token failed: $e');
+          lastError = 'إشعارات السحابة مش متاحة على الجهاز ده دلوقتي';
+        }
         FirebaseMessaging.onMessage.listen((m) {
           final n = m.notification;
           if (n != null) {
