@@ -27,7 +27,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       'المخزون يخبرك قبل أن ينفد',
       'كل صنف له رصيد وحد تنبيه، وحركة الصنف مسجّلة أولًا بأول.',
       'التالي',
-      'inventory_2'
+      'inventory'
     ),
     (
       'أرباحك واضحة كل يوم',

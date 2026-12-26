@@ -181,7 +181,7 @@ class _PurchaseDetailScreenState extends State<PurchaseDetailScreen> {
                           for (var i = 0; i < lines.length; i++) ...[
                             if (i > 0) const WDivider(),
                             SRow(
-                              icon: 'inventory_2',
+                              icon: 'inventory',
                               title: lines[i].name,
                               subtitle: '${qty(lines[i].qty)} × ${moneyMinor(lines[i].unitCost)}',
                               trailing: Money(lines[i].total, currency: cur, size: 15),

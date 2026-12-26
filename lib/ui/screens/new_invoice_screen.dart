@@ -370,7 +370,7 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
               child: loading
                   ? const Center(child: CircularProgressIndicator())
                   : items.isEmpty
-                      ? const WEmpty(icon: 'inventory_2', title: 'لا أصناف', body: 'أضف أصنافك أولًا من شاشة الأصناف')
+                      ? const WEmpty(icon: 'inventory', title: 'لا أصناف', body: 'أضف أصنافك أولًا من شاشة الأصناف')
                       : ListView.separated(
                           controller: controller,
                           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -379,7 +379,7 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
                           itemBuilder: (_, i) {
                             final it = items[i];
                             return SRow(
-                              icon: 'inventory_2',
+                              icon: 'inventory',
                               iconKind: it.stockState == 'out'
                                   ? PillKind.bad
                                   : it.stockState == 'low'

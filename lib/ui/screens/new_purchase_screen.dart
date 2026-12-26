@@ -31,7 +31,8 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
   @override
   void initState() {
     super.initState();
-    _loadItems();
+    // بعد أول إطار: عشان قراءة المخزن تحتاج الـcontext جاهز
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadItems());
   }
 
   Future<void> _loadItems() async {
@@ -128,7 +129,7 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: WEmpty(
-                        icon: 'inventory_2',
+                        icon: 'inventory',
                         title: 'مفيش أصناف في الفاتورة',
                         body: 'اضغط «إضافة صنف» واختار الأصناف اللي استلمتها من المورد.',
                       ),

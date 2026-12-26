@@ -88,7 +88,7 @@ class _AuditScreenState extends State<AuditScreen> {
                                 : entries[i].entity == 'expense'
                                     ? 'payments'
                                     : entries[i].entity == 'item'
-                                        ? 'inventory_2'
+                                        ? 'inventory'
                                         : 'history',
                             iconKind: entries[i].entity == 'invoice'
                                 ? PillKind.acc

@@ -101,7 +101,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: WCard(
                 child: WEmpty(
-                  icon: 'inventory_2',
+                  icon: 'inventory',
                   title: q.isEmpty ? 'لا أصناف بعد' : 'لا صنف بهذا الاسم',
                   body: q.isEmpty ? 'أضف أصنافك لتبدأ إصدار الفواتير' : 'جرّب اسمًا آخر',
                   primaryLabel: q.isEmpty ? 'إضافة صنف' : null,
@@ -127,7 +127,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     for (var i = 0; i < items.length; i++) ...[
                       if (i > 0) const WDivider(),
                       SRow(
-                        icon: 'inventory_2',
+                        icon: 'inventory',
                         iconKind: items[i].stockState == 'out'
                             ? PillKind.bad
                             : items[i].stockState == 'low'

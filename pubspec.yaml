@@ -1,7 +1,7 @@
 name: wared
 description: "وارد — تطبيق فواتير ومخزون للمحلات الصغيرة"
 publish_to: 'none'
-version: 1.0.1+6
+version: 1.0.1+7
 
 environment:
   sdk: ^3.9.0
@@ -44,9 +44,6 @@ flutter:
     - family: Rubik
       fonts:
         - asset: assets/fonts/Rubik.ttf
-    - family: NotoArabic
-      fonts:
-        - asset: assets/fonts/NotoSansArabic.ttf
     - family: MSymbols
       fonts:
         - asset: assets/fonts/MaterialSymbolsRounded.ttf

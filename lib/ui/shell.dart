@@ -62,7 +62,7 @@ class NavBar extends StatelessWidget {
       ('home', 'الرئيسية'),
       ('receipt_long', 'الفواتير'),
       ('', ''),
-      ('inventory_2', 'الأصناف'),
+      ('inventory', 'الأصناف'),
       ('monitoring', 'التقارير'),
     ];
     return Padding(

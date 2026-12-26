@@ -11,7 +11,7 @@ import 'services/notifications.dart';
 /// يشوف عناصر الشاشة، وبيزرع بيانات حقيقية في قاعدة البيانات. مقفول في أي بناء عادي.
 const bool kWalkMode = bool.fromEnvironment('WALK');
 
-Future<void> main() {
+void main() {
   runZonedGuarded(() async {
   WidgetsFlutterBinding.ensureInitialized();
   // أي استثناء في الواجهة أو في مهمة غير متزامنة يتطبع في اللوج بصيغة ثابتة،

@@ -39,13 +39,25 @@ jobs:
           if [ -z "$KS_B64" ]; then
             echo "no release keystore secret — ببني release موقّع بمفتاح الـdebug للاختبار"
             printf 'storePassword=wareddebug\nkeyPassword=wareddebug\nkeyAlias=wareddebug\nstoreFile=%s/android/app/wared-debug.jks\n' "$PWD" > android/key.properties
-            flutter build apk --release --split-per-abi
+            flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
             exit 0
           fi
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
-          flutter build appbundle --release
-          flutter build apk --release
+          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols
+
+      - name: حجم الـAPK وأكبر العناصر
+        run: |
+          ls -l build/app/outputs/flutter-apk/*.apk build/app/outputs/bundle/release/*.aab 2>/dev/null
+          APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if [ -f "$APK" ]; then
+            echo "arm64 bytes: $(stat -c%s "$APK")"
+            echo "--- أكبر ١٠ عناصر داخل الـAPK:"
+            unzip -l "$APK" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {printf "%10d  %s\n", $1, $4}' | sort -rn | head -10
+            echo "--- إجمالي لكل مجموعة:"
+            unzip -l "$APK" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {split($4,a,"/"); k=a[1]; s[k]+=$1} END {for (i in s) printf "%10.2f MB  %s\n", s[i]/1048576, i}' | sort -rn | head -8
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
@@ -53,6 +65,72 @@ jobs:
           path: |
             build/app/outputs/flutter-apk/*.apk
             build/app/outputs/bundle/release/*.aab
+          if-no-files-found: warn
+
+      - name: رموز الأخطاء (symbols) بعد التعتيم
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-symbols
+          path: build/symbols/
+          if-no-files-found: warn
+
+  release-smoke:
+    # الفحص ده بيثبت إن نسخة الريليز المصغّرة (R8 + التعتيم) شغالة فعلاً على جهاز:
+    # تثبيت الـAPK المصغّر، فتح التطبيق، والتأكد إنه مش بيقفل وإن الشاشة الأولى ظاهرة.
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: Deps
+        run: flutter pub get
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Release APK on a real emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/release_smoke.sh
+
+      - name: Upload release smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-release-smoke
+          path: |
+            screenshots/
+            release-logcat.txt
           if-no-files-found: warn
 
   emulator:
