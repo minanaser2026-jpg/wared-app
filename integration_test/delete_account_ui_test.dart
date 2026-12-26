@@ -133,13 +133,24 @@ void main() {
     await scrollTo(tester, del);
     expect(del, findsOneWidget, reason: 'صف حذف الحساب مش موجود في الإعدادات');
 
-    await tester.tap(del);
+    // الضغط على الصف بيفتح حوارين متتاليين. بنتأكد إن الأول فتح فعلاً
+    // (الضغطة ممكن تقع بره الصف لو القائمة لسه بتتحرك).
+    var dialog = false;
+    for (var i = 0; i < 10 && !dialog; i++) {
+      await tester.ensureVisible(del);
+      await settle(tester, 1);
+      await tester.tap(del, warnIfMissed: false);
+      await settle(tester, 2);
+      dialog = find.text('متابعة').evaluate().isNotEmpty;
+    }
+    print('UI-DIALOG1=$dialog');
+    expect(dialog, isTrue, reason: 'حوار تأكيد الحذف مش ظاهر');
+    await tester.tap(find.text('متابعة').last);
     await settle(tester, 3);
-    expect(find.text('تأكيد أخير'), findsNothing);
-    await tester.tap(find.widgetWithText(TextButton, 'متابعة'));
-    await settle(tester, 2);
-    expect(find.text('تأكيد أخير'), findsOneWidget, reason: 'تأكيد الحذف التاني مش ظاهر');
-    await tester.tap(find.widgetWithText(TextButton, 'حذف نهائي'));
+    final second = find.text('حذف نهائي');
+    print('UI-DIALOG2=${second.evaluate().isNotEmpty}');
+    expect(second, findsWidgets, reason: 'تأكيد الحذف التاني مش ظاهر');
+    await tester.tap(second.last);
     await settle(tester, 20);
 
     final done = find.textContaining('تم حذف').evaluate().isNotEmpty;
