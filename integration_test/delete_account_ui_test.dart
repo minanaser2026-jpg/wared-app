@@ -1,6 +1,7 @@
 // فحص مسار حذف الحساب من الواجهة الحقيقية على محاكي/جهاز:
-// إنشاء حساب من شاشة «المزامنة»، ثم حذفه من شاشة «الإعدادات» ← «حذف الحساب وكل البيانات»،
-// ثم التأكد إن التطبيق خرج من الحساب. الأوراكل (فايربيز) بيتأكد من برّه إن الحساب مابقاش موجود.
+// تخطي شاشة التعريف، إنشاء حساب من شاشة «المزامنة»، ثم حذفه من شاشة «الإعدادات»
+// ← «حذف الحساب وكل البيانات»، والتأكد إن التطبيق خرج من الحساب.
+// الأوراكل (فايربيز) بيتأكد من برّه إن الحساب مابقاش موجود.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -10,6 +11,13 @@ Future<void> settle(WidgetTester tester, int seconds) async {
   final end = DateTime.now().add(Duration(seconds: seconds));
   while (DateTime.now().isBefore(end)) {
     await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+Future<void> scrollTo(WidgetTester tester, Finder f) async {
+  if (f.evaluate().isEmpty) {
+    await tester.dragUntilVisible(f, find.byType(ListView).first, const Offset(0, -300));
+    await settle(tester, 1);
   }
 }
 
@@ -23,35 +31,46 @@ void main() {
 
     app.main();
 
-    // أول تشغيل: التطبيق بيعرض شاشة تعريف بأربع خطوات. بنستنى لحد ما تظهر،
-    // وبنتخطاها زي ما المستخدم بيعمل، وبعدها بنستنى الشاشة الرئيسية.
-    var ready = false;
-    for (var i = 0; i < 90; i++) {
+    // أول تشغيل: شاشة تعريف بأربع خطوات. بنستناها تظهر، وبنعمل زي المستخدم: «تخطي».
+    var sawOnboarding = false;
+    for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 500));
       if (find.text('تخطي').evaluate().isNotEmpty) {
-        print('UI-ONBOARDING=shown');
-        await tester.tap(find.text('تخطي'));
-        await settle(tester, 3);
-        continue;
+        sawOnboarding = true;
+        break;
       }
-      if (find.byKey(const Key('btn_settings')).evaluate().isNotEmpty) {
+      if (i > 20 && find.byKey(const Key('btn_settings')).evaluate().isNotEmpty) break;
+    }
+    print('UI-ONBOARDING=${sawOnboarding ? 'shown' : 'none'}');
+    if (sawOnboarding) {
+      await tester.tap(find.text('تخطي'));
+      await settle(tester, 4);
+    }
+
+    // الشاشة الرئيسية: زر الإعدادات
+    var ready = false;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      if (find.text('تخطي').evaluate().isEmpty &&
+          find.byKey(const Key('btn_settings')).evaluate().isNotEmpty) {
         ready = true;
         break;
       }
     }
     print('UI-READY=$ready');
-    expect(ready, isTrue, reason: 'الشاشة الرئيسية مش ظاهرة بعد 45 ثانية');
+    expect(ready, isTrue, reason: 'الشاشة الرئيسية مش ظاهرة');
 
     // الإعدادات ← المزامنة السحابية
-    expect(find.byKey(const Key('btn_settings')), findsOneWidget,
-        reason: 'زر الإعدادات مش ظاهر على الشاشة الرئيسية');
     await tester.tap(find.byKey(const Key('btn_settings')));
-    await settle(tester, 2);
-    expect(find.text('المزامنة السحابية'), findsWidgets);
-    await tester.tap(find.text('المزامنة السحابية').first);
+    await settle(tester, 3);
+    final syncRow = find.byKey(const Key('settings_sync'));
+    await scrollTo(tester, syncRow);
+    expect(syncRow, findsOneWidget, reason: 'صف المزامنة السحابية مش موجود في الإعدادات');
+    await tester.tap(syncRow);
     await settle(tester, 3);
 
     // تحويل الشاشة لوضع إنشاء حساب
+    expect(find.byKey(const Key('sync_toggle_mode')), findsOneWidget);
     await tester.tap(find.byKey(const Key('sync_toggle_mode')));
     await settle(tester, 1);
     expect(find.text('إنشاء حساب'), findsWidgets);
@@ -61,18 +80,17 @@ void main() {
     await tester.enterText(find.byKey(const Key('sync_password')), pass);
     await settle(tester, 1);
     await tester.tap(find.byKey(const Key('sync_signin')));
-    await settle(tester, 14);
+    await settle(tester, 16);
 
     final signedIn = find.byKey(const Key('sync_signout')).evaluate().isNotEmpty;
     print('UI-SIGNUP=${signedIn ? 'OK' : 'FAIL'} email=$email');
     expect(signedIn, isTrue, reason: 'الحساب ماتعملش من شاشة المزامنة');
 
-    // رجوع للإعدادات، وتزحلق لآخر الصفحة لحد صف الحذف
+    // رجوع للإعدادات، وتزحلق لصف الحذف
     await tester.pageBack();
     await settle(tester, 2);
     final del = find.byKey(const Key('settings_delete'));
-    await tester.dragUntilVisible(del, find.byType(ListView).first, const Offset(0, -320));
-    await settle(tester, 1);
+    await scrollTo(tester, del);
     expect(del, findsOneWidget, reason: 'صف حذف الحساب مش موجود في الإعدادات');
 
     await tester.tap(del);
