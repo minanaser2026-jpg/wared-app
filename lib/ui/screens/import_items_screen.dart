@@ -39,7 +39,7 @@ class _ImportItemsScreenState extends State<ImportItemsScreen> {
                 children: [
                   const WHeader(
                     title: 'استيراد الأصناف',
-                    subtitle: 'الصق محتوى ملف Excel أو CSV',
+                    subtitle: 'الصق محتوى ملف الأصناف (إكسل أو نص)',
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20),

@@ -42,7 +42,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [
-            const WHeader(title: 'الإشعارات', subtitle: 'تذكيرات الجهاز وإشعارات السحابة'),
+            const WHeader(title: 'الإشعارات', subtitle: 'تنبيهات على جهازك'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: WCard(
@@ -69,7 +69,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ],
                     if (n.lastError != null) ...[
                       const SizedBox(height: 6),
-                      Text('خطأ: ${n.lastError}', style: ts(11.5, 500, p.bad)),
+                      Text('الإشعارات مش متاحة على الجهاز ده دلوقتي', style: ts(11.5, 500, p.bad)),
                     ],
                   ],
                 ),
@@ -112,26 +112,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   key: const Key('btn_test_notification'),
                   onPressed: () => Notifications.instance.show(
                       'وارد', 'ده إشعار تجريبي من التطبيق — لو شايفه يبقى الإشعارات شغالة.')),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: WCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('رمز الجهاز للإشعارات (FCM)', style: ts(13, 600, p.ink)),
-                    const SizedBox(height: 6),
-                    SelectableText(
-                      n.token ?? 'مش متاح — محتاج نت وتفعيل Cloud Messaging',
-                      style: ts(11, 500, p.ink2).copyWith(fontFamily: 'monospace'),
-                    ),
-                    const SizedBox(height: 6),
-                    Text('الرمز ده بيتغير مع كل تثبيت. بيستخدم لإرسال إشعار تجريبي من كونسول Firebase.',
-                        style: ts(11, 500, p.ink3)),
-                  ],
-                ),
-              ),
             ),
             const SizedBox(height: 12),
             Padding(

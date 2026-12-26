@@ -184,7 +184,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                   children: [
                     Expanded(
                       child: WBtn(
-                        _exporting ? 'جارٍ التحضير…' : 'مشاركة PDF',
+                        _exporting ? 'جارٍ التحضير…' : 'مشاركة الإيصال',
                         icon: 'share',
                         key: const Key('btn_share_pdf'),
                         onPressed: _exporting ? null : () => _export(share: true),
@@ -193,7 +193,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: WBtn(
-                        'حفظ PDF',
+                        'حفظ نسخة',
                         primary: false,
                         icon: 'download',
                         key: const Key('btn_save_pdf'),
@@ -257,7 +257,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         messenger.showSnackBar(SnackBar(content: Text('اتحفظ: ${saved.path}')));
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('مش قادر أعمل PDF · $e')));
+      messenger.showSnackBar(SnackBar(content: Text('مش قادر أحفظ نسخة الإيصال · $e')));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }

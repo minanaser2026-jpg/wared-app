@@ -209,7 +209,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       iconKind: PillKind.bad,
                       key: const Key('settings_delete'),
                       title: 'حذف الحساب وكل البيانات',
-                      subtitle: 'متطلب Google Play · حذف نهائي من الجهاز',
+                      subtitle: 'متطلب جوجل بلاي · حذف نهائي من الجهاز',
                       showChevron: true,
                       onTap: _deleteAccount,
                     ),
@@ -244,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SRow(
                       icon: 'workspace_premium',
                       title: 'الاشتراك',
-                      subtitle: 'خطة المحل · عبر Google Play',
+                      subtitle: 'خطة المحل · عبر جوجل بلاي',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),

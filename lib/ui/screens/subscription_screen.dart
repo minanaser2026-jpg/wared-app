@@ -93,7 +93,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             else
                               Text(
                                 b.storeAvailable
-                                    ? 'الخطة غير منشورة بعد على Google Play'
+                                    ? 'الخطة غير منشورة بعد على جوجل بلاي'
                                     : 'المتجر غير متاح على هذا الجهاز',
                                 style: ts(15, 600, Colors.white),
                               ),
@@ -105,7 +105,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                 children: [
                                   _kv('التجديد', arDate(renew), active),
                                   const SizedBox(width: 24),
-                                  _kv('وسيلة الدفع', 'Google Play', active),
+                                  _kv('وسيلة الدفع', 'جوجل بلاي', active),
                                 ],
                               ),
                             ],
@@ -130,7 +130,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                               iconKind: PillKind.ok,
                               title: 'المشمول في الاشتراك',
                               subtitle: b.product == null
-                                  ? 'تظهر المزايا من Google Play عند نشر الخطة'
+                                  ? 'تظهر المزايا من جوجل بلاي عند نشر الخطة'
                                   : b.product!.description,
                             ),
                             const WDivider(),
@@ -138,7 +138,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                               icon: 'receipt_long',
                               iconKind: PillKind.ne,
                               title: 'سجل المدفوعات',
-                              subtitle: 'يُدار من حسابك في Google Play',
+                              subtitle: 'يُدار من حسابك في جوجل بلاي',
                               showChevron: true,
                               onTap: _manage,
                             ),
@@ -184,7 +184,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           : (b.product == null || b.purchasing ? null : b.buy),
                     ),
                     const SizedBox(height: 8),
-                    Text('الدفع والتجديد يتمّان عبر Google Play',
+                    Text('الدفع والتجديد يتمّان عبر جوجل بلاي',
                         style: ts(11.5, 500, Pal.of(context).ink3)),
                   ],
                 ),

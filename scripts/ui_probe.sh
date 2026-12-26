@@ -126,7 +126,7 @@ dismiss_dialog
 sleep 1
 shot 01_notifications
 T=$(texts); echo "NOTIF-SCREEN: $T"
-echo "$T" | grep -qiE "[A-Za-z0-9_-]{60,}" && echo "CHECK-OK fcm token present" || echo "CHECK-MISS fcm token"
+echo "LOG-TOKEN: $(adb logcat -d 2>/dev/null | grep -m1 'FCM-TOKEN=' | cut -c1-220)"
 tap_text "جرّب إشعار"
 sleep 4
 adb shell cmd statusbar expand-notifications
@@ -184,7 +184,7 @@ sleep 3
 shot 10_receipt
 T=$(texts); echo "RECEIPT: $T"
 check "$T" "PDF"
-tap_text "حفظ PDF"
+tap_text "حفظ نسخة"
 sleep 7
 shot 11_pdf_saved
 echo "SAVE: $(texts)"
@@ -194,7 +194,7 @@ if [ -n "$PDF" ]; then
   adb exec-out run-as com.wared.app cat "app_flutter/$PDF" > "screenshots/receipt_export.pdf" 2>/dev/null
   echo "PDF-BYTES: $(stat -c%s screenshots/receipt_export.pdf 2>/dev/null)"
 fi
-tap_text "مشاركة PDF"
+tap_text "مشاركة الإيصال"
 sleep 7
 shot 12_share_sheet
 echo "SHARE: $(texts)"

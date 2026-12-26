@@ -54,6 +54,8 @@ class Notifications {
         FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
         try {
           token = await FirebaseMessaging.instance.getToken();
+          // للفحص فقط — الرمز مش ظاهر للمستخدم في أي شاشة
+          debugPrint('FCM-TOKEN=$token');
         } catch (e) {
           // الفشل هنا معناه إن تسجيل الجهاز على Firebase اترفض — الرسالة الخام
           // في اللوج، والمستخدم يشوف جملة عربية قصيرة.
