@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -9,8 +11,15 @@ import 'services/notifications.dart';
 /// يشوف عناصر الشاشة، وبيزرع بيانات حقيقية في قاعدة البيانات. مقفول في أي بناء عادي.
 const bool kWalkMode = bool.fromEnvironment('WALK');
 
-Future<void> main() async {
+Future<void> main() {
+  runZonedGuarded(() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // أي استثناء في الواجهة أو في مهمة غير متزامنة يتطبع في اللوج بصيغة ثابتة،
+  // عشان الفحص على المحاكي يشوف السبب الحقيقي بدل شاشة فاضية.
+  FlutterError.onError = (d) {
+    FlutterError.presentError(d);
+    debugPrint('FLUTTER-ERROR: ${d.exceptionAsString()}');
+  };
   if (kWalkMode) SemanticsBinding.instance.ensureSemantics();
   // فايربيز لازم يتهيأ من أول التشغيل: عشان الجلسة المحفوظة تبان (المزامنة تفضل
   // متصلة بعد إغلاق التطبيق) وعشان استقبال إشعارات FCM يشتغل.
@@ -24,4 +33,5 @@ Future<void> main() async {
   await Notifications.instance.init();
   if (kWalkMode) await WalkSeed.seedIfEmpty(state);
   runApp(WaredApp(state: state));
+  }, (e, st) => debugPrint('ZONE-ERROR: $e'));
 }

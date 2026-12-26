@@ -8,9 +8,15 @@ adb shell settings put global animator_duration_scale 0 >/dev/null 2>&1
 mkdir -p screenshots
 N=0
 shot() { N=$((N+1)); adb exec-out screencap -p > "screenshots/s$(printf %02d "$N")_$1.png" 2>/dev/null; echo "SHOT $(printf %02d "$N") $1"; }
+dump_once() {
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+  grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null
+}
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  for _i in 1 2 3 4 5 6; do
+  for _i in 1 2 3; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
     if grep -q 'text="[^"]' /tmp/ui.xml 2>/dev/null; then return 0; fi
@@ -56,7 +62,7 @@ PY
 }
 tap_text() {
   local label="$1" c
-  for i in 1 2 3 4; do
+  for i in 1 2 3; do
     dump; c=$(center_of "$label")
     if [ -n "$c" ]; then echo "TAP «$label» $c"; adb shell input tap $c; sleep 2; return 0; fi
     dismiss_dialog
@@ -90,7 +96,7 @@ PY
 # نوافذ النظام المزعجة: ANR بتاع اللانشر أو إذن الإشعارات
 dismiss_dialog() {
   local c label
-  dump || return 0
+  dump_once || return 0
   for label in "Wait" "Close app" "Allow" "السماح"; do
     if grep -q "$label" /tmp/ui.xml 2>/dev/null; then
       c=$(center_of "$label")
@@ -118,6 +124,7 @@ start_app() {
   dismiss_dialog
 }
 check() { if echo "$1" | grep -q "$2"; then echo "CHECK-OK $2"; else echo "CHECK-MISS $2"; fi; }
+applog() { echo "APPLOG: $(adb logcat -d 2>/dev/null | grep -aE 'FLUTTER-ERROR|ZONE-ERROR|notif show|notif shown|FCM token|notifications init failed' | tail -8 | tr '\n' ' ' | cut -c1-700)"; }
 
 echo "########## تثبيت"
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
@@ -134,7 +141,7 @@ T=$(texts); echo "NOTIF-SCREEN: $T"
 echo "LOG-TOKEN: $(adb logcat -d 2>/dev/null | grep -m1 'FCM-TOKEN=' | cut -c1-220)"
 tap_text "جرّب إشعار"
 sleep 5
-echo "NOTIF-LOGCAT: $(adb logcat -d 2>/dev/null | grep -aiE 'ic_stat|Invalid icon|NotificationService|notify' | tail -6 | tr '\n' ' ' | cut -c1-500)"
+applog
 adb shell cmd statusbar expand-notifications
 sleep 4
 shot 02_notification_shade
@@ -154,9 +161,12 @@ tap_text "المشتريات"
 sleep 2
 shot 04_purchases_empty
 echo "PURCHASES-EMPTY: $(texts)"
+applog
 tap_text "فاتورة شراء جديدة"
 sleep 2
 shot 05_new_purchase
+echo "NEW-PURCHASE: $(texts)"
+applog
 tap_text "إضافة صنف"
 sleep 3
 shot 06_picker

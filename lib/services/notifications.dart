@@ -99,7 +99,11 @@ class Notifications {
 
   Future<void> show(String title, String body,
       {int id = 0, String channel = channelId, String channelLabel = channelName}) async {
-    if (!ready) return;
+    if (!ready) {
+      debugPrint('notif show skipped: not ready');
+      return;
+    }
+    try {
     await _local.show(
       id,
       title,
@@ -112,10 +116,15 @@ class Notifications {
           priority: Priority.high,
           // الأيقونة الصغيرة لازم تكون أحادية اللون، وإلا أندرويد يرسم دايرة فاضية
           icon: 'ic_stat_wared',
-          largeIcon: const DrawableResourceAndroidBitmap('ic_launcher'),
+          largeIcon: const DrawableResourceAndroidBitmap('ic_notif_large'),
         ),
       ),
     );
+    debugPrint('notif shown id=$id');
+    } catch (e) {
+      lastError = '$e';
+      debugPrint('notif show failed: $e');
+    }
   }
 
   /// تذكير يومي — بيتكرر كل ٢٤ ساعة من وقت التفعيل.
@@ -133,7 +142,7 @@ class Notifications {
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
           icon: 'ic_stat_wared',
-          largeIcon: const DrawableResourceAndroidBitmap('ic_launcher'),
+          largeIcon: const DrawableResourceAndroidBitmap('ic_notif_large'),
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
