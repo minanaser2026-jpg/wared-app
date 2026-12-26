@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
 
 /// بناء أوامر الطابعة الحرارية (ESC/POS) للإيصال.
@@ -89,6 +90,14 @@ class EscPos {
 }
 
 /// صورة نقطية أحادية اللون جاهزة للطابعة.
+/// نسخة جاهزة للخلفية: بناء أوامر الطابعة (فك الصورة وتصغيرها وتحويلها لنقط)
+/// بياخد وقت، فبنعمله في خيط تاني عشان الشاشة ما تتقطعش.
+Future<Uint8List> escposInBackground(Uint8List png, int paperMm) =>
+    compute(_escposJob, <String, Object>{'png': png, 'mm': paperMm});
+
+Uint8List _escposJob(Map<String, Object> args) =>
+    EscPos.fromPng(args['png'] as Uint8List, paperMm: args['mm'] as int);
+
 class Bitmap {
   final int width;
   final int height;

@@ -255,36 +255,104 @@ echo "SHARE: $(texts)"
 back
 sleep 2
 
-echo "########## قسم ٤: استعادة كلمة السر + تأكيد الإيميل"
+echo "########## قسم ٤: الدخول وإنشاء الحساب (إحداثيات ثابتة — الشاشة ثابتة)"
 start_app
 tap_text "settings"
 tap_text "المزامنة السحابية"
-sleep 2
-shot 13_sync
-tap_text "الإيميل"
-adb shell input text "wared.reset.qa@example.com"
+sleep 3
+shot 13_signin_empty
+echo "SIGNIN-EMPTY: $(texts)"
+# الإيميل (٥٤٠,٧٧٤) وكلمة السر (٥٤٠,٩٢٥) وتسجيل الدخول (٥٤٠,١١١٠) — من صورة الشاشة
+adb shell input tap 540 774
+sleep 1
+adb shell input text "mina.qa.wared@example.com"
 adb shell input keyevent 111
-tap_text "نسيت كلمة السر"
-sleep 7
-shot 14_reset_notice
-T=$(texts); echo "RESET: $T"
-check "$T" "إعادة تعيين"
-tap_text "معنديش حساب"
-sleep 2
-tap_text "الإيميل"
-adb shell input text "wverify$(date +%s)@example.com"
-tap_text "كلمة السر"
+sleep 1
+adb shell input tap 540 925
+sleep 1
 adb shell input text "Wared!2026qa"
 adb shell input keyevent 111
-tap_text "إنشاء حساب"
-sleep 9
-shot 15_after_signup
-T=$(texts); echo "SIGNUP: $T"
-check "$T" "مش متأكد"
-tap_text "أرسل الرسالة تاني"
-sleep 6
-shot 16_verify_resent
-echo "VERIFY: $(texts)"
+sleep 1
+shot 14_signin_filled
+echo "SIGNIN-FILLED: $(texts)"
+# نسيت كلمة السر
+adb shell input tap 540 1246
+sleep 8
+shot 15_reset_notice
+echo "RESET: $(texts)"
+check "$(texts)" "إعادة تعيين"
+sleep 1
+# إنشاء حساب جديد
+adb shell input tap 540 1563
+sleep 3
+shot 16_signup
+echo "SIGNUP-SCREEN: $(texts)"
+adb shell input tap 540 774
+sleep 1
+adb shell input text "wnew$(date +%s)@example.com"
+adb shell input keyevent 111
+sleep 1
+adb shell input tap 540 925
+sleep 1
+adb shell input text "Wared!2026qa"
+adb shell input keyevent 111
+sleep 1
+shot 17_signup_filled
+echo "SIGNUP-FILLED: $(texts)"
+adb shell input tap 540 1110
+sleep 10
+shot 18_signup_after
+echo "SIGNUP-AFTER: $(texts)"
+applog
+
+echo "########## قسم ٤ب: الرجوع خطوة خطوة (زر الرجوع)"
+start_app
+shot 30_back_home
+adb shell input keyevent 4
+sleep 2
+shot 31_back_home_confirm
+echo "BACK-HOME: $(texts)"
+# نلغي الخروج ونكمّل
+tap_text "كمّل شغل"
+sleep 2
+# الرئيسية → فاتورة جديدة
+tap_text "فاتورة"
+sleep 2
+tap_text "فاتورة جديدة"
+sleep 3
+shot 32_in_new_invoice
+adb shell input keyevent 4
+sleep 2
+shot 33_back_from_new_invoice
+echo "BACK1: $(texts)"
+tap_text "الأصناف"
+sleep 2
+adb shell input keyevent 4
+sleep 2
+shot 34_back_from_items
+echo "BACK2: $(texts)"
+tap_text "settings"
+sleep 2
+tap_text "الطابعة"
+sleep 3
+shot 35_printer
+adb shell input keyevent 4
+sleep 2
+shot 36_back_from_printer
+echo "BACK3: $(texts)"
+adb shell input keyevent 4
+sleep 2
+shot 37_back_from_settings
+echo "BACK4: $(texts)"
+
+echo "########## قسم ٤ج: قياس التقطيع (إطارات الشاشة)"
+adb shell dumpsys gfxinfo com.wared.app reset >/dev/null 2>&1
+for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 700 180; sleep 1; done
+sleep 2
+adb shell dumpsys gfxinfo com.wared.app > /sdcard/gfx.txt 2>/dev/null
+adb exec-out cat /sdcard/gfx.txt > screenshots/gfxinfo.txt 2>/dev/null
+echo "GFX: $(grep -aE 'Total frames|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile' screenshots/gfxinfo.txt | tr '\n' ' ' | cut -c1-400)"
+
 echo "########## قسم ٥: نفس الفاتورة بالسعودية (ريال + 15%)"
 start_app
 tap_text "settings"

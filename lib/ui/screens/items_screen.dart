@@ -24,10 +24,27 @@ class _ItemsScreenState extends State<ItemsScreen> {
   static const labels = ['الكل', 'قاربت على النفاد', 'نفدت'];
   static const keys = ['all', 'low', 'out'];
 
+  /// زي قايمة الفواتير: بنبني ٤٠ صنف في المرة وبنزوّد مع التمرير.
+  final ScrollController _scroll = ScrollController();
+  int _shown = 40;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _scroll.addListener(() {
+      if (!_scroll.hasClients) return;
+      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 400 &&
+          _shown < items.length) {
+        setState(() => _shown = (_shown + 40).clamp(0, items.length));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -49,6 +66,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
+        controller: _scroll,
         padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 120),
         children: [
           Padding(
@@ -124,7 +142,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 child: Column(
                   children: [
-                    for (var i = 0; i < items.length; i++) ...[
+                    for (var i = 0; i < (_shown < items.length ? _shown : items.length); i++) ...[
                       if (i > 0) const WDivider(),
                       SRow(
                         icon: 'inventory',

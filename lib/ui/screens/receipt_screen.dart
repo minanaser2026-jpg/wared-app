@@ -284,7 +284,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       }
       final png = await _printPng(app.store.paperMm);
       if (png == null) throw 'تعذّر تحضير الإيصال';
-      final bytes = EscPos.fromPng(png, paperMm: app.store.paperMm);
+      final bytes = await escposInBackground(png, app.store.paperMm);
       final ok = await PrinterService.send(bytes, mac: mac);
       if (!ok) throw 'مفيش اتصال بالطابعة';
       messenger.showSnackBar(const SnackBar(content: Text('اتبعث الإيصال للطابعة')));
@@ -363,7 +363,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       for (final mm in [58, 80]) {
         final png = await _printPng(mm);
         if (png == null) throw 'تعذّر تحضير الإيصال';
-        final bytes = EscPos.fromPng(png, paperMm: mm);
+        final bytes = await escposInBackground(png, mm);
         final b = EscPos.bitmapFromPng(png, paperMm: mm);
         final f = File('${dir.path}/wared-receipt-${inv!.number}-$mm.escpos');
         await f.writeAsBytes(bytes, flush: true);

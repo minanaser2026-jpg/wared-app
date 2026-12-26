@@ -24,10 +24,28 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   static const labels = ['الكل', 'مدفوعة', 'آجلة', 'مرتجعة'];
   static const keys = ['all', 'paid', 'due', 'returned'];
 
+  /// بنعرض ٤٠ فاتورة في المرة وبنزوّد لما تنزل لتحت: القوايم الطويلة كانت
+  /// بتبني كل الصفوف مرة واحدة، وده اللي بيعمل تقطيع في التمرير.
+  final ScrollController _scroll = ScrollController();
+  int _shown = 40;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _scroll.addListener(() {
+      if (!_scroll.hasClients) return;
+      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 400 &&
+          _shown < list.length) {
+        setState(() => _shown = (_shown + 40).clamp(0, list.length));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -52,6 +70,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
+        controller: _scroll,
         padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 120),
         children: [
           Padding(
@@ -130,7 +149,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 child: Column(
                   children: [
-                    for (var i = 0; i < list.length; i++) ...[
+                    for (var i = 0; i < (_shown < list.length ? _shown : list.length); i++) ...[
                       if (i > 0) const WDivider(),
                       SRow(
                         icon: 'receipt_long',

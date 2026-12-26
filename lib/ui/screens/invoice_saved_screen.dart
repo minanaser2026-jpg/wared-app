@@ -50,8 +50,8 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                       padding: const EdgeInsets.only(left: 12, top: 8),
                       child: IconButton(
                         icon: WSym('close', size: 24, color: p.ink),
-                        onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(builder: (_) => const Shell()), (r) => false),
+                        onPressed: () =>
+                            Navigator.of(context).popUntil((r) => r.isFirst),
                       ),
                     ),
                   ),
@@ -118,15 +118,16 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         WBtn('فاتورة جديدة', icon: 'add', onPressed: () async {
-                          await Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
+                          final nav = Navigator.of(context);
+                          nav.popUntil((r) => r.isFirst);
+                          await nav.push(MaterialPageRoute(
+                              builder: (_) => const NewInvoiceScreen()));
                         }),
                         const SizedBox(height: 10),
                         WBtn('العودة إلى الرئيسية',
                             key: const Key('btn_back_home'),
                             primary: false, onPressed: () {
-                          Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(builder: (_) => const Shell()), (r) => false);
+                          Navigator.of(context).popUntil((r) => r.isFirst);
                         }),
                       ],
                     ),

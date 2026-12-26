@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../app.dart';
+import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'screens/home_screen.dart';
 import 'screens/invoices_screen.dart';
@@ -33,6 +35,44 @@ class _ShellState extends State<Shell> {
 
   void go(int i) => setState(() => _i = i);
 
+  /// زر الرجوع في أندرويد: جوه التطبيق بيرجع خطوة، وعلى الرئيسية بيسأل الأول.
+  Future<bool> _confirmExit() async {
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final p = Pal.of(ctx);
+        return AlertDialog(
+          backgroundColor: p.surf,
+          title: Text('تحب تقفل وارد؟', style: ts(16, 700, p.ink)),
+          content: Text('شغلك كله محفوظ على التليفون.',
+              style: ts(13, 500, p.ink2)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('كمّل شغل', style: ts(13.5, 600, p.acc)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text('اقفل', style: ts(13.5, 600, p.ink2)),
+            ),
+          ],
+        );
+      },
+    );
+    return r ?? false;
+  }
+
+  Future<void> _onBack() async {
+    // لو إحنا في تاب تاني، الرجوع يرجّع للرئيسية الأول
+    if (_i != 0) {
+      setState(() => _i = 0);
+      return;
+    }
+    if (await _confirmExit()) {
+      await SystemNavigator.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -42,10 +82,17 @@ class _ShellState extends State<Shell> {
       ItemsScreen(onNavigate: go),
       const ReportsScreen(),
     ];
-    return Scaffold(
-      extendBody: true,
-      body: IndexedStack(index: _i == 2 ? 0 : _i, children: pages),
-      bottomNavigationBar: NavBar(index: _i, onTap: go),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _onBack();
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: IndexedStack(index: _i == 2 ? 0 : _i, children: pages),
+        bottomNavigationBar: NavBar(index: _i, onTap: go),
+      ),
     );
   }
 }
