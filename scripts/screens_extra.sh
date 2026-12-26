@@ -42,4 +42,4 @@ kill $CAPPER 2>/dev/null
 grep -a 'SHOT\|Exception\|reason:' ui_test.log | head -40 || true
 echo "SCREENS=$(ls screenshots/*.png 2>/dev/null | wc -l)"
 echo "EXTRA-EXIT=$RC"
-exit 0
+exit $RC
