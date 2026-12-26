@@ -43,7 +43,11 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       - name: Build WALK APK
-        run: flutter build apk --debug --dart-define=WALK=true
+        run: |
+          flutter build apk --debug --dart-define=WALK=true \
+            --dart-define=WALK_ACTION=${{ vars.WALK_ACTION || 'delete' }} \
+            --dart-define=WALK_EMAIL=waredqa1798282250@example.com \
+            --dart-define=WALK_PASS=Wared2026qa
 
       - name: Enable KVM
         run: |

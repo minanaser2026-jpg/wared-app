@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'app.dart';
+import 'dev/walk_hooks.dart';
 import 'dev/walk_seed.dart';
 import 'services/notifications.dart';
 
@@ -39,6 +40,7 @@ void main() {
   await state.init();
   await Notifications.instance.init();
   if (kWalkMode) await WalkSeed.seedIfEmpty(state);
+  if (kWalkMode) await WalkHooks.run(state);
   runApp(WaredApp(state: state));
   }, (e, st) => debugPrint('ZONE-ERROR: $e'));
 }

@@ -195,55 +195,20 @@ open_sync
 shot 01_sync_before
 echo "SYNC-BEFORE: $(texts)"
 
-echo "=== [auth] الجزء أ: دخول بحساب موجود بالفعل ثم حذفه"
-EXIST_EMAIL="waredqa1798282250@example.com"
-EXIST_PASS="Wared2026qa"
+echo "=== [auth] الجزء أ: الخطّاف بيسجّل الدخول ويحذف الحساب عند التشغيل"
+adb shell am force-stop com.wared.app
+adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
+sleep 6
+shot 20a_after_hook_signin
+echo "HOOK-SIGNIN-SCREEN: $(texts)"
+echo "HOOK-LOG-1: $(adb logcat -d 2>/dev/null | grep -a 'WALK-ACTION' | tr '\n' ' ' | cut -c1-400)"
+sleep 20
+shot 20b_after_hook_delete
+echo "HOOK-DELETE-SCREEN: $(texts)"
+echo "HOOK-LOG-2: $(adb logcat -d 2>/dev/null | grep -a 'WALK-ACTION' | tr '\n' ' ' | cut -c1-600)"
 open_sync
-shot 20a_signin_for_existing
-echo "SIGNIN-EXISTING-SCREEN: $(texts)"
-adb shell input tap $X_MID $Y_EMAIL
-sleep 1
-adb shell input text "$EXIST_EMAIL"
-sleep 1
-adb shell input tap $X_MID $Y_PASS
-sleep 1
-adb shell input text "$EXIST_PASS"
-sleep 1
-adb shell input keyevent 4
-sleep 2
-shot 20b_existing_filled
-echo "EXISTING-FILLED: $(texts)"
-# زر «تسجيل الدخول» في وضع الدخول عند y≈1179 على 1080×2340 (مقيس من صورة الشاشة)
-adb shell input tap $X_MID $Y_BTN_SIGNIN
-sleep 12
-shot 20c_after_signin_existing
-T=$(texts); echo "AFTER-SIGNIN-EXISTING: $T"
-echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT SIGNIN2=OK" || echo "RESULT SIGNIN2=FAIL"
-
-echo "=== [auth] حذف الحساب الموجود"
-tap_text "settings"
-sleep 3
-adb shell input swipe 540 1700 540 300 300
-sleep 1
-adb shell input swipe 540 1700 540 300 300
-sleep 1
-adb shell input swipe 540 1700 540 300 300
-sleep 2
-shot 21_settings_bottom
-echo "SETTINGS-BOTTOM: $(texts)"
-tap_text "حذف الحساب وكل البيانات"
-sleep 4
-shot 22_delete_dialog1
-echo "DELETE-DIALOG1: $(texts)"
-tap_button "متابعة"
-sleep 3
-shot 23_delete_dialog2
-echo "DELETE-DIALOG2: $(texts)"
-tap_button "حذف نهائي"
-sleep 15
-shot 24_delete_done
-T=$(texts); echo "DELETE-DONE2: $T"
-echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT DELETE2=SIGNED-IN-STILL" || echo "RESULT DELETE2=SIGNED-OUT"
+shot 20c_sync_after_hook
+echo "SYNC-AFTER-HOOK: $(texts)"
 
 echo "=== [auth] إنشاء حساب بالإيميل: $EMAIL"
 tap_button "إنشاء حساب جديد"
