@@ -83,11 +83,13 @@ class NavBar extends StatelessWidget {
           children: [
             for (var i = 0; i < items.length; i++)
               if (i == 2)
-                GestureDetector(
-                  key: const Key('nav_tab_2'),
-                  onTap: () => onTap(2),
-                  child: Transform.translate(
-                    offset: const Offset(0, -8),
+                // التحريك بره الـGestureDetector: لو جواه، منطقة اللمس والـsemantics
+                // بتفضل في مكانها الأصلي والرسم بس هو اللي بيتحرك (٢١ بكسل على 1080).
+                Transform.translate(
+                  offset: const Offset(0, -8),
+                  child: GestureDetector(
+                    key: const Key('nav_tab_2'),
+                    onTap: () => onTap(2),
                     child: Container(
                       width: 48,
                       height: 48,
