@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../app.dart';
 import '../../core/format.dart';
 import '../../core/tax.dart';
@@ -29,6 +30,24 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  /// رقم الإصدار الحقيقي من التطبيق نفسه — مش نص ثابت بيكبر لوحده.
+  String? _version;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) setState(() => _version = info.version);
+    } catch (_) {
+      // لو الرقم مش متاح، العنوان بيفضل من غير سطر الإصدار
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -42,7 +61,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [
-            const WHeader(title: 'الإعدادات', subtitle: 'الإصدار 1.0.0'),
+            WHeader(title: 'الإعدادات', subtitle: _version == null ? '' : 'الإصدار $_version'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text('المحل', style: ts(19, 600, p.ink)),
@@ -277,6 +296,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const WDivider(),
                     SRow(
                       icon: 'workspace_premium',
+                      key: const Key('settings_subscription'),
                       title: 'الاشتراك',
                       subtitle: 'خطة المحل · عبر جوجل بلاي',
                       showChevron: true,
