@@ -163,7 +163,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         decoration: BoxDecoration(
                             color: p.surf2, borderRadius: BorderRadius.circular(T.rField)),
                         child: Text(
-                          'بياناتك ملكك: عند انتهاء الاشتراك يبقى الاطلاع والتصدير متاحين، ويتوقف إنشاء فواتير جديدة فقط.',
+                          'الاشتراك بيتجدد تلقائيًا كل شهر بنفس السعر لحد ما تلغيه من جوجل بلاي ← الاشتراكات، '
+                          'والإلغاء بيسري من الدورة الجاية. بياناتك ملكك: عند انتهاء الاشتراك يبقى الاطلاع والتصدير متاحين، '
+                          'ويتوقف إنشاء فواتير جديدة فقط.',
                           style: ts(12, 500, p.ink2, height: 1.65),
                         ),
                       ),

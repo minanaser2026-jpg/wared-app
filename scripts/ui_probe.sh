@@ -273,54 +273,83 @@ start_app
 tap_text "settings"
 tap_text "المزامنة السحابية"
 sleep 3
-shot 13_signin_empty
-echo "SIGNIN-EMPTY: $(texts)"
-# الشاشة اتغيّرت (كارت المزامنة بقى بعد الدخول بس) فالأرقام دي محسوبة من صورتها الجديدة
-tap_text "الإيميل" || adb shell input tap 540 474
+shot 13_signin_design2
+echo "SIGNIN-DESIGN2: $(texts)"
+
+echo "--- مفتاح الدولة (مصر/السعودية) — لازم يغيّر اسم الفاتورة والعملة في كل التطبيق"
+tap_text "مصر" || adb shell input tap 870 250
+sleep 3
+shot 13b_country_sheet
+echo "COUNTRY-SHEET: $(texts)"
+tap_text "السعودية" || adb shell input tap 540 700
+sleep 3
+shot 13c_country_sa
+echo "COUNTRY-SA: $(texts)"
+tap_text "السعودية" || adb shell input tap 870 250
+sleep 3
+tap_text "مصر" || adb shell input tap 540 640
+sleep 3
+shot 13d_country_eg
+echo "COUNTRY-EG: $(texts)"
+
+echo "--- الصفحات القانونية جوه التطبيق"
+tap_text "سياسة الخصوصية" || adb shell input tap 200 1450
+sleep 3
+shot 13e_privacy
+echo "PRIVACY: $(texts)"
+back
+sleep 2
+tap_text "شروط الاستخدام" || adb shell input tap 420 1450
+sleep 3
+shot 13f_terms
+echo "TERMS: $(texts)"
+back
+sleep 2
+
+echo "--- الدخول بحساب جوجل (هل بيكمّل فعلاً؟)"
+tap_text "الدخول بحساب جوجل" || adb shell input tap 540 1100
+sleep 12
+shot 14b_google
+echo "GOOGLE: $(texts)"
+applog
+back
+sleep 3
+shot 14c_google_after
+echo "GOOGLE-AFTER: $(texts)"
+
+echo "--- استعادة كلمة السر"
+tap_text "الإيميل" || adb shell input tap 540 470
 sleep 1
 adb shell input text "mina.qa.wared@example.com"
 adb shell input keyevent 4
 sleep 1
-tap_text "كلمة السر" || adb shell input tap 540 625
-sleep 1
-adb shell input text "Wared!2026qa"
-adb shell input keyevent 4
-sleep 1
 shot 14_signin_filled
 echo "SIGNIN-FILLED: $(texts)"
-echo "--- الدخول بحساب جوجل (هل بيكمّل فعلاً؟)"
-tap_text "الدخول بحساب جوجل" || adb shell input tap 540 1100
-sleep 10
-shot 14b_google
-echo "GOOGLE: $(texts)"
-applog
-adb shell input keyevent 4
-sleep 3
-shot 14c_google_after
-echo "GOOGLE-AFTER: $(texts)"
-tap_text "نسيت كلمة السر" || adb shell input tap 540 946
+tap_text "نسيت كلمة السر" || adb shell input tap 300 720
 sleep 8
 shot 15_reset_notice
 echo "RESET: $(texts)"
 sleep 1
-tap_text "إنشاء حساب جديد" || adb shell input tap 540 1263
+
+echo "--- إنشاء حساب"
+tap_text "إنشاء حساب جديد" || adb shell input tap 540 1180
 sleep 3
 shot 16_signup
 echo "SIGNUP-SCREEN: $(texts)"
-tap_text "الإيميل" || adb shell input tap 540 474
+tap_text "الإيميل" || adb shell input tap 540 470
 sleep 1
 adb shell input text "wnew$(date +%s)@example.com"
 adb shell input keyevent 4
 sleep 1
-tap_text "كلمة السر" || adb shell input tap 540 625
+tap_text "كلمة السر" || adb shell input tap 540 610
 sleep 1
 adb shell input text "Wared!2026qa"
 adb shell input keyevent 4
 sleep 1
 shot 17_signup_filled
 echo "SIGNUP-FILLED: $(texts)"
-tap_text "إنشاء حساب" || adb shell input tap 540 810
-sleep 10
+tap_text "إنشاء حساب" || adb shell input tap 540 800
+sleep 12
 shot 18_signup_after
 echo "SIGNUP-AFTER: $(texts)"
 applog
@@ -399,3 +428,27 @@ if [ -n "$PDF2" ]; then
   echo "PDF-SA-BYTES: $(stat -c%s screenshots/receipt_sa.pdf 2>/dev/null)"
 fi
 echo "صور: $(ls screenshots/s*.png 2>/dev/null | wc -l)"
+
+echo "########## قسم ٤ج: حذف الحساب وكل البيانات (المسار الحقيقي)"
+start_app
+tap_text "settings"
+sleep 2
+adb shell input swipe 540 1600 540 400 300
+sleep 1
+adb shell input swipe 540 1600 540 400 300
+sleep 2
+shot 40_settings_bottom
+echo "SETTINGS-BOTTOM: $(texts)"
+tap_text "حذف الحساب وكل البيانات" || adb shell input tap 540 1500
+sleep 3
+shot 41_delete_dialog1
+echo "DELETE-DIALOG1: $(texts)"
+tap_text "متابعة" || adb shell input tap 700 1300
+sleep 2
+shot 42_delete_dialog2
+echo "DELETE-DIALOG2: $(texts)"
+tap_text "حذف نهائي" || adb shell input tap 700 1300
+sleep 8
+shot 43_delete_done
+echo "DELETE-DONE: $(texts)"
+applog

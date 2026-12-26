@@ -265,6 +265,54 @@ class SyncController extends ChangeNotifier {
     }
   }
 
+  /// حذف الحساب نفسه وكل بياناته السحابية. بيرجع null لو نجح، أو نص عربي
+  /// للسبب لو وقف. الترتيب: السحابة الأول، وبعدين الحساب، وأخيرًا البيانات المحلية
+  /// بيتولاها اللي بينادي (عشان الشاشة تعرف تعرض رسالة صح).
+  Future<String?> deleteAccountAndCloud() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return 'مفيش حساب مسجّل دخول على الجهاز';
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final remote = FirestoreRemote(FirebaseFirestore.instance, user.uid,
+          deviceId: engine.deviceId);
+      await remote.deleteStoreTree();
+    } on FirebaseException catch (e) {
+      busy = false;
+      notifyListeners();
+      return e.code == 'permission-denied'
+          ? 'مش قادر يمسح البيانات السحابية للحساب ده. جرّب تاني، ولو المشكلة فضلت ابعت طلب حذف من الإعدادات ← سياسة الخصوصية.'
+          : 'تعذّر حذف البيانات السحابية: ${e.code}';
+    } catch (e) {
+      busy = false;
+      notifyListeners();
+      return 'تعذّر حذف البيانات السحابية: $e';
+    }
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      busy = false;
+      notifyListeners();
+      return e.code == 'requires-recent-login'
+          ? 'بياناتك السحابية اتمسحت، لكن الحساب نفسه محتاج تسجيل دخول جديد قبل الحذف. سجّل الخروج وادخل تاني وبعدها اضغط حذف الحساب.'
+          : 'بياناتك السحابية اتمسحت، لكن الحساب مااتمسحش: ${e.code}';
+    } catch (e) {
+      busy = false;
+      notifyListeners();
+      return 'بياناتك السحابية اتمسحت، لكن الحساب مااتمسحش: $e';
+    }
+    engine.remote = NotConfiguredRemote();
+    email = null;
+    emailVerified = false;
+    notice = null;
+    lastSyncAt = null;
+    status = SyncStatus.signedOut;
+    busy = false;
+    notifyListeners();
+    return null;
+  }
+
   String _authMessage(String code) {
     switch (code) {
       case 'invalid-credential':

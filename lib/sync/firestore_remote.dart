@@ -23,6 +23,47 @@ class FirestoreRemote implements SyncRemote {
   CollectionReference<Map<String, dynamic>> get _ops =>
       _db.collection('stores').doc(storeId).collection('sync_ops');
 
+  /// حذف كل شجرة المحل من السحابة: العمليات، الأجهزة، اللقطات وشرائحها،
+  /// الأعضاء، وبعدها مستند المحل نفسه. بيرجع عدد المستندات المحذوفة.
+  Future<int> deleteStoreTree() async {
+    var deleted = 0;
+    final root = _db.collection('stores').doc(storeId);
+
+    Future<void> drain(CollectionReference<Map<String, dynamic>> col) async {
+      while (true) {
+        final page = await col.limit(200).get();
+        if (page.docs.isEmpty) break;
+        final batch = _db.batch();
+        for (final d in page.docs) {
+          batch.delete(d.reference);
+          deleted++;
+        }
+        await batch.commit();
+      }
+    }
+
+    // شرائح اللقطات بتتحفظ جوه _snapshots/manifest/<table>/chunk_xxxx
+    final manifestCol = root.collection('_snapshots');
+    final manifest = await manifestCol.doc('manifest').get();
+    final tables = <String>{};
+    final ch = manifest.data()?['chunks'];
+    if (ch is Map) {
+      for (final k in ch.keys) {
+        tables.add(k.toString());
+      }
+    }
+    for (final t in tables) {
+      await drain(manifestCol.doc('manifest').collection(t));
+    }
+    await drain(manifestCol);
+    await drain(root.collection('sync_ops'));
+    await drain(root.collection('_devices'));
+    await drain(root.collection('members'));
+    await root.delete();
+    deleted++;
+    return deleted;
+  }
+
   @override
   Future<void> pushOps(List<SyncOp> ops) async {
     if (ops.isEmpty) return;

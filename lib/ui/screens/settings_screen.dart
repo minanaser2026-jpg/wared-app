@@ -12,6 +12,8 @@ import 'employees_screen.dart';
 import 'expenses_screen.dart';
 import 'notifications_screen.dart';
 import 'privacy_screen.dart';
+import 'terms_screen.dart';
+import 'support_screen.dart';
 import 'printer_screen.dart';
 import 'purchases_screen.dart';
 import 'shift_screen.dart';
@@ -209,10 +211,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: 'shield',
                       key: const Key('settings_privacy'),
                       title: 'سياسة الخصوصية',
-                      subtitle: 'ما يُحفظ على الجهاز وما لا يُرسل',
+                      subtitle: 'ما يُحفظ على الجهاز وما يُرسل للسحابة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'description',
+                      key: const Key('settings_terms'),
+                      title: 'شروط الاستخدام',
+                      subtitle: 'شروط الخدمة والاشتراك والمسؤوليات',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const TermsScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'help',
+                      key: const Key('settings_support'),
+                      title: 'الدعم والمساعدة',
+                      subtitle: 'تواصل معنا وأسئلة شائعة',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const SupportScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -220,7 +242,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       iconKind: PillKind.bad,
                       key: const Key('settings_delete'),
                       title: 'حذف الحساب وكل البيانات',
-                      subtitle: 'متطلب جوجل بلاي · حذف نهائي من الجهاز',
+                      subtitle: 'متطلب جوجل بلاي · حذف الحساب والبيانات نهائيًا',
                       showChevron: true,
                       onTap: _deleteAccount,
                     ),
@@ -402,13 +424,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _deleteAccount() async {
     final app = AppScope.of(context);
     final p = Pal.of(context);
+    final sync = app.sync;
+    final signedIn = sync.email != null;
     final first = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,
         title: Text('حذف الحساب وكل البيانات', style: ts(17, 700, p.ink)),
         content: Text(
-          'سيُحذف من هذا الجهاز: بيانات المحل، الفواتير، العملاء، الأصناف، المصروفات، والورديات. لا يمكن استرجاعها بعد الحذف.',
+          signedIn
+              ? 'سيُحذف نهائيًا: حسابك (${sync.email})، والنسخة السحابية من بيانات محلك، وكل بيانات المحل على الجهاز — الفواتير، العملاء، الأصناف، المخزون، المصروفات، والورديات. لا يمكن استرجاعها بعد الحذف.'
+              : 'سيُحذف من هذا الجهاز: بيانات المحل، الفواتير، العملاء، الأصناف، المصروفات، والورديات. لا يمكن استرجاعها بعد الحذف.',
           style: ts(13.5, 500, p.ink2, height: 1.6),
         ),
         actions: [
@@ -423,7 +449,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,
         title: Text('تأكيد أخير', style: ts(17, 700, p.bad)),
-        content: Text('اضغط «حذف نهائي» لحذف كل البيانات الآن.', style: ts(13.5, 500, p.ink2)),
+        content: Text(
+          signedIn
+              ? 'اضغط «حذف نهائي» لحذف الحساب والبيانات السحابية وكل بيانات الجهاز الآن.'
+              : 'اضغط «حذف نهائي» لحذف كل البيانات الآن.',
+          style: ts(13.5, 500, p.ink2),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف نهائي')),
@@ -431,9 +462,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (second != true || !mounted) return;
+
+    // لو فيه حساب: السحابة والحساب الأول، وبعدها البيانات المحلية.
+    String? failure;
+    if (signedIn) {
+      setState(() {});
+      failure = await sync.deleteAccountAndCloud();
+    }
     await app.deleteEverything();
     if (!mounted) return;
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حذف كل البيانات')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 6),
+      content: Text(failure ??
+          (signedIn ? 'تم حذف الحساب وكل البيانات' : 'تم حذف كل البيانات')),
+    ));
   }
 }
