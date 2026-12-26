@@ -6,8 +6,10 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'scripts/payment_walk.sh'
+      - 'scripts/*.sh'
       - 'lib/**'
+      - 'android/**'
+      - 'pubspec.yaml'
       - '.github/workflows/walk.yml'
 
 jobs:
