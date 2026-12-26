@@ -239,6 +239,41 @@ jobs:
           path: sync-${{ matrix.letter }}.log
           if-no-files-found: warn
 
+  receipt-release:
+    # صورة واحدة لشاشة الإيصال من نسخة الريليز المنشورة نفسها
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - name: نزّل نفس الـAPK المنشور
+        uses: actions/download-artifact@v4
+        with:
+          name: wared-builds
+          path: build/app/outputs/flutter-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Receipt from the published build
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/receipt_from_release.sh
+      - name: Upload receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-receipt-release
+          path: screenshots/
+          if-no-files-found: warn
+
   sync-verify:
     needs: sync-device
     runs-on: ubuntu-latest
