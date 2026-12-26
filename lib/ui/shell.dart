@@ -87,18 +87,19 @@ class NavBar extends StatelessWidget {
                   key: const Key('nav_tab_2'),
                   onTap: () => onTap(2),
                   child: Transform.translate(
-                    offset: const Offset(0, -22),
+                    offset: const Offset(0, -8),
                     child: Container(
-                      width: 52,
-                      height: 52,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         color: p.acc,
-                        borderRadius: BorderRadius.circular(19),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: p.surf, width: 3),
                         boxShadow: const [
-                          BoxShadow(color: Color(0x992549FF), offset: Offset(0, 10), blurRadius: 24, spreadRadius: -8)
+                          BoxShadow(color: Color(0x552549FF), offset: Offset(0, 6), blurRadius: 16, spreadRadius: -6)
                         ],
                       ),
-                      child: WSym('add', size: 26, color: p.accInk),
+                      child: WSym('add', size: 22, color: p.accInk),
                     ),
                   ),
                 )

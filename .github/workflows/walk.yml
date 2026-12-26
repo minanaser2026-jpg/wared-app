@@ -70,3 +70,16 @@ jobs:
           name: wared-walk
           path: screenshots/
           if-no-files-found: warn
+
+      # الـgolden مش بيتشغّل في CI (بيتقارن محلي) — بنعيد توليده هنا بعد أي تغيير في الشكل
+      - name: Regenerate goldens
+        if: always()
+        run: flutter test --update-goldens test/golden_screens_test.dart
+
+      - name: Upload goldens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-goldens
+          path: test/goldens/
+          if-no-files-found: warn
