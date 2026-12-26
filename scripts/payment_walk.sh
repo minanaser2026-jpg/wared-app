@@ -145,7 +145,7 @@ tap_text "فاتورة جديدة"
 shot 03_new_invoice
 echo "NEW-INVOICE-TEXTS: $(texts)"
 back
-tap_region 0 700 1080 2000
+tap_text "محمود عبد الله" || tap_region 0 500 1080 2200
 shot 04_invoice_detail
 T=$(texts); echo "DETAIL-TEXTS: $T"; check "$T" "إرجاع"
 echo "DETAIL-BOTTOM-BOUNDS: $(bounds_of إرجاع) / $(bounds_of الإيصال)"
@@ -175,9 +175,9 @@ T=$(texts); echo "AFTER-PAY-TEXTS: $T"; check "$T" "0.00"
 echo "=== [walk] حالة الفاتورة بعد الدفعة"
 back; back; back
 tap_text "receipt_long"
-tap_region 0 700 1080 2000
+tap_text "محمود عبد الله" || tap_region 0 500 1080 2200
 shot 10_invoice_paid
-T=$(texts); echo "INVOICE-AFTER-PAY: $T"; check "$T" "مسدد"
+T=$(texts); echo "INVOICE-AFTER-PAY: $T"; check "$T" "مدفوعة"
 
 echo "=== [walk] الإرجاع"
 tap_text "إرجاع"
