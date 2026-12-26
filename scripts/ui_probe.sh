@@ -231,4 +231,32 @@ tap_text "أرسل الرسالة تاني"
 sleep 6
 shot 16_verify_resent
 echo "VERIFY: $(texts)"
+echo "########## قسم ٥: نفس الفاتورة بالسعودية (ريال + 15%)"
+start_app
+tap_text "settings"
+tap_text "الدولة والعملة"
+sleep 3
+shot 17_country_picker
+echo "COUNTRY-PICKER: $(texts)"
+tap_text "السعودية"
+sleep 4
+shot 18_country_sa
+back
+sleep 2
+back
+sleep 2
+tap_text "receipt_long"
+tap_text "محمود عبد الله"
+tap_text "الإيصال"
+sleep 3
+shot 19_receipt_sa
+echo "RECEIPT-SA: $(texts)"
+tap_text "حفظ نسخة"
+sleep 7
+shot 20_pdf_saved_sa
+PDF2=$(adb shell run-as com.wared.app ls app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "pdf$")
+if [ -n "$PDF2" ]; then
+  adb exec-out run-as com.wared.app cat "app_flutter/$PDF2" > "screenshots/receipt_sa.pdf" 2>/dev/null
+  echo "PDF-SA-BYTES: $(stat -c%s screenshots/receipt_sa.pdf 2>/dev/null)"
+fi
 echo "صور: $(ls screenshots/s*.png 2>/dev/null | wc -l)"

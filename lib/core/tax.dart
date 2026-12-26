@@ -23,6 +23,14 @@ class CountryProfile {
   /// اسم المستند حسب بلد المحل. مصر: «فاتورة ضريبية». السعودية: «فاتورة ضريبية
   /// مبسطة». أي بلد تاني: «فاتورة بيع». (المصطلح السعودي مش مستخدم في مصر.)
   String get invoiceTitle => isEgypt ? 'فاتورة ضريبية' : 'فاتورة ضريبية مبسطة';
+
+  /// صياغة محلية للمبالغ والحالات — نصوص بس، مفيش أي تغيير في الحساب.
+  String get totalLabel => isEgypt ? 'الإجمالي' : 'الإجمالي شامل الضريبة';
+  String get balanceLabel => isEgypt ? 'الرصيد المستحق' : 'المبلغ المستحق';
+  String get dueShortLabel => isEgypt ? 'المستحق' : 'المستحق عليك';
+  String get paidLabel => isEgypt ? 'مسدد' : 'مدفوع';
+  String get taxShortLabel => isEgypt ? 'الضريبة 14%' : 'الضريبة 15%';
+  String get customersDueTitle => isEgypt ? 'مستحقات على العملاء' : 'مبالغ مستحقة على العملاء';
   String get taxAuthority => isEgypt ? 'مصلحة الضرائب المصرية' : 'هيئة الزكاة والضريبة والجمارك';
   int get vatNumberLength => isEgypt ? 9 : 15;
   int get weekStart => isEgypt ? DateTime.saturday : DateTime.sunday;

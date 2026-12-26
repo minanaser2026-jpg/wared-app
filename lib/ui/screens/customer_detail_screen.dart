@@ -83,7 +83,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('الرصيد المستحق', style: ts(12, 600, p.ink3)),
+                                  Text(app.profile.balanceLabel, style: ts(12, 600, p.ink3)),
                                   const SizedBox(height: 6),
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -101,7 +101,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                               const Spacer(),
                               balance > 0
                                   ? const WPill('مستحق', kind: PillKind.warn)
-                                  : const WPill('مسدد', kind: PillKind.ok),
+                                  : WPill(app.profile.paidLabel, kind: PillKind.ok),
                             ],
                           ),
                           const SizedBox(height: 16),

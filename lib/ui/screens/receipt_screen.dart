@@ -141,13 +141,13 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       _dotted(dim),
                       const SizedBox(height: 8),
                       _kv('قبل الضريبة', iso(moneyMinor(i.subtotal)), inkColor, dim),
-                      _kv(prof.isEgypt ? 'الضريبة 14%' : 'الضريبة 15%', iso(moneyMinor(i.tax)), inkColor, dim),
+                      _kv(prof.taxShortLabel, iso(moneyMinor(i.tax)), inkColor, dim),
                       const SizedBox(height: 6),
                       Container(height: 1.4, color: inkColor),
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          Text('الإجمالي', style: ts(18, 700, inkColor)),
+                          Text(prof.totalLabel, style: ts(18, 700, inkColor)),
                           const Spacer(),
                           Text(iso(moneyMinor(i.total)),
                               style: ts(18, 700, inkColor), textDirection: TextDirection.ltr),
