@@ -231,12 +231,11 @@ tap_text "حفظ أوامر الطابعة (فحص)"
 sleep 5
 shot 12_escpos_dump
 echo "ESCPOS-LOG: $(adb logcat -d 2>/dev/null | grep -a 'ESCPOS-BYTES' | tail -2 | tr '\n' ' ' | cut -c1-200)"
-ESC=$(adb shell run-as com.wared.app ls app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "escpos$")
-echo "ESCPOS-FILE: $ESC"
-if [ -n "$ESC" ]; then
-  adb exec-out run-as com.wared.app cat "app_flutter/$ESC" > "screenshots/receipt.escpos" 2>/dev/null
-  echo "ESCPOS-BYTES-ON-DISK: $(stat -c%s screenshots/receipt.escpos 2>/dev/null)"
-fi
+for f in $(adb shell run-as com.wared.app ls app_flutter 2>/dev/null | tr -d "\r" | grep "escpos$"); do
+  echo "ESCPOS-FILE: $f"
+  adb exec-out run-as com.wared.app cat "app_flutter/$f" > "screenshots/$f" 2>/dev/null
+  echo "ESCPOS-BYTES-ON-DISK: $f $(stat -c%s screenshots/$f 2>/dev/null)"
+done
 echo "--- زر الطباعة على طابعة بلوتوث (المحاكي مفيهوش بلوتوث)"
 tap_text "طباعة الإيصال"
 sleep 5

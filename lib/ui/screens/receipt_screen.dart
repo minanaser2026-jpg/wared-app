@@ -182,11 +182,12 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       const SizedBox(height: 14),
                       if (i.qr.isNotEmpty)
                         QrImageView(data: i.qr, size: 74, backgroundColor: paper, padding: EdgeInsets.zero),
-                      const SizedBox(height: 8),
-                      Text('امسح الرمز للتحقق من الإيصال',
-                          style: ts(10.5, 500, const Color(0xFF8B94A6))),
                       const SizedBox(height: 10),
-                      Text('شكرًا لتعاملكم معنا', style: ts(10, 500, const Color(0xFF8B94A6))),
+                      // سطر واحد كبير بدل سطرين صغيرين: على ورق ٥٨ مم الحروف
+                      // الصغيرة بتطلع غير مقروءة على الطابعة الحرارية.
+                      Text('امسح الرمز لمعرفة تفاصيل الفاتورة',
+                          textAlign: TextAlign.center,
+                          style: ts(12.5, 600, const Color(0xFF4B5563))),
                     ],
                   ),
                 ),
@@ -358,16 +359,17 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   Future<void> _dumpEscPos() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final mm = AppScope.of(context).store.paperMm;
-      final png = await _printPng(mm);
-      if (png == null) throw 'تعذّر تحضير الإيصال';
-      final bytes = EscPos.fromPng(png, paperMm: mm);
-      final b = EscPos.bitmapFromPng(png, paperMm: mm);
       final dir = await getApplicationDocumentsDirectory();
-      final f = File('${dir.path}/wared-receipt-${inv!.number}.escpos');
-      await f.writeAsBytes(bytes, flush: true);
-      debugPrint('ESCPOS-BYTES: ${bytes.length} DOTS=${b.width} ROWS=${b.height} MM=$mm');
-      messenger.showSnackBar(SnackBar(content: Text('اتحفظ: ${f.path}')));
+      for (final mm in [58, 80]) {
+        final png = await _printPng(mm);
+        if (png == null) throw 'تعذّر تحضير الإيصال';
+        final bytes = EscPos.fromPng(png, paperMm: mm);
+        final b = EscPos.bitmapFromPng(png, paperMm: mm);
+        final f = File('${dir.path}/wared-receipt-${inv!.number}-$mm.escpos');
+        await f.writeAsBytes(bytes, flush: true);
+        debugPrint('ESCPOS-BYTES MM=$mm BYTES=${bytes.length} DOTS=${b.width} ROWS=${b.height}');
+      }
+      messenger.showSnackBar(SnackBar(content: Text('اتحفظ في: ${dir.path}')));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('مش قادر أحفظ أوامر الطابعة · $e')));
     }
