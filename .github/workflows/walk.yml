@@ -312,7 +312,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis_playstore
+          target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
@@ -376,28 +376,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: |
-            adb wait-for-device
-            timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
-            adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
-            adb shell pm grant com.wared.app android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-            mkdir -p screenshots
-            ( for i in $(seq -w 1 300); do
-                adb shell screencap -p /sdcard/u.png >/dev/null 2>&1 &&
-                  adb pull /sdcard/u.png "screenshots/ui_$i.png" >/dev/null 2>&1
-                sleep 2
-              done ) &
-            LOOP=$!
-            set +e
-            flutter test integration_test/delete_account_ui_test.dart -d emulator-5554 2>&1 | tee ui_test.log
-            RC=${PIPESTATUS[0]}
-            set -e
-            kill $LOOP 2>/dev/null || true
-            echo "UI-TEST-EXIT=$RC"
-            adb logcat -d > logcat.txt 2>/dev/null || true
-            grep -a 'FLUTTER-ERROR\|flutter :' logcat.txt | tail -60 || true
-            grep -a 'UI-TEST\|UI-SIGNUP\|UI-DELETE\|UI-SCREEN-TEXTS\|Exception\|reason:' ui_test.log | head -40 || true
-            exit $RC
+          script: bash scripts/auth_ui.sh
 
       - name: Upload auth-ui
         if: always()
@@ -450,30 +429,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis_playstore
+          target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: |
-            adb wait-for-device
-            timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
-            adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
-            mkdir -p screenshots
-            ( for i in $(seq -w 1 300); do
-                adb shell screencap -p /sdcard/u.png >/dev/null 2>&1 &&
-                  adb pull /sdcard/u.png "screenshots/ui_$i.png" >/dev/null 2>&1
-                sleep 2
-              done ) &
-            LOOP=$!
-            set +e
-            flutter test integration_test/screens_extra_test.dart -d emulator-5554 2>&1 | tee ui_test.log
-            RC=${PIPESTATUS[0]}
-            set -e
-            kill $LOOP 2>/dev/null || true
-            echo "UI-TEST-EXIT=$RC"
-            grep -a 'SHOT \|Exception\|reason:' ui_test.log | head -40 || true
-            exit 0
+          script: bash scripts/screens_extra.sh
 
       - name: Upload screens-extra
         if: always()
