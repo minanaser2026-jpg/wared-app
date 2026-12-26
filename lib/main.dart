@@ -16,9 +16,16 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // أي استثناء في الواجهة أو في مهمة غير متزامنة يتطبع في اللوج بصيغة ثابتة،
   // عشان الفحص على المحاكي يشوف السبب الحقيقي بدل شاشة فاضية.
+  // بنطبع الخطأ وبعدين بنسلّمه للمعالج القديم (مهم في اختبارات الجهاز،
+  // لأن إطار الاختبار بيعتمد على معالجه هو).
+  final prevOnError = FlutterError.onError;
   FlutterError.onError = (d) {
-    FlutterError.presentError(d);
     debugPrint('FLUTTER-ERROR: ${d.exceptionAsString()}');
+    if (prevOnError != null) {
+      prevOnError(d);
+    } else {
+      FlutterError.presentError(d);
+    }
   };
   if (kWalkMode) SemanticsBinding.instance.ensureSemantics();
   // فايربيز لازم يتهيأ من أول التشغيل: عشان الجلسة المحفوظة تبان (المزامنة تفضل

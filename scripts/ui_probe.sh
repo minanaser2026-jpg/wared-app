@@ -7,7 +7,16 @@ adb shell settings put global transition_animation_scale 0 >/dev/null 2>&1
 adb shell settings put global animator_duration_scale 0 >/dev/null 2>&1
 mkdir -p screenshots
 N=0
-shot() { N=$((N+1)); adb exec-out screencap -p > "screenshots/s$(printf %02d "$N")_$1.png" 2>/dev/null; echo "SHOT $(printf %02d "$N") $1"; }
+shot() {
+  N=$((N+1))
+  local f="screenshots/s$(printf %02d "$N")_$1.png"
+  for _k in 1 2 3; do
+    adb exec-out screencap -p > "$f" 2>/dev/null
+    if [ -s "$f" ]; then break; fi
+    sleep 2
+  done
+  echo "SHOT $(printf %02d "$N") $1 ($(stat -c%s "$f" 2>/dev/null) bytes)"
+}
 dump_once() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -227,6 +236,10 @@ if [ -n "$PDF" ]; then
   echo "PDF-BYTES: $(stat -c%s screenshots/receipt_export.pdf 2>/dev/null)"
 fi
 echo "--- أوامر الطابعة الحرارية (من غير طابعة حقيقية)"
+adb shell input swipe 540 1900 540 700 250
+sleep 1
+adb shell input swipe 540 1900 540 900 250
+sleep 1
 tap_text "حفظ أوامر الطابعة (فحص)"
 sleep 5
 shot 12_escpos_dump
@@ -266,12 +279,12 @@ echo "SIGNIN-EMPTY: $(texts)"
 adb shell input tap 540 774
 sleep 1
 adb shell input text "mina.qa.wared@example.com"
-adb shell input keyevent 111
+adb shell input keyevent 4
 sleep 1
 adb shell input tap 540 925
 sleep 1
 adb shell input text "Wared!2026qa"
-adb shell input keyevent 111
+adb shell input keyevent 4
 sleep 1
 shot 14_signin_filled
 echo "SIGNIN-FILLED: $(texts)"
@@ -290,12 +303,12 @@ echo "SIGNUP-SCREEN: $(texts)"
 adb shell input tap 540 774
 sleep 1
 adb shell input text "wnew$(date +%s)@example.com"
-adb shell input keyevent 111
+adb shell input keyevent 4
 sleep 1
 adb shell input tap 540 925
 sleep 1
 adb shell input text "Wared!2026qa"
-adb shell input keyevent 111
+adb shell input keyevent 4
 sleep 1
 shot 17_signup_filled
 echo "SIGNUP-FILLED: $(texts)"
@@ -349,9 +362,9 @@ echo "########## قسم ٤ج: قياس التقطيع (إطارات الشاشة
 adb shell dumpsys gfxinfo com.wared.app reset >/dev/null 2>&1
 for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 700 180; sleep 1; done
 sleep 2
-adb shell dumpsys gfxinfo com.wared.app > /sdcard/gfx.txt 2>/dev/null
-adb exec-out cat /sdcard/gfx.txt > screenshots/gfxinfo.txt 2>/dev/null
-echo "GFX: $(grep -aE 'Total frames|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile' screenshots/gfxinfo.txt | tr '\n' ' ' | cut -c1-400)"
+adb shell dumpsys gfxinfo com.wared.app > screenshots/gfxinfo.txt 2>/dev/null
+echo "GFX-RAW-BYTES: $(stat -c%s screenshots/gfxinfo.txt 2>/dev/null)"
+echo "GFX: $(grep -aE 'Total frames|Janky frames|percentile' screenshots/gfxinfo.txt | head -8 | tr '\n' ' ' | cut -c1-500)"
 
 echo "########## قسم ٥: نفس الفاتورة بالسعودية (ريال + 15%)"
 start_app
