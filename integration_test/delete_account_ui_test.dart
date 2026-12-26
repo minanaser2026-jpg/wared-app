@@ -151,9 +151,17 @@ void main() {
     print('UI-DIALOG2=${second.evaluate().isNotEmpty}');
     expect(second, findsWidgets, reason: 'تأكيد الحذف التاني مش ظاهر');
     await tester.tap(second.last);
-    await settle(tester, 20);
 
-    final done = find.textContaining('تم حذف').evaluate().isNotEmpty;
+    // رسالة النجاح (SnackBar) بتظهر ٦ ثواني بس، فلازم نتلقطها في الوقت
+    var done = false;
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      if (find.textContaining('تم حذف').evaluate().isNotEmpty) {
+        done = true;
+        break;
+      }
+    }
+    await settle(tester, 3);
     final stillIn = find.byKey(const Key('sync_signout')).evaluate().isNotEmpty;
     print('UI-DELETE=${done ? 'OK' : 'FAIL'} still-signed-in=$stillIn email=$email');
     expect(done, isTrue, reason: 'مفيش رسالة نجاح للحذف');
