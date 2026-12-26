@@ -199,7 +199,8 @@ adb shell input keyevent 111
 sleep 1
 shot 20b_existing_filled
 echo "EXISTING-FILLED: $(texts)"
-adb shell input tap 540 1455
+# زر «تسجيل الدخول» في وضع الدخول عند y≈1179 على 1080×2340 (مقيس من صورة الشاشة)
+adb shell input tap 540 1179
 sleep 12
 shot 20c_after_signin_existing
 T=$(texts); echo "AFTER-SIGNIN-EXISTING: $T"
@@ -263,7 +264,7 @@ sleep 1
 adb shell input keyevent 111
 shot 05b_filled_signin
 echo "SIGNIN-FILLED: $(texts)"
-tap_button "تسجيل الدخول"
+adb shell input tap 540 1179
 sleep 10
 shot 06_after_signin
 T=$(texts); echo "AFTER-SIGNIN: $T"
