@@ -167,6 +167,7 @@ sleep 2
 shot 05_new_purchase
 echo "NEW-PURCHASE: $(texts)"
 applog
+echo "FLUTTERLOG: $(adb logcat -d 2>/dev/null | grep -a 'flutter :' | tail -25 | tr '\n' ' ' | cut -c1-1200)"
 tap_text "إضافة صنف"
 sleep 3
 shot 06_picker
@@ -186,7 +187,7 @@ T=$(texts); echo "PURCHASES-AFTER: $T"
 check "$T" "المشتريات"
 back
 back
-tap_text "inventory_2"
+tap_text "الأصناف"
 sleep 3
 shot 09_items_after
 echo "ITEMS-AFTER: $(texts)"

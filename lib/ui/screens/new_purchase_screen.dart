@@ -120,7 +120,7 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                         const SizedBox(width: 8),
                         WPill('${lines.length}', kind: PillKind.gh),
                         const Spacer(),
-                        WBtn('إضافة صنف', icon: 'add', height: 40, onPressed: _addItem),
+                        WBtn('إضافة صنف', icon: 'add', height: 40, expand: false, onPressed: _addItem),
                       ],
                     ),
                   ),
@@ -169,6 +169,7 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                   WBtn(
                     saving ? 'جارٍ الحفظ…' : 'حفظ فاتورة الشراء',
                     key: const Key('btn_save_purchase'),
+                    expand: false,
                     onPressed: lines.isEmpty || saving ? null : _save,
                   ),
                 ],
