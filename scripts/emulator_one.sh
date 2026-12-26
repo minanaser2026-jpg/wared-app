@@ -32,8 +32,14 @@ adb shell pidof com.wared.app || echo "[$T] APP PROCESS NOT RUNNING"
 adb logcat -d > "logcat-$T-launch.txt"
 grep -iE "AndroidRuntime|FATAL|E/flutter" "logcat-$T-launch.txt" | tail -30
 # صورة أيقونة التطبيق على شاشة الجهاز (اللانشر) — بعد التثبيت
+# كاش أيقونات اللانشر بيعرض الشكل القديم: نمسح بيانات اللانشر ونعيد التثبيت في جلسة نظيفة
+adb uninstall com.wared.app >/dev/null 2>&1
+adb install -r build/app/outputs/flutter-apk/app-debug.apk >/dev/null 2>&1
+adb shell pm clear com.google.android.apps.nexuslauncher >/dev/null 2>&1
+adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
+sleep 2
 adb shell input keyevent KEYCODE_HOME 2>/dev/null
-sleep 3
+sleep 5
 adb exec-out screencap -p > "screenshots/${T}_launcher_icon.png" 2>/dev/null
 adb shell input swipe 540 2100 540 700 300 2>/dev/null
 sleep 2
