@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # فحص وظائف التطبيق على محاكي حقيقي: إشعارات، مشتريات، إيصال PDF/مشاركة، استعادة كلمة السر، تأكيد الإيميل.
 set +e
+# إيقاف الأنيميشن — بيسرّع uiautomator dump ويمنع الشاشات النص-فاضية
+adb shell settings put global window_animation_scale 0 >/dev/null 2>&1
+adb shell settings put global transition_animation_scale 0 >/dev/null 2>&1
+adb shell settings put global animator_duration_scale 0 >/dev/null 2>&1
 mkdir -p screenshots
 N=0
 shot() { N=$((N+1)); adb exec-out screencap -p > "screenshots/s$(printf %02d "$N")_$1.png" 2>/dev/null; echo "SHOT $(printf %02d "$N") $1"; }
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  for _i in 1 2 3; do
+  for _i in 1 2 3 4 5 6; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
-    if grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null; then return 0; fi
+    if grep -q 'text="[^"]' /tmp/ui.xml 2>/dev/null; then return 0; fi
     sleep 1
   done
+  if grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null; then return 0; fi
   echo "DUMP-FAIL"; return 1
 }
 texts() {
@@ -128,9 +133,10 @@ shot 01_notifications
 T=$(texts); echo "NOTIF-SCREEN: $T"
 echo "LOG-TOKEN: $(adb logcat -d 2>/dev/null | grep -m1 'FCM-TOKEN=' | cut -c1-220)"
 tap_text "جرّب إشعار"
-sleep 4
+sleep 5
+echo "NOTIF-LOGCAT: $(adb logcat -d 2>/dev/null | grep -aiE 'ic_stat|Invalid icon|NotificationService|notify' | tail -6 | tr '\n' ' ' | cut -c1-500)"
 adb shell cmd statusbar expand-notifications
-sleep 3
+sleep 4
 shot 02_notification_shade
 echo "SHADE: $(texts)"
 adb shell cmd statusbar collapse
@@ -188,7 +194,7 @@ tap_text "حفظ نسخة"
 sleep 7
 shot 11_pdf_saved
 echo "SAVE: $(texts)"
-PDF=$(adb shell run-as com.wared.app ls app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "pdf$")
+PDF=$(adb shell run-as com.wared.app ls -t app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "pdf$")
 echo "PDF-FILE: $PDF"
 if [ -n "$PDF" ]; then
   adb exec-out run-as com.wared.app cat "app_flutter/$PDF" > "screenshots/receipt_export.pdf" 2>/dev/null
@@ -202,7 +208,7 @@ back
 sleep 2
 
 echo "########## قسم ٤: استعادة كلمة السر + تأكيد الإيميل"
-back
+start_app
 tap_text "settings"
 tap_text "المزامنة السحابية"
 sleep 2
@@ -241,10 +247,7 @@ echo "COUNTRY-PICKER: $(texts)"
 tap_text "السعودية"
 sleep 4
 shot 18_country_sa
-back
-sleep 2
-back
-sleep 2
+start_app
 tap_text "receipt_long"
 tap_text "محمود عبد الله"
 tap_text "الإيصال"
@@ -254,7 +257,7 @@ echo "RECEIPT-SA: $(texts)"
 tap_text "حفظ نسخة"
 sleep 7
 shot 20_pdf_saved_sa
-PDF2=$(adb shell run-as com.wared.app ls app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "pdf$")
+PDF2=$(adb shell run-as com.wared.app ls -t app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "pdf$")
 if [ -n "$PDF2" ]; then
   adb exec-out run-as com.wared.app cat "app_flutter/$PDF2" > "screenshots/receipt_sa.pdf" 2>/dev/null
   echo "PDF-SA-BYTES: $(stat -c%s screenshots/receipt_sa.pdf 2>/dev/null)"

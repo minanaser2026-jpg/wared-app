@@ -98,7 +98,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       const SizedBox(height: 12),
                       _dotted(dim),
                       const SizedBox(height: 10),
-                      _kv('نوع المستند', prof.invoiceTitle, inkColor, dim),
+                      _kv('نوع المستند', prof.receiptTitle, inkColor, dim),
                       _kv('الرقم المسلسل', iso(i.number), inkColor, dim),
                       _kv('تاريخ الإصدار', arDateTime(i.issuedAt), inkColor, dim),
                       _kv('المشتري', i.customerName, inkColor, dim),
@@ -149,8 +149,16 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                         children: [
                           Text(prof.totalLabel, style: ts(18, 700, inkColor)),
                           const Spacer(),
-                          Text(iso(moneyMinor(i.total)),
-                              style: ts(18, 700, inkColor), textDirection: TextDirection.ltr),
+                          Row(
+                            textDirection: TextDirection.ltr,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(prof.currencySymbol, style: ts(13, 700, inkColor)),
+                              const SizedBox(width: 5),
+                              Text(iso(moneyMinor(i.total)), style: ts(18, 700, inkColor)),
+                            ],
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
