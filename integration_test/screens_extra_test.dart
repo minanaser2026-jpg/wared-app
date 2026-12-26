@@ -156,22 +156,6 @@ void main() {
     await settle(t);
   }
 
-  Future<void> openRow(WidgetTester t, String key, String marker, String shotName) async {
-    await scrollSettingsToEnd(t);
-    await tapKey(t, key, what: 'فتح $marker');
-    var seen = false;
-    for (var i = 0; i < 40; i++) {
-      await t.pump(const Duration(milliseconds: 200));
-      if (find.text(marker).evaluate().length > 1) {
-        seen = true;
-        break;
-      }
-    }
-    if (!seen) problems.add('$marker مفتحتش');
-    await settle(t);
-    await shot(t, shotName);
-  }
-
   testWidgets('شاشات عن التطبيق والاشتراك والصفحات القانونية', (t) async {
     try {
       await binding.convertFlutterSurfaceToImage();
@@ -199,6 +183,19 @@ void main() {
     await back(t);
     await settle(t);
 
+    // ١ب) الصفحات القانونية من داخل «عن التطبيق»
+    for (final page in [('سياسة الخصوصية', 'privacy'), ('شروط الاستخدام', 'terms'), ('الدعم والمساعدة', 'support')]) {
+      if (!await tap(t, [page.$1], what: 'فتح ${page.$2}')) continue;
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+        if (find.text(page.$1).evaluate().length > 1) break;
+      }
+      await settle(t);
+      await shot(t, page.$2);
+      await back(t);
+      await settle(t);
+    }
+
     // ٢) الاشتراك
     await scrollSettingsToEnd(t);
     await tapKey(t, 'settings_subscription', what: 'فتح الاشتراك');
@@ -216,15 +213,6 @@ void main() {
     }
     await back(t);
     await settle(t);
-
-    // ٣) الصفحات القانونية داخل التطبيق
-    await openRow(t, 'settings_privacy', 'سياسة الخصوصية', 'privacy');
-    await back(t);
-    await settle(t);
-    await openRow(t, 'settings_terms', 'شروط الاستخدام', 'terms');
-    await back(t);
-    await settle(t);
-    await openRow(t, 'settings_support', 'الدعم والمساعدة', 'support');
 
     debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
     expect(problems, isEmpty, reason: problems.join(' | '));

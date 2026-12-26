@@ -213,7 +213,7 @@ class _AboutScreenState extends State<AboutScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Text(
-                '© $year وارد — جميع الحقوق محفوظة.',
+                '© $year وارد. جميع الحقوق محفوظة.',
                 textAlign: TextAlign.center,
                 style: ts(12, 500, p.ink3),
               ),
