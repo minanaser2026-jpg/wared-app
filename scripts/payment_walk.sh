@@ -16,11 +16,12 @@ texts() {
   dump
   python3 - <<'PY'
 import xml.etree.ElementTree as ET
+BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
 try: t = ET.parse('/tmp/ui.xml')
 except Exception: print('NO-DUMP'); raise SystemExit
 v = []
 for n in t.iter('node'):
-    s = (n.get('text') or '').strip() or (n.get('content-desc') or '').strip()
+    s = ((n.get('text') or '').strip() or (n.get('content-desc') or '').strip()).translate(BIDI).strip()
     if s: v.append(s)
 print(' | '.join(v))
 PY
@@ -29,7 +30,9 @@ PY
 center_of() {
   python3 - "$1" <<'PY'
 import sys, re, xml.etree.ElementTree as ET
-want = sys.argv[1]
+want = sys.argv[1].strip()
+BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
+def norm(s): return (s or '').translate(BIDI).strip()
 try: t = ET.parse('/tmp/ui.xml')
 except Exception: raise SystemExit(1)
 nodes = list(t.iter('node'))
@@ -39,11 +42,11 @@ def box(n):
 def out(n):
     b = box(n); print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
 for n in nodes:
-    for k in ('text', 'content-desc'):
-        if (n.get(k) or '').strip() == want and box(n): out(n); raise SystemExit(0)
+    if box(n) and (norm(n.get('text')) == want or norm(n.get('content-desc')) == want):
+        out(n); raise SystemExit(0)
 for n in nodes:
-    for k in ('text', 'content-desc'):
-        if want in (n.get(k) or '') and box(n): out(n); raise SystemExit(0)
+    if box(n) and (want in norm(n.get('text')) or want in norm(n.get('content-desc'))):
+        out(n); raise SystemExit(0)
 raise SystemExit(1)
 PY
 }
@@ -55,14 +58,13 @@ tap_text() {
     c=$(center_of "$label")
     if [ -n "$c" ]; then echo "TAP «$label» $c"; adb shell input tap $c; sleep 2; return 0; fi
     echo "MISS «$label» (محاولة $i)"
-    [ "$i" = "4" ] && { echo "SCREEN-NOW: $(texts)"; }
+    [ "$i" = "4" ] && echo "SCREEN-NOW: $(texts)"
     sleep 2
   done
   echo "FAIL «$label»"
   return 1
 }
 
-# يضغط أول عنصر قابل للضغط جوه مستطيل الشاشة: tap_region x1 y1 x2 y2
 tap_region() {
   local c
   dump
@@ -99,6 +101,7 @@ wait_app() {
   echo "APP NOT IN FOREGROUND:"; adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -4
   return 1
 }
+check() { if echo "$1" | grep -q "$2"; then echo "CHECK-OK $2"; else echo "CHECK-MISS $2"; fi; }
 
 echo "=== [walk] تثبيت نسخة المسار"
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
@@ -110,17 +113,16 @@ shot 01_home
 echo "HOME-TEXTS: $(texts)"
 
 echo "=== [walk] الفواتير → الفاتورة"
-tap_text "الفواتير"
+tap_text "receipt_long"
 shot 02_invoices
 echo "INVOICES-TEXTS: $(texts)"
-tap_region 0 500 1080 2100
+tap_region 0 700 1080 2000
 shot 03_invoice_detail
-echo "DETAIL-TEXTS: $(texts)"
+T=$(texts); echo "DETAIL-TEXTS: $T"; check "$T" "إرجاع"
 
-echo "=== [walk] العملاء → دفعة"
-back
-tap_text "الرئيسية"
-tap_region 0 100 320 460
+echo "=== [walk] الإعدادات → العملاء → العميل"
+tap_text "home"
+tap_text "settings"
 shot 04_settings
 echo "SETTINGS-TEXTS: $(texts)"
 tap_text "العملاء"
@@ -128,22 +130,23 @@ shot 05_customers
 echo "CUSTOMERS-TEXTS: $(texts)"
 tap_text "محمود عبد الله"
 shot 06_customer_before_pay
-echo "CUST-DETAIL-TEXTS: $(texts)"
+T=$(texts); echo "CUST-DETAIL-TEXTS: $T"; check "$T" "تسجيل دفعة"
+
+echo "=== [walk] تسجيل الدفعة"
 tap_text "تسجيل دفعة"
 shot 07_payment_dialog
 echo "DIALOG-TEXTS: $(texts)"
 tap_text "حفظ"
 sleep 3
 shot 08_customer_after_pay
-echo "AFTER-PAY-TEXTS: $(texts)"
+T=$(texts); echo "AFTER-PAY-TEXTS: $T"; check "$T" "0.00"
 
-echo "=== [walk] التأكد من حالة الفاتورة"
-back
-tap_text "الرئيسية"
-tap_text "الفواتير"
-tap_region 0 500 1080 2100
+echo "=== [walk] حالة الفاتورة بعد الدفعة"
+back; back; back
+tap_text "receipt_long"
+tap_region 0 700 1080 2000
 shot 09_invoice_paid
-echo "INVOICE-AFTER-PAY: $(texts)"
+T=$(texts); echo "INVOICE-AFTER-PAY: $T"; check "$T" "مسدد"
 
 echo "=== [walk] الإرجاع"
 tap_text "إرجاع"
@@ -152,25 +155,22 @@ echo "RETURN-DIALOG: $(texts)"
 tap_text "تأكيد الإرجاع"
 sleep 3
 shot 11_invoice_returned
-echo "INVOICE-AFTER-RETURN: $(texts)"
+T=$(texts); echo "INVOICE-AFTER-RETURN: $T"; check "$T" "مرتجعة"
 
-echo "=== [walk] شاشة المزامنة"
-back
-tap_text "الرئيسية"
-tap_region 0 100 320 460
+echo "=== [walk] الإعدادات + المزامنة"
+tap_text "home"
+tap_text "settings"
 shot 12_settings
 tap_text "المزامنة السحابية"
 shot 13_sync
 echo "SYNC-TEXTS: $(texts)"
+back; back
 
-echo "=== [walk] صور إضافية"
-back
-tap_text "الرئيسية"
-tap_text "التقارير"
+echo "=== [walk] التقارير + الأصناف"
+tap_text "monitoring"
 shot 14_reports
 echo "REPORTS-TEXTS: $(texts)"
-tap_text "الرئيسية"
-tap_text "الأصناف"
+tap_text "inventory_2"
 shot 15_items
 echo "ITEMS-TEXTS: $(texts)"
 echo "صور المسار: $(ls screenshots/walk_*.png 2>/dev/null | wc -l)"
