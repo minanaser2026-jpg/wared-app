@@ -47,6 +47,15 @@ void main() {
       await settle(tester, 4);
     }
 
+    // بعد التخطي بييجي «بيانات المحل» (أول تشغيل). بنكتب اسم محل حقيقي ونضغط «ابدأ».
+    if (find.text('بيانات المحل').evaluate().isNotEmpty) {
+      print('UI-STORE-SETUP=shown');
+      await tester.enterText(find.byType(TextField).first, 'بقالة الفحص');
+      await settle(tester, 1);
+      await tester.tap(find.text('ابدأ'));
+      await settle(tester, 5);
+    }
+
     // الشاشة الرئيسية: زر الإعدادات
     var ready = false;
     for (var i = 0; i < 60; i++) {
