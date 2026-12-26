@@ -8,6 +8,7 @@ on:
     paths:
       - 'scripts/*.sh'
       - 'lib/**'
+      - 'integration_test/**'
       - 'android/**'
       - 'pubspec.yaml'
       - '.github/workflows/walk.yml'
