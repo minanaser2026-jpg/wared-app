@@ -288,6 +288,16 @@ adb shell input keyevent 4
 sleep 1
 shot 14_signin_filled
 echo "SIGNIN-FILLED: $(texts)"
+echo "--- الدخول بحساب جوجل (هل بيكمّل فعلاً؟)"
+tap_text "الدخول بحساب جوجل" || adb shell input tap 540 1100
+sleep 10
+shot 14b_google
+echo "GOOGLE: $(texts)"
+applog
+adb shell input keyevent 4
+sleep 3
+shot 14c_google_after
+echo "GOOGLE-AFTER: $(texts)"
 tap_text "نسيت كلمة السر" || adb shell input tap 540 946
 sleep 8
 shot 15_reset_notice
