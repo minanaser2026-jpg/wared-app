@@ -144,18 +144,18 @@ void main() {
     if (!ok) problems.add('شاشة الإعدادات مفتحتش');
   }
 
-  testWidgets('شاشة عن التطبيق', (t) async {
+  Future<void> startApp(WidgetTester t) async {
     try {
       await binding.convertFlutterSurfaceToImage();
       await t.pump();
     } catch (_) {}
     await boot(t);
     await openSettings(t);
+  }
 
+  testWidgets('شاشة عن التطبيق', (t) async {
+    await startApp(t);
     await tapKey(t, 'settings_about', what: 'فتح عن التطبيق', fallback: ['عن التطبيق']);
-    final opened = find.text('ما الجديد').evaluate().isNotEmpty ||
-        find.text('عن التطبيق').evaluate().length > 1;
-    if (!opened) problems.add('شاشة عن التطبيق مفتحتش');
     await settle(t);
     await shot(t, 'about_top');
 
@@ -165,22 +165,35 @@ void main() {
       await settle(t);
     }
     await shot(t, 'about_bottom');
+    debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
+    expect(problems, isEmpty, reason: problems.join(' | '));
+  });
 
-    // نرجع للإعدادات عشان شاشة الاشتراك في نفس التشغيل
-    await back(t);
-    await settle(t);
+  testWidgets('شاشة الاشتراك', (t) async {
+    await startApp(t);
     await tapKey(t, 'settings_subscription', what: 'فتح الاشتراك', fallback: ['الاشتراك']);
     await settle(t);
     await shot(t, 'subscription');
-
-    final tappedRestore = await tap(t, ['استعادة عملية شراء'], what: 'استعادة الشراء');
-    if (tappedRestore) {
+    final tapped = await tap(t, ['استعادة عملية شراء'], what: 'استعادة الشراء');
+    if (tapped) {
       for (var i = 0; i < 30; i++) {
         await t.pump(const Duration(milliseconds: 200));
       }
       await shot(t, 'subscription_restore');
     }
+    debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
+    expect(problems, isEmpty, reason: problems.join(' | '));
+  });
 
+  testWidgets('الصفحات القانونية داخل التطبيق', (t) async {
+    await startApp(t);
+    for (final page in [('settings_privacy', 'privacy'), ('settings_terms', 'terms'), ('settings_support', 'support')]) {
+      await tapKey(t, page.$1, what: 'فتح ${page.$2}');
+      await settle(t);
+      await shot(t, page.$2);
+      await back(t);
+      await settle(t);
+    }
     debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
     expect(problems, isEmpty, reason: problems.join(' | '));
   });

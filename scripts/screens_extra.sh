@@ -29,6 +29,12 @@ rm -f /tmp/stop_cap
       SZ=$(stat -c%s /tmp/shot_tmp.png 2>/dev/null || echo 0)
       if [ "$SZ" -gt 2000 ]; then cp /tmp/shot_tmp.png "screenshots/extra_$(printf %03d "$i").png"; fi
     fi
+    # صور التطبيق نفسه: بتتسحب أول ما تتكتب، لأن flutter test بيشيل التطبيق في الآخر
+    for f in $(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r'); do
+      case "$f" in
+        *.png) [ -f "screenshots/$f" ] || adb exec-out run-as com.wared.app cat "files/shots/$f" > "screenshots/$f" 2>/dev/null ;;
+      esac
+    done
     sleep 2
   done
 ) &
