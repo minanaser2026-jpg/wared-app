@@ -99,7 +99,7 @@ class NavBar extends StatelessWidget {
                           BoxShadow(color: Color(0x552549FF), offset: Offset(0, 6), blurRadius: 16, spreadRadius: -6)
                         ],
                       ),
-                      child: WSym('add', size: 22, color: p.accInk),
+                      child: Center(child: WSym('add', size: 22, color: p.accInk)),
                     ),
                   ),
                 )

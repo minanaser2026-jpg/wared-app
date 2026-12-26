@@ -244,7 +244,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: T.hair(p.brightness)),
             ),
-            child: WSym('remove', size: 20, color: p.ink),
+            child: Center(child: WSym('remove', size: 20, color: p.ink)),
           ),
         ),
         SizedBox(
@@ -257,7 +257,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
             width: 32,
             height: 32,
             decoration: BoxDecoration(color: p.acc, borderRadius: BorderRadius.circular(12)),
-            child: WSym('add', size: 20, color: p.accInk),
+            child: Center(child: WSym('add', size: 20, color: p.accInk)),
           ),
         ),
       ],

@@ -116,6 +116,47 @@ PY
   return 1
 }
 
+# قياسات دقيقة من شجرة العناصر: حدود الفاب وحدود الشريط السفلي والشريط العلوي
+measure() {
+  dump
+  python3 - <<'PY2'
+import re, xml.etree.ElementTree as ET
+BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
+def norm(s): return (s or '').translate(BIDI).strip()
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: print('NO-DUMP'); raise SystemExit
+root = t.getroot()
+hier = root if root.tag == 'hierarchy' else root.find('hierarchy')
+if hier is None: print('NO-HIERARCHY'); raise SystemExit
+first = hier[0] if len(hier) else None
+print('APP-WINDOW-BOUNDS', first.get('bounds') if first is not None else '?')
+parent = {}
+for p in hier.iter():
+    for c in p:
+        parent[c] = p
+def find(label):
+    for n in hier.iter('node'):
+        if norm(n.get('text')) == label or norm(n.get('content-desc')) == label: return n
+    return None
+def num(b):
+    m = re.findall(r'-?\d+', b or '')
+    return list(map(int, m)) if len(m) == 4 else None
+for label in ['add', 'الرئيسية', 'الفواتير', 'الأصناف', 'التقارير', 'صباح الخير', 'مساء الخير']:
+    n = find(label)
+    if n is None:
+        print('NODE', label, 'NOT-FOUND'); continue
+    chain = []
+    q = n
+    for _ in range(4):
+        q = parent.get(q)
+        if q is None: break
+        chain.append(q.get('bounds'))
+    b = num(n.get('bounds'))
+    centre = f'{(b[0]+b[2])/2} {(b[1]+b[3])/2}' if b else '?'
+    print('NODE', label, 'bounds', n.get('bounds'), 'centre', centre, 'ancestors', chain)
+PY2
+}
+
 back() { adb shell input keyevent 4; sleep 2; }
 wait_app() {
   for i in $(seq 1 25); do
@@ -228,4 +269,21 @@ echo "REPORTS-TEXTS: $(texts)"
 tap_text "inventory_2"
 shot 16_items
 echo "ITEMS-TEXTS: $(texts)"
+echo "=== [walk] قياسات المنطقة الآمنة — threebutton"
+adb shell wm size; adb shell wm density
+adb shell dumpsys window 2>/dev/null | grep -iE "mStableInsets|mContentInsets|mCurrentFocus" | head -6
+measure
+shot 17_home_threebutton_measure
+
+echo "=== [walk] قياسات المنطقة الآمنة — gesture"
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural 2>&1
+sleep 12
+adb shell am force-stop com.wared.app
+adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
+wait_app
+sleep 5
+adb shell dumpsys window 2>/dev/null | grep -iE "mStableInsets|mContentInsets" | head -4
+measure
+shot 18_home_gestural_measure
+
 echo "صور المسار: $(ls screenshots/walk_*.png 2>/dev/null | wc -l)"

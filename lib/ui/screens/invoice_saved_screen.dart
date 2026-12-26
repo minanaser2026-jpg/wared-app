@@ -65,7 +65,7 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                             height: 92,
                             decoration:
                                 BoxDecoration(color: p.okSoft, borderRadius: BorderRadius.circular(32)),
-                            child: WSym('check', size: 46, color: p.ok, weight: 500),
+                            child: Center(child: WSym('check', size: 46, color: p.ok, weight: 500)),
                           ),
                         ),
                         const SizedBox(height: 22),
