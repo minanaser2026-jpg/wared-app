@@ -40,12 +40,16 @@ rm -f /tmp/stop_cap
 ) &
 CAPPER=$!
 
+adb shell dumpsys gfxinfo com.wared.app reset >/dev/null 2>&1 || true
+adb logcat -c >/dev/null 2>&1 || true
 echo "=== تشغيل اختبار الشاشات الإضافية"
 timeout 14m flutter test integration_test/screens_extra_test.dart -d emulator-5554 2>&1 | tee ui_test.log
 RC=$?
 touch /tmp/stop_cap
 kill $CAPPER 2>/dev/null
 grep -a 'SHOT\|Exception\|reason:' ui_test.log | head -40 || true
+adb shell dumpsys gfxinfo com.wared.app > gfxinfo.txt 2>/dev/null || true
+adb logcat -d > logcat.txt 2>/dev/null || true
 echo "=== سحب الصور من داخل التطبيق"
 NAMES=$(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r')
 echo "ملفات على الجهاز: $(echo "$NAMES" | grep -c png)"

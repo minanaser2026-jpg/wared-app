@@ -27,7 +27,7 @@ void main() {
         problems.add('$id: مفيش RepaintBoundary');
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 1.2);
+      final image = await boundary.toImage(pixelRatio: 0.9);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       final dir = Directory('${await getDatabasesPath()}/../files/shots');
@@ -223,6 +223,33 @@ void main() {
     }
     await back(t);
     await settle(t);
+
+    // ٤) مسار الرجوع: نفتح شاشة، نرجع، ونتأكد إننا رجعنا للرئيسية
+    Future<void> walkBack(String name, Future<void> Function() open, Finder homeMarker) async {
+      await open();
+      await settle(t);
+      await shot(t, '${name}_in');
+      await back(t);
+      await settle(t);
+      for (var i = 0; i < 25; i++) {
+        if (homeMarker.evaluate().isNotEmpty) break;
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      if (homeMarker.evaluate().isEmpty) problems.add('الرجوع من $name مرجّعش للرئيسية');
+      await shot(t, '${name}_out');
+    }
+
+    await walkBack('back_settings', () async {
+      await tapKey(t, 'btn_settings', what: 'فتح الإعدادات للرجوع');
+    }, find.text('فاتورة جديدة'));
+
+    await walkBack('back_customers', () async {
+      await tapKey(t, 'btn_settings', what: 'فتح الإعدادات');
+      await tapKey(t, 'settings_customers', what: 'فتح العملاء');
+      await settle(t);
+      await back(t); // من العملاء للإعدادات
+      await settle(t);
+    }, find.text('حذف الحساب وكل البيانات'));
 
     debugPrint('PROBLEMS> ${problems.isEmpty ? 'none' : problems.join(' | ')}');
     expect(problems, isEmpty, reason: problems.join(' | '));

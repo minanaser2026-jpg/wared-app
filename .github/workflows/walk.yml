@@ -453,4 +453,6 @@ jobs:
             screenshots/
             ui_test.log
             screens_extra_rc.txt
+            gfxinfo.txt
+            logcat.txt
           if-no-files-found: warn
