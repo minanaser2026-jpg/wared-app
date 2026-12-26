@@ -21,6 +21,8 @@ class SyncController extends ChangeNotifier {
   String? email;
   String? error;
   DateTime? lastSyncAt;
+  bool emailVerified = false;
+  String? notice;
   int pending = 0;
   int pushed = 0;
   int pulled = 0;
@@ -32,6 +34,7 @@ class SyncController extends ChangeNotifier {
       final u = FirebaseAuth.instance.currentUser;
       if (u != null) {
         email = u.email;
+        emailVerified = u.emailVerified;
         status = SyncStatus.ready;
       }
     } catch (_) {
@@ -91,6 +94,7 @@ class SyncController extends ChangeNotifier {
       final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: mail.trim(), password: password);
       await _afterSignIn(cred.user!);
+      await _sendVerification(quiet: true);
       return true;
     } on FirebaseAuthException catch (e) {
       error = e.code == 'email-already-in-use'
@@ -141,6 +145,7 @@ class SyncController extends ChangeNotifier {
 
   Future<void> _afterSignIn(User user) async {
     email = user.email;
+    emailVerified = user.emailVerified;
     final storeId = user.uid;
     final remote = FirestoreRemote(FirebaseFirestore.instance, storeId, deviceId: engine.deviceId);
     await remote.ensureStore(storeId);
@@ -149,10 +154,83 @@ class SyncController extends ChangeNotifier {
     await refresh();
   }
 
+  /// استعادة كلمة السر: Firebase بيبعت رسالة فيها لينك إعادة التعيين على الإيميل.
+  Future<bool> resetPassword(String mail) async {
+    error = null;
+    notice = null;
+    busy = true;
+    notifyListeners();
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: mail.trim());
+      notice = 'بعتنالك رسالة فيها لينك إعادة تعيين كلمة السر على ${mail.trim()}';
+      return true;
+    } on FirebaseAuthException catch (e) {
+      error = _authMessage(e.code);
+      return false;
+    } catch (e) {
+      error = 'تعذّر إرسال رسالة الاستعادة: $e';
+      return false;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// إرسال رسالة تأكيد الإيميل.
+  Future<bool> _sendVerification({bool quiet = false}) async {
+    try {
+      final u = FirebaseAuth.instance.currentUser;
+      if (u == null) return false;
+      if (u.emailVerified) {
+        emailVerified = true;
+        return true;
+      }
+      await u.sendEmailVerification();
+      emailVerified = u.emailVerified;
+      if (!quiet) notice = 'بعتنالك رسالة تأكيد على ${u.email} — افتحها واضغط اللينك';
+      notifyListeners();
+      return true;
+    } on FirebaseAuthException catch (e) {
+      if (!quiet) {
+        error = e.code == 'too-many-requests'
+            ? 'بعتنالك رسائل كتير — استنى شوية وجرب تاني'
+            : 'تعذّر إرسال رسالة التأكيد (${e.code})';
+        notifyListeners();
+      }
+      return false;
+    } catch (e) {
+      if (!quiet) {
+        error = 'تعذّر إرسال رسالة التأكيد: $e';
+        notifyListeners();
+      }
+      return false;
+    }
+  }
+
+  Future<bool> sendVerification() => _sendVerification();
+
+  /// بعد ما المستخدم يفتح اللينك: بنعيد تحميل حالة الحساب وبنشوف التأكيد.
+  Future<void> checkVerified() async {
+    try {
+      final u = FirebaseAuth.instance.currentUser;
+      if (u == null) return;
+      await u.reload();
+      final fresh = FirebaseAuth.instance.currentUser;
+      emailVerified = fresh?.emailVerified ?? false;
+      notice = emailVerified ? 'الإيميل اتأكد ✓' : 'لسه مش متأكد — افتح الرسالة واضغط اللينك';
+      notifyListeners();
+    } catch (e) {
+      error = 'تعذّر تحديث الحالة: $e';
+      notifyListeners();
+    }
+  }
+
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
     engine.remote = NotConfiguredRemote();
     email = null;
+    emailVerified = false;
+    notice = null;
     status = SyncStatus.signedOut;
     lastSyncAt = null;
     notifyListeners();

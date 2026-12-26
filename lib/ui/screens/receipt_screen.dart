@@ -1,5 +1,13 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../app.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
@@ -17,6 +25,8 @@ class ReceiptScreen extends StatefulWidget {
 class _ReceiptScreenState extends State<ReceiptScreen> {
   Invoice? inv;
   List<InvoiceLine> lines = [];
+  final GlobalKey _paperKey = GlobalKey();
+  bool _exporting = false;
 
   @override
   void initState() {
@@ -62,7 +72,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 30),
               children: [
-                Container(
+                RepaintBoundary(
+                  key: _paperKey,
+                  child: Container(
                   decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(20)),
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
                   child: Column(
@@ -166,7 +178,31 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                     ],
                   ),
                 ),
+                ),
                 const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: WBtn(
+                        _exporting ? 'جارٍ التحضير…' : 'مشاركة PDF',
+                        icon: 'share',
+                        key: const Key('btn_share_pdf'),
+                        onPressed: _exporting ? null : () => _export(share: true),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: WBtn(
+                        'حفظ PDF',
+                        primary: false,
+                        icon: 'download',
+                        key: const Key('btn_save_pdf'),
+                        onPressed: _exporting ? null : () => _export(share: false),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 const WNote(
                   icon: 'print',
                   text: 'الطباعة الحرارية تُضاف مع شاشة إقران الطابعة (مرحلة لاحقة). الإيصال الآن يُعرض كاملًا ورمزه جاهز.',
@@ -174,6 +210,57 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               ],
             ),
     );
+  }
+
+  /// ياخد صورة الإيصال من الشاشة نفسها (RepaintBoundary) ويحطها في PDF بمقاس ورق
+  /// ٨٠ مم. الطريقة دي بتضمن إن العربي يطلع صح بنفس شكل الشاشة بالظبط.
+  Future<Uint8List?> _paperPng() async {
+    final ctx = _paperKey.currentContext;
+    if (ctx == null) return null;
+    final boundary = ctx.findRenderObject() as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 3);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data?.buffer.asUint8List();
+  }
+
+  Future<File?> _buildPdf() async {
+    final png = await _paperPng();
+    if (png == null) return null;
+    final i = inv!;
+    final doc = pw.Document();
+    doc.addPage(pw.Page(
+      pageFormat: PdfPageFormat.roll80,
+      margin: pw.EdgeInsets.zero,
+      build: (_) => pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain),
+    ));
+    final bytes = await doc.save();
+    final dir = await getTemporaryDirectory();
+    final name = 'wared-receipt-${i.number}.pdf';
+    final f = File('${dir.path}/$name');
+    await f.writeAsBytes(bytes, flush: true);
+    return f;
+  }
+
+  Future<void> _export({required bool share}) async {
+    setState(() => _exporting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final f = await _buildPdf();
+      if (f == null) throw 'تعذّر تحضير الإيصال';
+      if (share) {
+        await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
+            subject: 'إيصال ${inv!.number}', text: 'إيصال ${inv!.number} من ${AppScope.of(context).store.name}');
+      } else {
+        final dir = await getApplicationDocumentsDirectory();
+        final saved = await f.copy('${dir.path}/wared-receipt-${inv!.number}.pdf');
+        messenger.showSnackBar(SnackBar(content: Text('اتحفظ: ${saved.path}')));
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('مش قادر أعمل PDF · $e')));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   Widget _dotted(Color c) => LayoutBuilder(

@@ -115,7 +115,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                           SRow(
                             icon: 'search',
                             iconKind: PillKind.ne,
-                            title: 'ابحث أو امسح رمز الصنف',
+                            title: 'ابحث بالاسم أو الباركود',
                             subtitle: 'أضف صنفًا من قائمة أصنافك',
                             onTap: _pickItem,
                           ),

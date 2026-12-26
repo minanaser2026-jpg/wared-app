@@ -96,10 +96,55 @@ class _SyncScreenState extends State<SyncScreen> {
                 ),
               ),
             ),
+            if (c.notice != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: WNote(icon: 'mark_email_read', text: c.notice!),
+              ),
             if (c.error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: WNote(icon: 'error', text: c.error!),
+              ),
+            if (c.email != null && !c.emailVerified)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: WCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          WSym('mark_email_unread', size: 20, color: p.ink2),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('الإيميل لسه مش متأكد', style: ts(14, 600, p.ink))),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text('افتح الرسالة اللي بعتناها على ${c.email} واضغط اللينك، وبعدها اضغط «تحققت».',
+                          style: ts(12.5, 500, p.ink2)),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: WBtn('أرسل الرسالة تاني',
+                                primary: false,
+                                height: 44,
+                                key: const Key('sync_resend_verify'),
+                                onPressed: c.busy ? null : () => c.sendVerification()),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: WBtn('تحققت',
+                                height: 44,
+                                key: const Key('sync_check_verified'),
+                                onPressed: c.busy ? null : () => c.checkVerified()),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             const SizedBox(height: 16),
             if (c.email == null) ...[
@@ -140,6 +185,24 @@ class _SyncScreenState extends State<SyncScreen> {
                         },
                 ),
               ),
+              if (!_create)
+                Center(
+                  child: TextButton(
+                    key: const Key('sync_forgot'),
+                    onPressed: c.busy
+                        ? null
+                        : () async {
+                            final mail = _email.text.trim();
+                            if (mail.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                                  content: Text('اكتب الإيميل الأول فوق، وبعدها اضغط «نسيت كلمة السر»')));
+                              return;
+                            }
+                            await c.resetPassword(mail);
+                          },
+                    child: Text('نسيت كلمة السر؟', style: ts(12.5, 600, p.acc)),
+                  ),
+                ),
               const SizedBox(height: 10),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
