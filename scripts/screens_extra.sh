@@ -40,6 +40,14 @@ RC=$?
 touch /tmp/stop_cap
 kill $CAPPER 2>/dev/null
 grep -a 'SHOT\|Exception\|reason:' ui_test.log | head -40 || true
+echo "=== سحب الصور من داخل التطبيق"
+NAMES=$(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r')
+echo "ملفات على الجهاز: $(echo "$NAMES" | grep -c png)"
+for f in $NAMES; do
+  case "$f" in
+    *.png) adb exec-out run-as com.wared.app cat "files/shots/$f" > "screenshots/$f" 2>/dev/null ;;
+  esac
+done
 echo "SCREENS=$(ls screenshots/*.png 2>/dev/null | wc -l)"
 echo "$RC" > screens_extra_rc.txt
 echo "EXTRA-EXIT=$RC" | tee -a ui_test.log
