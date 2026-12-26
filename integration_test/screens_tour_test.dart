@@ -21,28 +21,19 @@ void main() {
 
   /// بيصوّر الشجرة كلها من RepaintBoundary وبيكتب PNG على مساحة التطبيق،
   /// وبعدين السكربت بيسحبها بـ adb run-as.
+  /// بصمة الشاشة: بنطبع اسمها في اللوج، والسكربت برّه بيصوّر الجهاز كل ثانيتين.
+  /// التصوير من جوّه التطبيق (toImage) بيوقّع العملية على شاشة الرئيسية على المحاكي،
+  /// فبنعتمد على تصوير الجهاز ونربط كل صورة بالاسم اللي قبلها في اللوج.
   Future<void> shot(WidgetTester t, String name) async {
     n++;
     final id = '${n.toString().padLeft(2, '0')}_${name}_$mode';
-    debugPrint('SHOT> $id');
-    try {
-      final boundary = shotKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) {
-        debugPrint('SHOT-FAIL> $id: مفيش RepaintBoundary');
-        return;
-      }
-      // 0.55 عشان الذاكرة على المحاكي، وdispose بعد كل صورة
-      final image = await boundary.toImage(pixelRatio: 0.55);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      final dir = Directory('${await getDatabasesPath()}/../files/shots');
-      if (!dir.existsSync()) dir.createSync(recursive: true);
-      File('${dir.path}/$id.png').writeAsBytesSync(bytes!.buffer.asUint8List());
-      debugPrint('SHOT-OK> $id');
-    } catch (e) {
-      debugPrint('SHOT-FAIL> $id: $e');
+    debugPrint('SCREEN> $id');
+    // نمسك الشاشة ظاهرة ~٤ ثواني عشان لوب التصوير برّه يلحقها
+    final end = DateTime.now().add(const Duration(seconds: 4));
+    while (DateTime.now().isBefore(end)) {
+      await t.pump(const Duration(milliseconds: 150));
     }
-    await t.pump(const Duration(milliseconds: 50));
+    debugPrint('SCREEN-END> $id');
   }
 
   Future<void> settle(WidgetTester t) async {

@@ -19,24 +19,25 @@ adb shell settings put global animator_duration_scale 0 2>/dev/null
 mkdir -p screenshots
 adb shell run-as com.wared.app rm -rf files/shots 2>/dev/null
 
-# صور التطبيق بتتسحب أول ما تتكتب: flutter test بيشيل التطبيق في الآخر فتضيع الملفات
-rm -f /tmp/stop_shots
+# تصوير الجهاز كل ثانيتين، واللوج بيتسجّل بتوقيت عشان نربط كل صورة بالشاشة اللي كانت مفتوحة
+rm -f /tmp/stop_cap
 (
-  while [ ! -f /tmp/stop_shots ]; do
-    for f in $(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r'); do
-      case "$f" in
-        *.png) [ -f "screenshots/$f" ] || adb exec-out run-as com.wared.app cat "files/shots/$f" > "screenshots/$f" 2>/dev/null ;;
-      esac
-    done
-    sleep 4
+  i=0
+  while [ ! -f /tmp/stop_cap ] && [ "$i" -lt 900 ]; do
+    i=$((i+1))
+    if adb exec-out screencap -p > /tmp/shot_tmp.png 2>/dev/null; then
+      SZ=$(stat -c%s /tmp/shot_tmp.png 2>/dev/null || echo 0)
+      if [ "$SZ" -gt 2000 ]; then cp /tmp/shot_tmp.png "screenshots/frame_$(date +%H%M%S)_$(printf %03d "$i").png"; fi
+    fi
+    sleep 2
   done
 ) &
-SHOT_PULL=$!
+CAPPER=$!
 
-timeout 18m flutter test --dart-define=WALK=true integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | tee tour-log.txt
-touch /tmp/stop_shots
-kill $SHOT_PULL 2>/dev/null
+timeout 18m flutter test --dart-define=WALK=true integration_test/screens_tour_test.dart -d emulator-5554 2>&1 | python3 -u -c "import sys,time\nfor l in sys.stdin: sys.stdout.write(time.strftime('%H:%M:%S ')+l); sys.stdout.flush()" | tee tour-log.txt
 RC=$?
+touch /tmp/stop_cap
+kill $CAPPER 2>/dev/null
 echo "TOUR exit=$RC"
 NAMES=$(adb exec-out run-as com.wared.app ls files/shots 2>/dev/null | tr -d '\r')
 echo "ملفات على الجهاز: $(echo "$NAMES" | grep -c png)"
