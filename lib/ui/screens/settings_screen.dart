@@ -20,6 +20,7 @@ import 'shift_screen.dart';
 import 'store_setup_screen.dart';
 import 'subscription_screen.dart';
 import 'tax_report_screen.dart';
+import 'about_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -283,11 +284,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           .push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
                     ),
                     const WDivider(),
-                    const SRow(
+                    SRow(
                       icon: 'info',
                       iconKind: PillKind.ne,
+                      key: const Key('settings_about'),
                       title: 'عن التطبيق',
-                      subtitle: 'وارد 1.0.0 · تطبيق فواتير ومخزون للمحلات الصغيرة',
+                      subtitle: 'الإصدار وما الجديد والسياسات',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const AboutScreen())),
                     ),
                   ],
                 ),
