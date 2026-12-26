@@ -98,7 +98,7 @@ class SyncController extends ChangeNotifier {
       return true;
     } on FirebaseAuthException catch (e) {
       error = e.code == 'email-already-in-use'
-          ? 'الإيميل ده معمول بيه حساب قبل كده — سجّل الدخول'
+          ? 'هذا البريد الإلكتروني مستخدم في حساب موجود — سجّل الدخول'
           : _authMessage(e.code);
       status = SyncStatus.error;
       return false;
@@ -270,7 +270,7 @@ class SyncController extends ChangeNotifier {
   /// بيتولاها اللي بينادي (عشان الشاشة تعرف تعرض رسالة صح).
   Future<String?> deleteAccountAndCloud() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return 'مفيش حساب مسجّل دخول على الجهاز';
+    if (user == null) return 'لا يوجد حساب مسجّل الدخول على هذا الجهاز';
     busy = true;
     error = null;
     notifyListeners();
@@ -318,15 +318,15 @@ class SyncController extends ChangeNotifier {
       case 'invalid-credential':
       case 'wrong-password':
       case 'user-not-found':
-        return 'الإيميل أو كلمة السر غلط';
+        return 'البريد الإلكتروني أو كلمة المرور غير صحيح';
       case 'invalid-email':
-        return 'الإيميل مش صحيح';
+        return 'البريد الإلكتروني غير صحيح';
       case 'user-disabled':
         return 'الحساب موقوف';
       case 'too-many-requests':
-        return 'محاولات كثيرة — استنى شوية وجرّب تاني';
+        return 'محاولات كثيرة — انتظر قليلًا ثم حاول مرة أخرى';
       case 'network-request-failed':
-        return 'مفيش إنترنت';
+        return 'لا يوجد اتصال بالإنترنت';
       default:
         return 'تعذّر تسجيل الدخول ($code)';
     }

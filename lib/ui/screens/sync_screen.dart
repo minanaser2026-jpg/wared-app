@@ -183,7 +183,7 @@ class _SyncScreenState extends State<SyncScreen> {
               children: [
                 Wordmark(size: 46, color: Colors.white),
                 SizedBox(height: 8),
-                Text('فاتورتك ومخزنك في جيبك.',
+                Text('فواتيرك ومخزونك معك أينما كنت.',
                     style: TextStyle(
                         fontFamily: 'Rubik',
                         fontSize: 16,
@@ -204,7 +204,7 @@ class _SyncScreenState extends State<SyncScreen> {
                   key: const Key('sync_email'),
                   p: p,
                   icon: 'mail',
-                  hint: 'الإيميل',
+                  hint: 'البريد الإلكتروني',
                   controller: _email,
                   ltr: true,
                 ),
@@ -213,7 +213,7 @@ class _SyncScreenState extends State<SyncScreen> {
                   key: const Key('sync_password'),
                   p: p,
                   icon: 'lock',
-                  hint: 'كلمة السر',
+                  hint: 'كلمة المرور',
                   controller: _pass,
                   obscure: true,
                 ),
@@ -233,12 +233,12 @@ class _SyncScreenState extends State<SyncScreen> {
                               final mail = _email.text.trim();
                               if (mail.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                                    content: Text('اكتب الإيميل الأول فوق، وبعدها اضغط «نسيت كلمة السر»')));
+                                    content: Text('أدخل البريد الإلكتروني أولًا، ثم اضغط «نسيت كلمة المرور».')));
                                 return;
                               }
                               await c.resetPassword(mail);
                             },
-                      child: Text('نسيت كلمة السر؟', style: ts(13.5, 600, p.acc)),
+                      child: Text('نسيت كلمة المرور؟', style: ts(13.5, 600, p.acc)),
                     ),
                   )
                 else
@@ -341,7 +341,7 @@ class _SyncScreenState extends State<SyncScreen> {
               children: [
                 const GoogleMark(size: 21),
                 const SizedBox(width: 12),
-                Text('الدخول بحساب جوجل', style: ts(16, 600, p.ink)),
+                Text('تسجيل الدخول بحساب جوجل', style: ts(16, 600, p.ink)),
               ],
             ),
           ),
@@ -349,7 +349,7 @@ class _SyncScreenState extends State<SyncScreen> {
       );
 
   Widget _createToggle(Pal p) {
-    final q = _create ? 'عندك حساب؟ ' : 'معنديش حساب؟ ';
+    // مفيش صيغة سؤال: لينك واحد بس — «إنشاء حساب جديد» أو «تسجيل الدخول».
     final a = _create ? 'تسجيل الدخول' : 'إنشاء حساب جديد';
     return InkWell(
       key: const Key('sync_toggle_mode'),
@@ -358,15 +358,10 @@ class _SyncScreenState extends State<SyncScreen> {
       child: SizedBox(
         height: 48,
         child: Center(
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(text: q, style: ts(14, 500, p.ink2)),
-              TextSpan(
-                text: a,
-                style: ts(14, 700, p.acc).copyWith(decoration: TextDecoration.underline),
-              ),
-            ]),
+          child: Text(
+            a,
             textAlign: TextAlign.center,
+            style: ts(14, 700, p.acc).copyWith(decoration: TextDecoration.underline),
           ),
         ),
       ),

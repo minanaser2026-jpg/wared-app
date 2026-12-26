@@ -10,7 +10,7 @@ adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
 mkdir -p screenshots
 N=0
 EMAIL="waredqa$(date +%s)@example.com"
-PASS="Wared!2026qa"
+PASS="Wared2026qa"
 
 shot() { N=$((N+1)); adb exec-out screencap -p > "screenshots/auth_$(printf %02d "$N")_$1.png" 2>/dev/null; echo "SHOT $(printf %02d "$N") $1"; }
 dump() {
@@ -66,6 +66,63 @@ tap_text() {
     sleep 2
   done
   echo "FAIL «$label»"; echo "SCREEN-NOW: $(texts)"; return 1
+}
+# الضغط على أول عنصر قابل للضغط فيه النص ده — العنوان مش قابل للضغط،
+# فده بيضمن إننا بندوس الزر مش العنوان اللي بنفس الاسم.
+tap_button() {
+  local label="$1" c
+  for i in 1 2 3; do
+    dump
+    c=$(python3 - "$label" <<'PYBTN'
+import sys, re, xml.etree.ElementTree as ET
+want = sys.argv[1].strip()
+BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
+def norm(s): return (s or '').translate(BIDI).strip()
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+def box(n):
+    m = re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int, m)) if len(m) == 4 else None
+for n in t.iter('node'):
+    b = box(n)
+    if not b: continue
+    txt = norm(n.get('text')) or norm(n.get('content-desc'))
+    if want in txt and n.get('clickable') == 'true':
+        print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}'); raise SystemExit(0)
+raise SystemExit(1)
+PYBTN
+)
+    if [ -n "$c" ]; then echo "TAP-BTN «$label» $c"; adb shell input tap $c; sleep 2; return 0; fi
+    sleep 2
+  done
+  echo "FAIL-BTN «$label»"; return 1
+}
+# الضغط على خانة الكتابة رقم N (0 = الأولى) من غير الاعتماد على نص Hint
+tap_edit() {
+  local idx="${1:-0}" c
+  dump
+  c=$(python3 - "$idx" <<'PYEDT'
+import sys, re, xml.etree.ElementTree as ET
+idx = int(sys.argv[1])
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+def box(n):
+    m = re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int, m)) if len(m) == 4 else None
+edits = []
+for n in t.iter('node'):
+    if 'EditText' in (n.get('class') or ''):
+        b = box(n)
+        if b: edits.append(b)
+edits.sort(key=lambda b: (b[1], b[0]))
+if idx < len(edits):
+    b = edits[idx]
+    print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}'); raise SystemExit(0)
+raise SystemExit(1)
+PYEDT
+)
+  if [ -n "$c" ]; then echo "TAP-EDIT[$idx] $c"; adb shell input tap $c; sleep 1; return 0; fi
+  echo "NO-EDIT[$idx]"; return 1
 }
 tap_region() {
   local c
@@ -125,34 +182,40 @@ shot 01_sync_before
 echo "SYNC-BEFORE: $(texts)"
 
 echo "=== [auth] إنشاء حساب بالإيميل: $EMAIL"
-tap_text "معنديش حساب"
+tap_button "إنشاء حساب جديد"
 shot 02_create_mode
 echo "CREATE-MODE: $(texts)"
-tap_text "الإيميل"
+tap_edit 0
 adb shell input text "$EMAIL"
-tap_text "كلمة السر"
+sleep 1
+tap_edit 1
 adb shell input text "$PASS"
+sleep 1
 adb shell input keyevent 111
 shot 03_filled
 echo "FILLED: $(texts)"
-tap_text "إنشاء حساب"
-sleep 6
+tap_button "إنشاء حساب"
+sleep 10
 shot 04_after_signup
 T=$(texts); echo "AFTER-SIGNUP: $T"
 echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT SIGNUP=OK" || echo "RESULT SIGNUP=FAIL"
 
 echo "=== [auth] تسجيل خروج ثم دخول بنفس الحساب"
-tap_text "تسجيل الخروج"
-sleep 4
+tap_button "تسجيل الخروج"
+sleep 5
 shot 05_signed_out
 echo "SIGNED-OUT: $(texts)"
-tap_text "الإيميل"
+tap_edit 0
 adb shell input text "$EMAIL"
-tap_text "كلمة السر"
+sleep 1
+tap_edit 1
 adb shell input text "$PASS"
+sleep 1
 adb shell input keyevent 111
-tap_text "تسجيل الدخول"
-sleep 6
+shot 05b_filled_signin
+echo "SIGNIN-FILLED: $(texts)"
+tap_button "تسجيل الدخول"
+sleep 10
 shot 06_after_signin
 T=$(texts); echo "AFTER-SIGNIN: $T"
 echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT SIGNIN=OK" || echo "RESULT SIGNIN=FAIL"
@@ -168,19 +231,39 @@ T=$(texts); echo "SESSION-AFTER-RESTART: $T"
 echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT SESSION=OK" || echo "RESULT SESSION=FAIL"
 
 echo "=== [auth] زامن الآن"
-tap_text "زامن الآن"
+tap_button "زامن الآن"
 sleep 8
 shot 08_after_sync
 echo "AFTER-SYNC: $(texts)"
 
-echo "=== [auth] استعادة كلمة السر (بحث عن أي رابط)"
-T=$(texts); echo "RESET-LINK: $(echo "$T" | grep -c "نسيت\|استعادة\|reset")"
+echo "=== [auth] حذف الحساب من الإعدادات"
+tap_text "settings"
+sleep 2
+adb shell input swipe 540 1600 540 400 300
+sleep 1
+adb shell input swipe 540 1600 540 400 300
+sleep 2
+shot 10_settings_bottom
+echo "SETTINGS-BOTTOM: $(texts)"
+tap_text "حذف الحساب وكل البيانات"
+sleep 3
+shot 11_delete_dialog1
+echo "DELETE-DIALOG1: $(texts)"
+tap_button "متابعة"
+sleep 2
+shot 12_delete_dialog2
+echo "DELETE-DIALOG2: $(texts)"
+tap_button "حذف نهائي"
+sleep 12
+shot 13_delete_done
+T=$(texts); echo "DELETE-DONE: $T"
+echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT DELETE=SIGNED-IN-STILL" || echo "RESULT DELETE=SIGNED-OUT"
 
 echo "=== [auth] دخول بجوجل"
-tap_text "تسجيل الخروج"
-sleep 3
-tap_text "الدخول بحساب جوجل"
-sleep 8
+open_sync
+tap_button "الدخول بحساب جوجل"
+sleep 10
 shot 09_google
 echo "GOOGLE: $(texts)"
 echo "صور الفحص: $(ls screenshots/auth_*.png 2>/dev/null | wc -l)"
+echo "TEST-EMAIL: $EMAIL"
