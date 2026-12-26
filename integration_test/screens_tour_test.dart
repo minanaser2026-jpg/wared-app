@@ -284,6 +284,29 @@ void main() {
     await back(t);
     await back(t);
 
+    // ١٢ج) مسار الرجوع: نفتح شاشة ونرجع، ونتأكد إننا رجعنا للرئيسية
+    await tab(t, 'الرئيسية');
+    await tap(t, ['settings'], what: 'الإعدادات (مسار الرجوع)');
+    await shot(t, 'back_settings_in');
+    await back(t);
+    await settle(t);
+    if (find.text('فاتورة جديدة').evaluate().isEmpty) {
+      skipped.add('الرجوع من الإعدادات مرجّعش للرئيسية');
+    }
+    await shot(t, 'back_settings_out');
+
+    await tap(t, ['settings'], what: 'الإعدادات');
+    await tap(t, ['العملاء'], what: 'العملاء (مسار الرجوع)');
+    await shot(t, 'back_customers_in');
+    await back(t);
+    await settle(t);
+    await back(t);
+    await settle(t);
+    if (find.text('فاتورة جديدة').evaluate().isEmpty) {
+      skipped.add('الرجوع من العملاء مرجّعش للرئيسية');
+    }
+    await shot(t, 'back_customers_out');
+
     // ١٣) الوضع الليلي — نعيد أهم الشاشات
     mode = 'night';
     await tab(t, 'الرئيسية');
