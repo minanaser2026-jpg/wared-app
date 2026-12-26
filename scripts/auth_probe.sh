@@ -201,11 +201,11 @@ adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 sleep 6
 shot 20a_after_hook_signin
 echo "HOOK-SIGNIN-SCREEN: $(texts)"
-echo "HOOK-LOG-1: $(adb logcat -d 2>/dev/null | grep -a 'WALK-ACTION' | tr '\n' ' ' | cut -c1-400)"
+echo "HOOK-LOG-1: $(adb logcat -d 2>/dev/null | grep -a 'WALK-ACTION\|DELETE-STEP' | tr '\n' ' ' | cut -c1-600)"
 sleep 20
 shot 20b_after_hook_delete
 echo "HOOK-DELETE-SCREEN: $(texts)"
-echo "HOOK-LOG-2: $(adb logcat -d 2>/dev/null | grep -a 'WALK-ACTION' | tr '\n' ' ' | cut -c1-600)"
+echo "HOOK-LOG-2: $(adb logcat -d 2>/dev/null | grep -a 'WALK-ACTION\|DELETE-STEP' | tr '\n' ' ' | cut -c1-900)"
 open_sync
 shot 20c_sync_after_hook
 echo "SYNC-AFTER-HOOK: $(texts)"

@@ -1,12 +1,19 @@
 rules_version = '2';
 
 // قواعد وارد — كل مستند تحت متجر، ومحدود بعضوية موثقة على نفس المتجر.
+// صاحب المسار (uid == storeId) عنده دايماً حق القراءة والحذف على شجرته، حتى لو
+// مستند العضوية مش موجود — من غير كده حساب اتعمل ومستند عضويته ضاع مايقدرش
+// يقرأ بياناته ولا يحذف حسابه، وده مطلب جوجل بلاي.
 // كل collection مذكورة بالاسم: أي مسار تاني بيترفض.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() {
       return request.auth != null && request.auth.uid != null;
+    }
+
+    function isPathOwner(storeId) {
+      return signedIn() && request.auth.uid == storeId;
     }
 
     function isMember(storeId) {
@@ -19,6 +26,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid;
     }
 
+    // قراءة الشجرة: عضو موثّق، أو صاحب المسار نفسه
+    function canRead(storeId) {
+      return isMember(storeId) || isPathOwner(storeId);
+    }
+
+    // حذف الحساب: عضو موثّق، أو صاحب المسار نفسه (المسار بيحدد مين صاحبه)
+    function canDelete(storeId) {
+      return isMember(storeId) || isPathOwner(storeId);
+    }
+
     // كل كتابة لازم يكون معاها deviceId (عشان نعرف مين كتب إيه)
     // التطبيق بيكتب الاتنين (device_id و deviceId) — بنقبل أي واحد فيهم
     function hasDevice() {
@@ -29,47 +46,46 @@ service cloud.firestore {
     }
 
     match /stores/{storeId} {
-      allow read: if isMember(storeId);
+      allow read: if canRead(storeId);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update: if isOwner(storeId);
       // حذف الحساب: المالك فقط يقدر يمسح مستند المتجر (متطلب جوجل بلاي)
-      allow delete: if signedIn() && (request.auth.uid == storeId || isOwner(storeId));
+      allow delete: if canDelete(storeId);
 
       match /members/{uid} {
-        allow read: if isMember(storeId);
-        allow create: if signedIn() && isOwner(storeId);
-        allow update, delete: if isOwner(storeId);
+        allow read: if canRead(storeId);
+        allow create, update, delete: if isOwner(storeId) || isPathOwner(storeId);
       }
 
-      match /items/{docId}      { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /customers/{docId}  { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /invoices/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /payments/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /stock_moves/{docId}{ allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /expenses/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /shifts/{docId}     { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /audit_log/{docId}  { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
-      match /settings/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
+      match /items/{docId}      { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /customers/{docId}  { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /invoices/{docId}   { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /payments/{docId}   { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /stock_moves/{docId}{ allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /expenses/{docId}   { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /shifts/{docId}     { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /audit_log/{docId}  { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
+      match /settings/{docId}   { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
       // سجل الأجهزة: بيحدد أبطأ جهاز نشط — من غيره مفيش ضغط آمن
-      match /_devices/{deviceId} { allow read, write: if isMember(storeId); }
+      match /_devices/{deviceId} { allow read, write: if canRead(storeId); }
 
       // snapshot الحالة المضغوطة: المستند manifest + chunk لكل جدول
       match /_snapshots/{docId} {
-        allow read, write: if isMember(storeId);
-        match /items/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /customers/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /invoices/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /invoice_lines/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /payments/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /stock_moves/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /expenses/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /shifts/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /employees/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /stores/{chunkId}     { allow read, write: if isMember(storeId); }
-        match /settings/{chunkId}     { allow read, write: if isMember(storeId); }
+        allow read, write: if canRead(storeId);
+        match /items/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /customers/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /invoices/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /invoice_lines/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /payments/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /stock_moves/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /expenses/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /shifts/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /employees/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /stores/{chunkId}     { allow read, write: if canRead(storeId); }
+        match /settings/{chunkId}     { allow read, write: if canRead(storeId); }
       }
 
-      match /sync_ops/{docId}   { allow read: if isMember(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if signedIn() && (request.auth.uid == storeId || isMember(storeId)); }
+      match /sync_ops/{docId}   { allow read: if canRead(storeId); allow write: if isMember(storeId) && hasDevice(); allow delete: if canDelete(storeId); }
     }
 
     match /{document=**} {

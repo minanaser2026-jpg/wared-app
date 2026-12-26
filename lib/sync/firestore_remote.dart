@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import 'firestore_compaction.dart';
 import 'models.dart';
@@ -29,38 +30,61 @@ class FirestoreRemote implements SyncRemote {
     var deleted = 0;
     final root = _db.collection('stores').doc(storeId);
 
-    Future<void> drain(CollectionReference<Map<String, dynamic>> col) async {
-      while (true) {
-        final page = await col.limit(200).get();
-        if (page.docs.isEmpty) break;
-        final batch = _db.batch();
-        for (final d in page.docs) {
-          batch.delete(d.reference);
-          deleted++;
+    void log(String m) => debugPrint('DELETE-STEP $m');
+
+    // كل مجموعة لوحدها: لو مجموعة معيّنة اترفضت (قواعد أو مستند مش موجود)
+    // بنكمّل الباقي. الحذف النهائي لمستند المحل هو اللي لازم ينجح.
+    Future<void> drain(String name, CollectionReference<Map<String, dynamic>> col) async {
+      var n = 0;
+      try {
+        while (true) {
+          final page = await col.limit(200).get();
+          if (page.docs.isEmpty) break;
+          final batch = _db.batch();
+          for (final d in page.docs) {
+            batch.delete(d.reference);
+          }
+          await batch.commit();
+          n += page.docs.length;
         }
-        await batch.commit();
+      } on FirebaseException catch (e) {
+        log('$name failed code=${e.code} deleted=$n');
+        if (e.code != 'permission-denied') rethrow;
       }
+      deleted += n;
+      log('$name deleted=$n');
     }
 
     // شرائح اللقطات بتتحفظ جوه _snapshots/manifest/<table>/chunk_xxxx
     final manifestCol = root.collection('_snapshots');
-    final manifest = await manifestCol.doc('manifest').get();
     final tables = <String>{};
-    final ch = manifest.data()?['chunks'];
-    if (ch is Map) {
-      for (final k in ch.keys) {
-        tables.add(k.toString());
+    try {
+      final manifest = await manifestCol.doc('manifest').get();
+      final ch = manifest.data()?['chunks'];
+      if (ch is Map) {
+        for (final k in ch.keys) {
+          tables.add(k.toString());
+        }
       }
+    } on FirebaseException catch (e) {
+      log('manifest failed code=${e.code}');
+      if (e.code != 'permission-denied') rethrow;
     }
     for (final t in tables) {
-      await drain(manifestCol.doc('manifest').collection(t));
+      await drain('_snapshots/manifest/$t', manifestCol.doc('manifest').collection(t));
     }
-    await drain(manifestCol);
-    await drain(root.collection('sync_ops'));
-    await drain(root.collection('_devices'));
-    await drain(root.collection('members'));
-    await root.delete();
-    deleted++;
+    await drain('_snapshots', manifestCol);
+    await drain('sync_ops', root.collection('sync_ops'));
+    await drain('_devices', root.collection('_devices'));
+    await drain('members', root.collection('members'));
+    try {
+      await root.delete();
+      deleted++;
+      log('store deleted');
+    } on FirebaseException catch (e) {
+      log('store delete failed code=${e.code}');
+      rethrow;
+    }
     return deleted;
   }
 
