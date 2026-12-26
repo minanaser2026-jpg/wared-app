@@ -181,6 +181,55 @@ open_sync
 shot 01_sync_before
 echo "SYNC-BEFORE: $(texts)"
 
+echo "=== [auth] الجزء أ: دخول بحساب موجود بالفعل ثم حذفه"
+EXIST_EMAIL="waredqa1798282250@example.com"
+EXIST_PASS="Wared2026qa"
+open_sync
+shot 20a_signin_for_existing
+echo "SIGNIN-EXISTING-SCREEN: $(texts)"
+adb shell input tap 540 805
+sleep 1
+adb shell input text "$EXIST_EMAIL"
+sleep 1
+adb shell input tap 540 983
+sleep 1
+adb shell input text "$EXIST_PASS"
+sleep 1
+adb shell input keyevent 111
+sleep 1
+shot 20b_existing_filled
+echo "EXISTING-FILLED: $(texts)"
+adb shell input tap 540 1455
+sleep 12
+shot 20c_after_signin_existing
+T=$(texts); echo "AFTER-SIGNIN-EXISTING: $T"
+echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT SIGNIN2=OK" || echo "RESULT SIGNIN2=FAIL"
+
+echo "=== [auth] حذف الحساب الموجود"
+tap_text "settings"
+sleep 3
+adb shell input swipe 540 1700 540 300 300
+sleep 1
+adb shell input swipe 540 1700 540 300 300
+sleep 1
+adb shell input swipe 540 1700 540 300 300
+sleep 2
+shot 21_settings_bottom
+echo "SETTINGS-BOTTOM: $(texts)"
+tap_text "حذف الحساب وكل البيانات"
+sleep 4
+shot 22_delete_dialog1
+echo "DELETE-DIALOG1: $(texts)"
+tap_button "متابعة"
+sleep 3
+shot 23_delete_dialog2
+echo "DELETE-DIALOG2: $(texts)"
+tap_button "حذف نهائي"
+sleep 15
+shot 24_delete_done
+T=$(texts); echo "DELETE-DONE2: $T"
+echo "$T" | grep -q "تسجيل الخروج" && echo "RESULT DELETE2=SIGNED-IN-STILL" || echo "RESULT DELETE2=SIGNED-OUT"
+
 echo "=== [auth] إنشاء حساب بالإيميل: $EMAIL"
 tap_button "إنشاء حساب جديد"
 shot 02_create_mode
