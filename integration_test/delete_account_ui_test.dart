@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:wared/app.dart';
 import 'package:wared/main.dart' as app;
 
 Future<void> settle(WidgetTester tester, int seconds) async {
@@ -103,6 +104,15 @@ void main() {
         signedIn = true;
         break;
       }
+    }
+    // حالة المزامنة الحقيقية من الكنترولر نفسه — مش من نص الشاشة
+    try {
+      final ctx = tester.element(find.byType(Scaffold).first);
+      final st = AppScope.of(ctx);
+      print('UI-SYNC status=${st.sync.status} email=${st.sync.email} '
+          'busy=${st.sync.busy} error=${st.sync.error}');
+    } catch (e) {
+      print('UI-SYNC unavailable: $e');
     }
     final visible = find
         .byType(Text)
