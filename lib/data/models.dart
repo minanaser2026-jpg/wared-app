@@ -486,3 +486,73 @@ class Employee {
 
   String get roleLabel => role == 'owner' ? 'المالك' : role == 'manager' ? 'مدير' : 'كاشير';
 }
+
+class Purchase {
+  int id;
+  int storeId;
+  String supplier;
+  DateTime at;
+  int total;
+  int paid;
+  String method;
+  String note;
+
+  Purchase({this.id = 0, this.storeId = 1, this.supplier = '', DateTime? at,
+      this.total = 0, this.paid = 0, this.method = 'cash', this.note = ''})
+      : at = at ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'supplier': supplier,
+        'at': at.toIso8601String(),
+        'total': total,
+        'paid': paid,
+        'method': method,
+        'note': note,
+        'created_at': DateTime.now().toIso8601String(),
+      };
+
+  static Purchase fromMap(Map<String, Object?> m) => Purchase(
+        id: m['id'] as int,
+        storeId: (m['store_id'] as int?) ?? 1,
+        supplier: (m['supplier'] ?? '') as String,
+        at: DateTime.parse(m['at'] as String),
+        total: (m['total'] as int?) ?? 0,
+        paid: (m['paid'] as int?) ?? 0,
+        method: (m['method'] ?? 'cash') as String,
+        note: (m['note'] ?? '') as String,
+      );
+}
+
+class PurchaseLine {
+  int id;
+  int purchaseId;
+  int? itemId;
+  String name;
+  double qty;
+  int unitCost;
+
+  PurchaseLine({this.id = 0, this.purchaseId = 0, this.itemId, required this.name,
+      required this.qty, required this.unitCost});
+
+  int get total => (unitCost * qty).round();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'purchase_id': purchaseId,
+        'item_id': itemId,
+        'name': name,
+        'qty': qty,
+        'unit_cost': unitCost,
+      };
+
+  static PurchaseLine fromMap(Map<String, Object?> m) => PurchaseLine(
+        id: m['id'] as int,
+        purchaseId: (m['purchase_id'] as int?) ?? 0,
+        itemId: m['item_id'] as int?,
+        name: m['name'] as String,
+        qty: (m['qty'] as num).toDouble(),
+        unitCost: (m['unit_cost'] as int?) ?? 0,
+      );
+}

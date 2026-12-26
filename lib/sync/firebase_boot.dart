@@ -8,13 +8,11 @@ import 'remote.dart';
 /// تهيئة فايربيز + المزامنة. لو الإعدادات ناقصة أو مفيش نت، بترجع remote
 /// مش متظبط والتطبيق بيكمل شغال محلي (offline-first).
 class FirebaseBoot {
-  static bool _inited = false;
-
   static Future<SyncRemote> remoteFor(String storeId, {String? deviceId}) async {
     try {
-      if (!_inited) {
+      // main() بيهيّئ فايربيز من الأول؛ لو لسه، بنهيّئه هنا
+      if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
-        _inited = true;
       }
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return NotConfiguredRemote();

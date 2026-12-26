@@ -1,0 +1,132 @@
+import 'dart:io';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+/// معالج رسائل FCM وهي جاية والتطبيق في الخلفية أو مقفول.
+/// لازم يكون دالة top-level ومتعلّمة بـpragma vm:entry-point.
+@pragma('vm:entry-point')
+Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
+  // النظام بيعرض الإشعار بنفسه لما الرسالة فيها notification payload
+  debugPrint('FCM background: ${message.messageId}');
+}
+
+/// الإشعارات: قناة أندرويد + إشعارات محلية + استقبال FCM.
+class Notifications {
+  Notifications._();
+  static final Notifications instance = Notifications._();
+
+  final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
+  static const String channelId = 'wared_default';
+  static const String channelName = 'إشعارات وارد';
+  static const String reminderChannelId = 'wared_reminders';
+  static const String reminderChannelName = 'تذكيرات وارد';
+
+  bool ready = false;
+  bool permissionGranted = false;
+  String? token;
+  String? lastError;
+
+  Future<void> init() async {
+    try {
+      const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+      await _local.initialize(const InitializationSettings(android: android));
+
+      final androidPlugin = _local.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await androidPlugin?.createNotificationChannel(const AndroidNotificationChannel(
+        channelId,
+        channelName,
+        description: 'إشعارات الفواتير والمخزون والمزامنة',
+        importance: Importance.high,
+      ));
+      await androidPlugin?.createNotificationChannel(const AndroidNotificationChannel(
+        reminderChannelId,
+        reminderChannelName,
+        description: 'تذكير يومي بتسجيل فواتير اليوم',
+        importance: Importance.defaultImportance,
+      ));
+      final granted = await androidPlugin?.requestNotificationsPermission();
+      permissionGranted = granted ?? false;
+      ready = true;
+
+      if (Firebase.apps.isNotEmpty) {
+        FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
+        final settings = await FirebaseMessaging.instance.requestPermission();
+        if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+          permissionGranted = true;
+        }
+        token = await FirebaseMessaging.instance.getToken();
+        FirebaseMessaging.onMessage.listen((m) {
+          final n = m.notification;
+          if (n != null) {
+            show(n.title ?? 'وارد', n.body ?? '', id: m.messageId.hashCode);
+          }
+        });
+        FirebaseMessaging.instance.onTokenRefresh.listen((t) => token = t);
+      }
+    } catch (e) {
+      lastError = '$e';
+      debugPrint('notifications init failed: $e');
+    }
+  }
+
+  Future<void> show(String title, String body,
+      {int id = 0, String channel = channelId, String channelLabel = channelName}) async {
+    if (!ready) return;
+    await _local.show(
+      id,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          channel,
+          channelLabel,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+    );
+  }
+
+  /// تذكير يومي — بيتكرر كل ٢٤ ساعة من وقت التفعيل.
+  Future<void> enableDailyReminder() async {
+    if (!ready) return;
+    await _local.periodicallyShow(
+      7,
+      'تذكير وارد',
+      'افتح وارد وسجّل فواتير النهارده قبل ما تقفل المحل',
+      RepeatInterval.daily,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          reminderChannelId,
+          reminderChannelName,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  Future<void> disableDailyReminder() async {
+    if (!ready) return;
+    await _local.cancel(7);
+  }
+
+  Future<bool> reminderEnabled() async {
+    if (!ready) return false;
+    final pending = await _local.pendingNotificationRequests();
+    return pending.any((p) => p.id == 7);
+  }
+
+  Future<void> cancelAll() async {
+    if (!ready) return;
+    await _local.cancelAll();
+  }
+
+  bool get onAndroid => Platform.isAndroid;
+}

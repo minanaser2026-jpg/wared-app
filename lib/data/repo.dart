@@ -532,6 +532,42 @@ class Repo {
     return (r.first['s'] as num).toInt();
   }
 
+  /// فاتورة شراء: بترفع المخزون، وبتحدّث آخر تكلفة للصنف، وبتسجّل حركة مخزون.
+  Future<int> savePurchase(Purchase pu, List<PurchaseLine> lines) async {
+    final total = lines.fold<int>(0, (a, l) => a + l.total);
+    final id = await db.insert('purchases', {...pu.toMap(), 'total': total});
+    for (final l in lines) {
+      await db.insert('purchase_lines', {...l.toMap(), 'purchase_id': id});
+      if (l.itemId != null) {
+        await db.rawUpdate('UPDATE items SET stock = stock + ?, buy_price = ? WHERE id = ?',
+            [l.qty, l.unitCost, l.itemId]);
+        await db.insert('stock_moves', {
+          'store_id': store.id,
+          'item_id': l.itemId,
+          'delta': l.qty,
+          'reason': 'purchase',
+          'ref_id': id,
+          'at': DateTime.now().toIso8601String(),
+          'note': pu.supplier.isEmpty ? 'فاتورة شراء' : 'شراء من ${pu.supplier}',
+        });
+      }
+    }
+    await _audit('سجّل فاتورة شراء', 'purchase', id,
+        '${lines.length} صنف · ${(total / 100).toStringAsFixed(2)}');
+    return id;
+  }
+
+  Future<List<Purchase>> purchases() async {
+    final rows = await db.query('purchases',
+        where: 'deleted_at IS NULL', orderBy: 'at DESC', limit: 200);
+    return rows.map(Purchase.fromMap).toList();
+  }
+
+  Future<List<PurchaseLine>> purchaseLines(int purchaseId) async {
+    final rows = await db.query('purchase_lines', where: 'purchase_id = ?', whereArgs: [purchaseId]);
+    return rows.map(PurchaseLine.fromMap).toList();
+  }
+
   Future<int> saveExpense(Expense e) async {
     final id = await db.insert('expenses', e.toMap());
     await _audit('سجّل مصروفًا', 'expense', id, e.category);

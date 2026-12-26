@@ -10,7 +10,9 @@ import 'audit_screen.dart';
 import 'customers_screen.dart';
 import 'employees_screen.dart';
 import 'expenses_screen.dart';
+import 'notifications_screen.dart';
 import 'privacy_screen.dart';
+import 'purchases_screen.dart';
 import 'shift_screen.dart';
 import 'store_setup_screen.dart';
 import 'subscription_screen.dart';
@@ -107,6 +109,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 child: Column(
                   children: [
+                    SRow(
+                      icon: 'shopping_cart',
+                      key: const Key('settings_purchases'),
+                      title: 'المشتريات',
+                      subtitle: 'فواتير الشراء من الموردين والمخزون',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const PurchasesScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'notifications',
+                      key: const Key('settings_notifications'),
+                      title: 'الإشعارات',
+                      subtitle: 'تذكير يومي وإشعارات السحابة',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                    ),
+                    const WDivider(),
                     SRow(
                       icon: 'cloud_sync',
                       key: const Key('settings_sync'),

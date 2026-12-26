@@ -92,6 +92,26 @@ class Db {
       at TEXT NOT NULL,
       note TEXT NOT NULL DEFAULT ''
     )''',
+    '''CREATE TABLE purchases(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      store_id INTEGER NOT NULL DEFAULT 1,
+      supplier TEXT NOT NULL DEFAULT '',
+      at TEXT NOT NULL,
+      total INTEGER NOT NULL DEFAULT 0,
+      paid INTEGER NOT NULL DEFAULT 0,
+      method TEXT NOT NULL DEFAULT 'cash',
+      note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      deleted_at TEXT
+    )''',
+    '''CREATE TABLE purchase_lines(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      purchase_id INTEGER NOT NULL,
+      item_id INTEGER,
+      name TEXT NOT NULL,
+      qty REAL NOT NULL,
+      unit_cost INTEGER NOT NULL
+    )''',
     '''CREATE TABLE expenses(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       store_id INTEGER NOT NULL DEFAULT 1,
@@ -225,7 +245,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 4,
+        version: 5,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -244,6 +264,14 @@ class Db {
             await _ensureSyncColumns(db);
           }
           if (oldVersion < 4) {
+            await _ensureUidColumns(db);
+          }
+          if (oldVersion < 5) {
+            for (final t in ['purchases', 'purchase_lines']) {
+              final ddl = _schema.firstWhere((x) => x.contains('CREATE TABLE $t('));
+              await db.execute(ddl);
+            }
+            await _ensureSyncColumns(db);
             await _ensureUidColumns(db);
           }
           if (oldVersion < 2) {

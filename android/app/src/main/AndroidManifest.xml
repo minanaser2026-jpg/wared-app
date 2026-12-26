@@ -3,6 +3,7 @@
          في نسخة debug بس — يعني نسخة الـrelease كانت هتطلع من غير إنترنت. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="وارد"
         android:name="${applicationName}"
@@ -31,6 +32,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- إشعارات FCM في الخلفية بتستخدم القناة دي -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="wared_default" />
     </application>
     <queries>
         <intent>
