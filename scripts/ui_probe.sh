@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# فحص وظائف التطبيق على محاكي حقيقي: إشعارات، مشتريات، إيصال PDF/مشاركة، استعادة كلمة السر، تأكيد الإيميل.
+set +e
+mkdir -p screenshots
+N=0
+shot() { N=$((N+1)); adb exec-out screencap -p > "screenshots/s$(printf %02d "$N")_$1.png" 2>/dev/null; echo "SHOT $(printf %02d "$N") $1"; }
+dump() {
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  for _i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+    if grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null; then return 0; fi
+    sleep 1
+  done
+  echo "DUMP-FAIL"; return 1
+}
+texts() {
+  dump
+  python3 - <<'PY'
+import xml.etree.ElementTree as ET
+BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: print('NO-DUMP'); raise SystemExit
+v = []
+for n in t.iter('node'):
+    s = ((n.get('text') or '').strip() or (n.get('content-desc') or '').strip()).translate(BIDI).strip()
+    if s: v.append(s)
+print(' | '.join(v))
+PY
+}
+center_of() {
+  python3 - "$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+want = sys.argv[1].strip()
+BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
+def norm(s): return (s or '').translate(BIDI).strip()
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+nodes = list(t.iter('node'))
+def box(n):
+    m = re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int, m)) if len(m) == 4 else None
+def out(n):
+    b = box(n); print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
+for n in nodes:
+    if box(n) and (norm(n.get('text')) == want or norm(n.get('content-desc')) == want): out(n); raise SystemExit(0)
+for n in nodes:
+    if box(n) and (want in norm(n.get('text')) or want in norm(n.get('content-desc'))): out(n); raise SystemExit(0)
+raise SystemExit(1)
+PY
+}
+tap_text() {
+  local label="$1" c
+  for i in 1 2 3 4; do
+    dump; c=$(center_of "$label")
+    if [ -n "$c" ]; then echo "TAP «$label» $c"; adb shell input tap $c; sleep 2; return 0; fi
+    dismiss_dialog
+    sleep 1
+  done
+  echo "FAIL «$label»"; echo "SCREEN-NOW: $(texts)"; return 1
+}
+tap_region() {
+  local c
+  dump
+  c=$(python3 - "$@" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+x1, y1, x2, y2 = map(int, sys.argv[1:5])
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+best = None
+for n in t.iter('node'):
+    if n.get('clickable') != 'true': continue
+    m = re.findall(r'\d+', n.get('bounds') or '')
+    if len(m) != 4: continue
+    a, b, c, d = map(int, m)
+    if a >= x1 and b >= y1 and c <= x2 and d <= y2:
+        if best is None or b < best[1]: best = ((a + c) // 2, (b + d) // 2)
+if best: print(f'{best[0]} {best[1]}'); raise SystemExit(0)
+raise SystemExit(1)
+PY
+)
+  if [ -n "$c" ]; then echo "TAP region($*) $c"; adb shell input tap $c; sleep 2; return 0; fi
+  echo "MISS region($*)"; return 1
+}
+# نوافذ النظام المزعجة: ANR بتاع اللانشر أو إذن الإشعارات
+dismiss_dialog() {
+  local c
+  dump || return 0
+  for label in "Wait" "Close app" "Allow" "السماح"; do
+    if grep -q "$label" /tmp/ui.xml 2>/dev/null; then
+      c=$(center_of "$label")
+      if [ -n "$c" ]; then echo "DISMISS $label $c"; adb shell input tap $c; sleep 2; return 0; fi
+    fi
+  done
+  return 0
+}
+back() { adb shell input keyevent 4; sleep 2; }
+wait_app() {
+  for i in $(seq 1 25); do
+    if adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*com.wared.app"; then echo "APP IN FOREGROUND"; return 0; fi
+    sleep 1
+  done
+  echo "APP NOT IN FOREGROUND"; adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -2
+  return 1
+}
+start_app() {
+  adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
+  adb shell am force-stop com.wared.app
+  adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
+  sleep 8
+  dismiss_dialog
+  wait_app
+  dismiss_dialog
+}
+check() { if echo "$1" | grep -q "$2"; then echo "CHECK-OK $2"; else echo "CHECK-MISS $2"; fi; }
+
+echo "########## تثبيت"
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+
+echo "########## قسم ١: الإشعارات"
+start_app
+tap_text "settings"
+tap_text "الإشعارات"
+sleep 2
+dismiss_dialog
+sleep 1
+shot 01_notifications
+T=$(texts); echo "NOTIF-SCREEN: $T"
+echo "$T" | grep -qiE "[A-Za-z0-9_-]{60,}" && echo "CHECK-OK fcm token present" || echo "CHECK-MISS fcm token"
+tap_text "جرّب إشعار"
+sleep 4
+adb shell cmd statusbar expand-notifications
+sleep 3
+shot 02_notification_shade
+echo "SHADE: $(texts)"
+adb shell cmd statusbar collapse
+sleep 2
+tap_text "تذكير يومي"
+sleep 3
+shot 03_daily_reminder
+echo "REMINDER: $(texts)"
+back
+
+echo "########## قسم ٢: المشتريات"
+start_app
+tap_text "settings"
+tap_text "المشتريات"
+sleep 2
+shot 04_purchases_empty
+echo "PURCHASES-EMPTY: $(texts)"
+tap_text "فاتورة شراء جديدة"
+sleep 2
+shot 05_new_purchase
+tap_text "إضافة صنف"
+sleep 3
+shot 06_picker
+echo "PICKER: $(texts)"
+tap_text "زيت عافية"
+sleep 3
+tap_text "إضافة صنف"
+sleep 3
+tap_text "سكر"
+sleep 3
+shot 07_lines
+echo "LINES: $(texts)"
+tap_text "حفظ فاتورة الشراء"
+sleep 6
+shot 08_purchases_after
+T=$(texts); echo "PURCHASES-AFTER: $T"
+check "$T" "المشتريات"
+back
+back
+tap_text "inventory_2"
+sleep 3
+shot 09_items_after
+echo "ITEMS-AFTER: $(texts)"
+
+echo "########## قسم ٣: الإيصال PDF + المشاركة"
+start_app
+tap_text "receipt_long"
+tap_text "محمود عبد الله"
+tap_text "الإيصال"
+sleep 3
+shot 10_receipt
+T=$(texts); echo "RECEIPT: $T"
+check "$T" "PDF"
+tap_text "حفظ PDF"
+sleep 7
+shot 11_pdf_saved
+echo "SAVE: $(texts)"
+PDF=$(adb shell run-as com.wared.app ls app_flutter 2>/dev/null | tr -d "\r" | grep -m1 "pdf$")
+echo "PDF-FILE: $PDF"
+if [ -n "$PDF" ]; then
+  adb exec-out run-as com.wared.app cat "app_flutter/$PDF" > "screenshots/receipt_export.pdf" 2>/dev/null
+  echo "PDF-BYTES: $(stat -c%s screenshots/receipt_export.pdf 2>/dev/null)"
+fi
+tap_text "مشاركة PDF"
+sleep 7
+shot 12_share_sheet
+echo "SHARE: $(texts)"
+back
+sleep 2
+
+echo "########## قسم ٤: استعادة كلمة السر + تأكيد الإيميل"
+back
+tap_text "settings"
+tap_text "المزامنة السحابية"
+sleep 2
+shot 13_sync
+tap_text "الإيميل"
+adb shell input text "wared.reset.qa@example.com"
+adb shell input keyevent 111
+tap_text "نسيت كلمة السر"
+sleep 7
+shot 14_reset_notice
+T=$(texts); echo "RESET: $T"
+check "$T" "إعادة تعيين"
+tap_text "معنديش حساب"
+sleep 2
+tap_text "الإيميل"
+adb shell input text "wverify$(date +%s)@example.com"
+tap_text "كلمة السر"
+adb shell input text "Wared!2026qa"
+adb shell input keyevent 111
+tap_text "إنشاء حساب"
+sleep 9
+shot 15_after_signup
+T=$(texts); echo "SIGNUP: $T"
+check "$T" "مش متأكد"
+tap_text "أرسل الرسالة تاني"
+sleep 6
+shot 16_verify_resent
+echo "VERIFY: $(texts)"
+echo "صور: $(ls screenshots/s*.png 2>/dev/null | wc -l)"
