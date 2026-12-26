@@ -84,7 +84,7 @@ PY
 }
 # نوافذ النظام المزعجة: ANR بتاع اللانشر أو إذن الإشعارات
 dismiss_dialog() {
-  local c
+  local c label
   dump || return 0
   for label in "Wait" "Close app" "Allow" "السماح"; do
     if grep -q "$label" /tmp/ui.xml 2>/dev/null; then
