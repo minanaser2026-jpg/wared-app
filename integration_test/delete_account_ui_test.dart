@@ -104,6 +104,14 @@ void main() {
         break;
       }
     }
+    final visible = find
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data)
+        .whereType<String>()
+        .take(30)
+        .join(' | ');
+    print('UI-SCREEN-TEXTS=$visible');
     print('UI-SIGNUP=${signedIn ? 'OK' : 'FAIL'} email=$email');
     expect(signedIn, isTrue, reason: 'الحساب ماتعملش من شاشة المزامنة');
 

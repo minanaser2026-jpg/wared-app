@@ -390,7 +390,9 @@ jobs:
             set -e
             kill $LOOP 2>/dev/null || true
             echo "UI-TEST-EXIT=$RC"
-            grep -a 'UI-TEST\|UI-SIGNUP\|UI-DELETE\|Exception\|reason:' ui_test.log | head -40 || true
+            adb logcat -d > logcat.txt 2>/dev/null || true
+            grep -a 'FLUTTER-ERROR\|flutter :' logcat.txt | tail -60 || true
+            grep -a 'UI-TEST\|UI-SIGNUP\|UI-DELETE\|UI-SCREEN-TEXTS\|Exception\|reason:' ui_test.log | head -40 || true
             exit $RC
 
       - name: Upload auth-ui
@@ -401,4 +403,5 @@ jobs:
           path: |
             screenshots/
             ui_test.log
+            logcat.txt
           if-no-files-found: warn
