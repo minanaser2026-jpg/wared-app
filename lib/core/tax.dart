@@ -19,6 +19,10 @@ class CountryProfile {
   String get dialCode => isEgypt ? '+20' : '+966';
   double get vatRate => isEgypt ? 0.14 : 0.15;
   String get vatLabel => isEgypt ? 'ضريبة القيمة المضافة 14%' : 'ضريبة القيمة المضافة 15%';
+
+  /// اسم المستند حسب بلد المحل. مصر: «فاتورة ضريبية». السعودية: «فاتورة ضريبية
+  /// مبسطة». أي بلد تاني: «فاتورة بيع». (المصطلح السعودي مش مستخدم في مصر.)
+  String get invoiceTitle => isEgypt ? 'فاتورة ضريبية' : 'فاتورة ضريبية مبسطة';
   String get taxAuthority => isEgypt ? 'مصلحة الضرائب المصرية' : 'هيئة الزكاة والضريبة والجمارك';
   int get vatNumberLength => isEgypt ? 9 : 15;
   int get weekStart => isEgypt ? DateTime.saturday : DateTime.sunday;

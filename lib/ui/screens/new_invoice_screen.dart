@@ -61,7 +61,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                 children: [
                   WHeader(
                     title: 'فاتورة جديدة',
-                    subtitle: 'فاتورة ضريبية مبسطة · ${arDate(DateTime.now())}',
+                    subtitle: '${app.profile.invoiceTitle} · ${arDate(DateTime.now())}',
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -47,7 +47,7 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
                 children: [
                   WHeader(
                     title: 'مراجعة الفاتورة',
-                    subtitle: 'فاتورة ضريبية مبسطة · ${arDate(DateTime.now())}',
+                    subtitle: '${app.profile.invoiceTitle} · ${arDate(DateTime.now())}',
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),

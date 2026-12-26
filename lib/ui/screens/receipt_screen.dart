@@ -98,7 +98,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       const SizedBox(height: 12),
                       _dotted(dim),
                       const SizedBox(height: 10),
-                      _kv('نوع الإيصال', 'فاتورة ضريبية مبسطة', inkColor, dim),
+                      _kv('نوع المستند', prof.invoiceTitle, inkColor, dim),
                       _kv('الرقم المسلسل', iso(i.number), inkColor, dim),
                       _kv('تاريخ الإصدار', arDateTime(i.issuedAt), inkColor, dim),
                       _kv('المشتري', i.customerName, inkColor, dim),
