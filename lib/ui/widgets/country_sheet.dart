@@ -40,6 +40,49 @@ class FlagBadge extends StatelessWidget {
   }
 }
 
+/// قايمة الدول نفسها — مفصولة عن الشيت عشان تتّرسم زي ما هي في التطبيق بالظبط
+/// (نفس الصفوف ونفس الاتجاه) من غير أي إعادة تركيب.
+class CountryList extends StatelessWidget {
+  final String selected;
+  final ValueChanged<String>? onPick;
+  const CountryList({super.key, required this.selected, this.onPick});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        for (final cs in kCountries)
+          if (cs.code == selected)
+            // الدولة المختارة: الصف كله ليه حالة اختيار خفيفة بلون التطبيق،
+            // والعلامة الصح صغيرة وهاديّة في آخره.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: p.acc.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(T.rBtnSm),
+              ),
+              child: SRow(
+                leading: FlagBadge(code: cs.code),
+                title: cs.name,
+                subtitle: '${cs.currencySymbol} · ${cs.vatLabel}',
+                trailing: WSym('check', size: 16, color: p.acc),
+                onTap: onPick == null ? null : () => onPick!(cs.code),
+              ),
+            )
+          else
+            SRow(
+              leading: FlagBadge(code: cs.code),
+              title: cs.name,
+              subtitle: '${cs.currencySymbol} · ${cs.vatLabel}',
+              onTap: onPick == null ? null : () => onPick!(cs.code),
+            ),
+      ],
+    );
+  }
+}
+
 /// شيت «الدولة والعملة» — كل صف فيه علم الدولة بدل أيقونة الكرة الأرضية.
 class CountrySheet extends StatelessWidget {
   const CountrySheet({super.key});
@@ -60,23 +103,13 @@ class CountrySheet extends StatelessWidget {
           Text('الدولة والعملة', style: ts(19, 600, p.ink)),
           const SizedBox(height: 8),
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final cs in kCountries)
-                  SRow(
-                    leading: FlagBadge(code: cs.code),
-                    title: cs.name,
-                    subtitle: '${cs.currencySymbol} · ${cs.vatLabel}',
-                    trailing:
-                        app.store.country == cs.code ? WSym('check', size: 22, color: p.ok) : null,
-                    onTap: () async {
-                      app.store.country = cs.code;
-                      await app.updateStore(app.store);
-                      if (context.mounted) Navigator.of(context).pop();
-                    },
-                  ),
-              ],
+            child: CountryList(
+              selected: app.store.country,
+              onPick: (code) async {
+                app.store.country = code;
+                await app.updateStore(app.store);
+                if (context.mounted) Navigator.of(context).pop();
+              },
             ),
           ),
         ],
