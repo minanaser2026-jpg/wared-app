@@ -4,6 +4,7 @@ import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
+import '../nav_metrics.dart';
 import '../widgets.dart';
 import 'import_items_screen.dart';
 import 'item_detail_screen.dart';
@@ -70,7 +71,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
         padding: EdgeInsets.only(
           top: MediaQuery.of(context).padding.top + 8,
           // شريط التنقل السفلي ٧٢ + هامشه ١٠ + شريط النظام + مساحة تنفّس.
-          bottom: 72 + 10 + MediaQuery.viewPaddingOf(context).bottom + 16),
+          bottom: NavHeightScope.bottomPadding(context)),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),

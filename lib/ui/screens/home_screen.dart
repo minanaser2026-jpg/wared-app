@@ -3,6 +3,7 @@ import '../../app.dart';
 import '../../core/format.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
+import '../nav_metrics.dart';
 import '../widgets.dart';
 import 'expense_sheet.dart';
 import 'new_invoice_screen.dart';
@@ -63,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: EdgeInsets.only(
           top: MediaQuery.of(context).padding.top + 8,
           // شريط التنقل السفلي ٧٢ + هامشه ١٠ + شريط النظام + مساحة تنفّس.
-          bottom: 72 + 10 + MediaQuery.viewPaddingOf(context).bottom + 16),
+          bottom: NavHeightScope.bottomPadding(context)),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),

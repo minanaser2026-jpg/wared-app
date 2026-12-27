@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app.dart';
+import 'nav_metrics.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'screens/home_screen.dart';
@@ -25,6 +26,17 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   late int _i = widget.initial;
   final GlobalKey<InvoicesScreenState> _invoicesKey = GlobalKey<InvoicesScreenState>();
+
+  /// ارتفاع شريط التنقل المقيس — بيتمرر للتابات عشان تحسب مساحة آخر عنصر صح.
+  final GlobalKey _navKey = GlobalKey();
+  double _navH = 0;
+
+  void _measureNav() {
+    final box = _navKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final h = box.size.height;
+    if (h > 0 && (h - _navH).abs() > 0.5 && mounted) setState(() => _navH = h);
+  }
 
   @override
   void initState() {
@@ -175,8 +187,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       },
       child: Scaffold(
         extendBody: true,
-        body: IndexedStack(index: _i, children: pages),
-        bottomNavigationBar: NavBar(index: _i, onTap: go, onAdd: _newInvoice),
+        body: NavHeightScope(
+          height: _navH,
+          child: Builder(builder: (ctx) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => _measureNav());
+            return IndexedStack(index: _i, children: pages);
+          }),
+        ),
+        bottomNavigationBar: KeyedSubtree(
+          key: _navKey,
+          child: NavBar(index: _i, onTap: go, onAdd: _newInvoice),
+        ),
       ),
     );
   }

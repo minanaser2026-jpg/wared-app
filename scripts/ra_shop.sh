@@ -121,6 +121,9 @@ adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
 adb shell svc power stayon true >/dev/null 2>&1
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
 adb shell wm dismiss-keyguard >/dev/null 2>&1
+# مقاس جهاز المستخدم بالظبط: 728x1578 بكثافة 320 وشريط تنقل بثلاث أزرار
+adb shell wm size 728x1578 >/dev/null 2>&1
+adb shell wm density 320 >/dev/null 2>&1
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
 adb shell am force-stop com.android.systemui >/dev/null 2>&1
 sleep 5
