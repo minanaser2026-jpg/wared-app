@@ -242,13 +242,29 @@ class Db {
     }
   }
 
+  /// إصلاح مرة واحدة: فواتير من غير عميل مسجّل (رقم صفر أو فاضي) بترجع لصاحبها
+  /// لو فيه عميل واحد بس بنفس الاسم المحفوظ على الفاتورة.
+  static Future<void> relinkOrphanInvoices(Database db) async {
+    try {
+      await db.rawUpdate('''
+        UPDATE invoices SET customer_id = (
+          SELECT c.id FROM customers c WHERE c.name = invoices.customer_name LIMIT 1)
+        WHERE (customer_id IS NULL OR customer_id = 0)
+          AND customer_name <> 'عميل نقدي'
+          AND (SELECT COUNT(*) FROM customers c2 WHERE c2.name = invoices.customer_name) = 1
+      ''');
+    } catch (_) {
+      // لو الجداول مش جاهزة، مفيش حاجة نصلحها
+    }
+  }
+
   static Future<Database> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
     final dbPath = path ?? p.join(await f.getDatabasesPath(), 'wared.db');
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 9,
+        version: 10,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -293,6 +309,11 @@ class Db {
             // فواتير الشراء بقت بتتزامن — فمحتاجة نفس أعمدة المزامنة والهوية.
             await _ensureSyncColumns(db);
             await _ensureUidColumns(db);
+          }
+          if (oldVersion < 10) {
+            // فواتير اتسجلت قبل إصلاح اختيار العميل كانت بتحمل رقم عميل صفر،
+            // فرصيد العميل فضل صفر. بنربطها بالعميل اللي اسمه مطابق ووحيد.
+            await relinkOrphanInvoices(db);
           }
           if (oldVersion < 2) {
             await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));

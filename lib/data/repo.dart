@@ -261,14 +261,13 @@ class Repo {
   }
 
   Future<int> balance(int customerId) async {
+    // المتبقي على العميل = مجموع (إجمالي الفاتورة - المدفوع فيها).
+    // الدفعات بتتوزّع على الفواتير لحظة تسجيلها وبتزوّد «paid» جوه الفاتورة،
+    // فطرح جدول payments كمان كان بيخصم الدفعة مرتين (فاتورة ٥٠٠ ودفعة ٢٠٠ كانت تطلع ١٠٠).
     final inv = await db.rawQuery(
         'SELECT COALESCE(SUM(total - paid),0) s FROM invoices WHERE customer_id = ? AND status != ?',
         [customerId, 'returned']);
-    final pay = await db.rawQuery(
-        'SELECT COALESCE(SUM(amount),0) s FROM payments WHERE customer_id = ?', [customerId]);
-    final fromInvoices = (inv.first['s'] as num).toInt();
-    final paidSeparately = (pay.first['s'] as num).toInt();
-    final result = fromInvoices - paidSeparately;
+    final result = (inv.first['s'] as num).toInt();
     return result < 0 ? 0 : result;
   }
 
@@ -365,10 +364,12 @@ class Repo {
         inclusive: store.taxInclusive,
       );
       final paidFull = draft.paymentMethod != 'credit';
+      // معرّف صفر معناه «مفيش عميل» — لو اتسجل صفر الفاتورة تختفي من رصيد العميل الحقيقي.
+      final custId = (draft.customerId ?? 0) == 0 ? null : draft.customerId;
       final inv = Invoice(
         storeId: store.id,
         seq: seq,
-        customerId: draft.customerId,
+        customerId: custId,
         customerName: draft.customerName,
         issuedAt: issued,
         subtotal: totals.subtotalMinor,
@@ -405,9 +406,7 @@ class Repo {
           'note': '',
         });
       }
-      final custUid2 = draft.customerId == null
-          ? null
-          : await uidFor('customers', draft.customerId!, tx: txn);
+      final custUid2 = custId == null ? null : await uidFor('customers', custId, tx: txn);
       final lineUids = <String>[];
       for (final l in draft.lines) {
         lineUids.add(await uidFor('items', l.itemId, tx: txn));
@@ -424,7 +423,7 @@ class Repo {
           'series': sync!.series,
           'seq': seq,
           'customer_uid': custUid2,
-          'customer_id': draft.customerId,
+          'customer_id': custId,
           'discount': draft.discount,
           'discount_type': draft.discountType,
           'discount_value': draft.discountValue,

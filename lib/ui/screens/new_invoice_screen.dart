@@ -523,7 +523,8 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
       builder: (_) => const CustomerPickerSheet(),
     );
     if (c == null) return;
-    setState(() => customer = c);
+    // «عميل نقدي» بيرجع بمعرّف صفر — يبقى الفاتورة بدون عميل مسجّل، مش مربوطة برقم صفر.
+    setState(() => customer = c.id == 0 ? null : c);
   }
 }
 
@@ -748,9 +749,12 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                             if (_name.text.trim().isEmpty) return;
                             final c = Customer(
                                 storeId: app.store.id, name: _name.text.trim(), phone: _phone.text.trim());
-                            await app.repo.saveCustomer(c);
+                            // المعرّف الجديد هو اللي بيرجع للفاتورة. قبل كده كان بيرجع بكائن
+                            // معرّفه صفر، فالفاتورة تتسجل على عميل مش موجود والرصيد يفضل صفر.
+                            final newId = await app.repo.saveCustomer(c);
                             if (!context.mounted) return;
-                            Navigator.of(context).pop(c);
+                            Navigator.of(context).pop(
+                                Customer(id: newId, storeId: app.store.id, name: c.name, phone: c.phone));
                           }),
                         ),
                         const SizedBox(width: 10),
