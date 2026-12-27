@@ -118,6 +118,7 @@ jobs:
             echo "ملف الإصدارات زي ما هو"
           else
             git commit -m "chore(update): ملف الإصدارات 1.0.3 (25) مع فرق 24 ← 25 [skip ci]"
+            git pull --rebase origin main || true
             git push
           fi
 
