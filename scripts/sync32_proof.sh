@@ -192,12 +192,24 @@ case "$T" in *"لا يراها أحد غيرك"*) rec "النص بيقول مح�
 case "$T" in *"درايف"*|*"Drive"*) rec "مفيش أي ذكر لتخزين خارجي في النص" "FAIL — $T";; *) rec "مفيش أي ذكر لتخزين خارجي في النص" "PASS";; esac
 
 echo "=== مزامنة يدوية: تصوير وهي شغّالة وبعد ما تخلص"
+# لازم يكون فيه تعديل حقيقي مستني الرفع، وإلا المزامنة بتخلص في أقل من ثانية
+# فما ينفعش نصورها وهي شغالة.
 mkdir -p screenshots/busy
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+go_home
+tap_text "الأصناف" >/dev/null 2>&1; sleep 2
+tap_text "إضافة صنف" >/dev/null 2>&1; sleep 3
+fill 0 "SyncItem"; fill 1 "2500"; fill 2 "2000"; fill 3 "7"
+tap_text "حفظ الصنف" >/dev/null 2>&1; sleep 3
+PENDING=$(texts); echo "PENDING: $PENDING"
+go_home
+open_sync || echo "SYNC-REOPEN-FAIL"
+sleep 2
 for i in 1 2 3; do swipe_up; done
 tap_text "زامن الآن" >/dev/null 2>&1
 B=$(texts)
 echo "BUSY: $B"
-for i in $(seq 1 16); do
+for i in $(seq 1 20); do
   adb exec-out screencap -p > "screenshots/busy/f_$(printf %02d "$i").png" 2>/dev/null
 done
 case "$B" in
