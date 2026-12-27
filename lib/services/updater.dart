@@ -38,14 +38,27 @@ class Updater {
     }
   }
 
-  /// آخر إصدار قال عنه المستخدم «لاحقًا» (بيتخزن على الجهاز نفسه).
+  /// آخر إصدار قال عنه المستخدم «لاحقًا» — بيتخزن مع وقت الضغط.
+  /// «لاحقًا» معناها تأجيل مش رفض دائم: بعد [skipWindow] الإشعار يرجع تاني،
+  /// عشان التحديث ما يضيعش لو المستخدم نسي.
+  static const Duration skipWindow = Duration(hours: 12);
+
   static Future<String?> skippedVersion() async {
     try {
       final dir = await getApplicationSupportDirectory();
       final f = File(p.join(dir.path, 'update_skip.txt'));
       if (!await f.exists()) return null;
-      final v = (await f.readAsString()).trim();
-      return v.isEmpty ? null : v;
+      final raw = (await f.readAsString()).trim();
+      if (raw.isEmpty) return null;
+      final parts = raw.split('|');
+      final v = parts.first.trim();
+      if (v.isEmpty) return null;
+      if (parts.length < 2) return null; // صيغة قديمة من غير وقت = خلصت مدتها
+      final at = int.tryParse(parts[1].trim());
+      if (at == null) return null;
+      final when = DateTime.fromMillisecondsSinceEpoch(at);
+      if (DateTime.now().difference(when) >= skipWindow) return null;
+      return v;
     } catch (_) {
       return null;
     }
@@ -54,7 +67,8 @@ class Updater {
   static Future<void> skipVersion(String version) async {
     try {
       final dir = await getApplicationSupportDirectory();
-      await File(p.join(dir.path, 'update_skip.txt')).writeAsString(version, flush: true);
+      await File(p.join(dir.path, 'update_skip.txt'))
+          .writeAsString('$version|${DateTime.now().millisecondsSinceEpoch}', flush: true);
     } catch (_) {}
   }
 

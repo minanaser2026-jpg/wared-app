@@ -4,7 +4,6 @@ import '../../services/updater.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
-import '../../services/system_insets.dart';
 
 /// شاشة تحديث التطبيق: تتحقق من ملف الإصدارات، وتنزّل الفرق فقط، وتبني النسخة
 /// الجديدة من الملف المثبت، وتسلّمها لأندرويد يثبّتها.
@@ -126,34 +125,86 @@ class _UpdateScreenState extends State<UpdateScreen> {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
+    final info = _info;
+    final busy = _phase == _Phase.downloading ||
+        _phase == _Phase.building ||
+        _phase == _Phase.installing;
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 20),
+                padding: EdgeInsets.only(
+                  top: MediaQuery.of(context).padding.top + 6,
+                  bottom: 18,
+                ),
                 children: [
-                  const WHeader(title: 'تحديث التطبيق', subtitle: 'التحقق من وجود تحديثات جديدة'),
+                  const WHeader(title: 'تحديث التطبيق', subtitle: 'آخر إصدار ونشوف إيه الجديد'),
+                  // ١) حالة التحديث: أيقونة كبيرة + الحالة + النسختين
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: WCard(
-                      padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + SystemInsets.scrollBottom(context, extra: 0)),
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Text('الإصدار المثبّت', style: ts(12.5, 600, p.ink3)),
-                              const Spacer(),
-                              Text(_installed.isEmpty ? '—' : _installed,
-                                  style: ts(14, 700, p.ink)),
+                              Container(
+                                width: 54,
+                                height: 54,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: p.accSoft,
+                                  borderRadius: BorderRadius.circular(17),
+                                ),
+                                child: WSym(
+                                  _phase == _Phase.upToDate ? 'verified' : 'system_update_alt',
+                                  size: 27,
+                                  color: p.acc,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(_statusText(),
+                                    style: ts(15.5, 700, p.ink, height: 1.35)),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 14),
-                          Text(_statusText(), style: ts(14.5, 600, p.ink)),
-                          if (_phase == _Phase.downloading) ...[
-                            const SizedBox(height: 12),
+                          const SizedBox(height: 18),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _kv(p, 'الإصدار المثبّت',
+                                    _installed.isEmpty ? '—' : _installed),
+                              ),
+                              Container(width: 1, height: 34, color: T.hair(p.brightness)),
+                              Expanded(
+                                child: _kv(
+                                    p,
+                                    'الإصدار الجديد',
+                                    info == null || !info.isNewer
+                                        ? (_phase == _Phase.upToDate ? '—' : '…')
+                                        : info.version),
+                              ),
+                              if (info != null && info.isNewer) ...[
+                                Container(width: 1, height: 34, color: T.hair(p.brightness)),
+                                Expanded(
+                                  child: _kv(
+                                    p,
+                                    'حجم التنزيل',
+                                    _size(info.hasPatch
+                                            ? (info.patchSize ?? 0)
+                                            : info.apkSize),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (busy) ...[
+                            const SizedBox(height: 16),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(6),
                               child: LinearProgressIndicator(
@@ -162,28 +213,18 @@ class _UpdateScreenState extends State<UpdateScreen> {
                                 backgroundColor: T.hair(p.brightness),
                               ),
                             ),
-                          ],
-                          if (_phase == _Phase.available && _info != null) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              'الإصدار الجديد: ${_info!.version}',
-                              style: ts(13, 500, p.ink3),
-                            ),
+                            if (_total > 0) ...[
+                              const SizedBox(height: 8),
+                              Text('${_size(_got)} من ${_size(_total)}',
+                                  style: ts(12.5, 500, p.ink3)),
+                            ],
                           ],
                           if (_phase == _Phase.failed && _error.isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 12),
                             Text(_error, style: ts(13, 500, p.ink3)),
                           ],
-                          if (_phase == _Phase.available || _phase == _Phase.failed) ...[
-                            const SizedBox(height: 18),
-                            WBtn(
-                              key: const Key('btn_update_now'),
-                              _phase == _Phase.available ? 'تنزيل وتثبيت' : 'إعادة المحاولة',
-                              onPressed: _phase == _Phase.available ? _start : _check,
-                            ),
-                          ],
                           if (_needsPermission) ...[
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             Text(
                               'اسمح للتطبيق بتثبيت التحديث من الإعدادات، ثم ارجع واضغط «تنزيل وتثبيت».',
                               style: ts(13, 500, p.ink3),
@@ -193,12 +234,75 @@ class _UpdateScreenState extends State<UpdateScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  // ٢) اللي اتغيّر في الإصدار الجديد
+                  if (info != null && info.notes.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: WCard(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('الجديد في ${info.version}',
+                                style: ts(15, 700, p.ink)),
+                            const SizedBox(height: 6),
+                            for (final n in info.notes)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 7),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 3),
+                                      child: WSym('check_circle', size: 16, color: p.ok),
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Text(n,
+                                          style: ts(13.5, 500, p.ink2, height: 1.45)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            const SizedBox(height: 4),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (_phase == _Phase.available || _phase == _Phase.failed) ...[
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: WBtn(
+                        key: const Key('btn_update_now'),
+                        _phase == _Phase.available ? 'تنزيل وتثبيت' : 'إعادة المحاولة',
+                        height: 54,
+                        onPressed: _phase == _Phase.available ? _start : _check,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// خانة صغيرة: عنوان فوق وقيمة تحت.
+  Widget _kv(Pal p, String label, String value) {
+    return Column(
+      children: [
+        Text(value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ts(14.5, 700, p.ink)),
+        const SizedBox(height: 4),
+        Text(label, style: ts(11.5, 500, p.ink3)),
+      ],
     );
   }
 

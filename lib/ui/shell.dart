@@ -95,26 +95,38 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// وبيحترم «لاحقًا» لنفس الإصدار.
   bool _checkingUpdate = false;
 
-  Future<void> _maybeShowUpdate() async {
+  /// محاولات الفحص عند الفتح: الملف بيتخدّم من كاش، فممكن أول قراءة ترجع
+  /// نسخة قديمة — بنعيد المحاولة كام مرة بدل ما الإشعار يضيع.
+  Future<void> _maybeShowUpdate({int attempts = 3}) async {
     if (_checkingUpdate) return;
     _checkingUpdate = true;
     try {
       if (await Updater.installedFromPlay()) return;
-      final info = await Updater.check();
+      UpdateInfo? info;
+      for (var i = 0; i < attempts; i++) {
+        info = await Updater.check();
+        if (info != null && info.isNewer) break;
+        if (i < attempts - 1) await Future<void>.delayed(const Duration(seconds: 4));
+      }
+      final found = info;
+      debugPrint('UPDATE> فحص: ${found == null ? 'مفيش رد' : '${found.version} مقابل ${found.installedVersion} newer=${found.isNewer} patch=${found.hasPatch} apk=${found.hasApk}'}');
       if (info == null || !info.isNewer) return;
       if (!info.hasPatch && !info.hasApk) return;
-      if (await Updater.skippedVersion() == info.version) return;
+      final upd = found!;
+      final skipped = await Updater.skippedVersion();
+      debugPrint('UPDATE> متخطّى=$skipped');
+      if (skipped == upd.version) return;
       if (!mounted) return;
       await showUpdateNotice(
         context,
-        info,
+        upd,
         onNow: () {
           Navigator.of(context).pop();
           Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => const UpdateScreen(autoStart: true)));
         },
         onLater: () {
-          Updater.skipVersion(info.version);
+          Updater.skipVersion(upd.version);
           Navigator.of(context).pop();
         },
       );
