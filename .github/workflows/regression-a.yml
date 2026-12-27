@@ -1,0 +1,143 @@
+name: regression-a
+
+# بنود الانحدار اللي مش محتاجة حساب: شريط التنقل، زر الرجوع، صفوف الإعدادات، اسم المحل.
+# كل بند في وظيفة لوحده عشان لو المحاكي وقع يقع بند واحد بس.
+# بتشتغل على ملف النسخة المنشورة 1.0.8 (31) نفسه.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps: &steps
+      - uses: actions/checkout@v4
+      - name: تنزيل ملف النسخة المنشورة 1.0.8 (31)
+        run: |
+          mkdir -p out
+          curl -sSL -o out/a.apk "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.8-31/wared-1.0.8-31-x86_64.apk"
+          ls -l out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: تشغيل البند
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: bash scripts/ra_nav.sh "$GITHUB_WORKSPACE/out/a.apk"
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-ra-nav
+          path: screenshots/
+          if-no-files-found: warn
+
+  back:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: تنزيل ملف النسخة المنشورة 1.0.8 (31)
+        run: |
+          mkdir -p out
+          curl -sSL -o out/a.apk "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.8-31/wared-1.0.8-31-x86_64.apk"
+          ls -l out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: تشغيل البند
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: bash scripts/ra_back.sh "$GITHUB_WORKSPACE/out/a.apk"
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-ra-back
+          path: screenshots/
+          if-no-files-found: warn
+
+  sheet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: تنزيل ملف النسخة المنشورة 1.0.8 (31)
+        run: |
+          mkdir -p out
+          curl -sSL -o out/a.apk "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.8-31/wared-1.0.8-31-x86_64.apk"
+          ls -l out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: تشغيل البند
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: bash scripts/ra_sheet.sh "$GITHUB_WORKSPACE/out/a.apk"
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-ra-sheet
+          path: screenshots/
+          if-no-files-found: warn
+
+  shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: تنزيل ملف النسخة المنشورة 1.0.8 (31)
+        run: |
+          mkdir -p out
+          curl -sSL -o out/a.apk "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.8-31/wared-1.0.8-31-x86_64.apk"
+          ls -l out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: تشغيل البند
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: bash scripts/ra_shop.sh "$GITHUB_WORKSPACE/out/a.apk"
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-ra-shop
+          path: screenshots/
+          if-no-files-found: warn
