@@ -1,39 +1,47 @@
 {
-  "version": "1.0.3",
-  "build": 26,
+  "version": "1.0.4",
+  "build": 27,
+  "notes": [
+    "إشعار تحديث جديد يظهر عند فتح التطبيق، وفيه حجم التحديث وما الجديد فيه",
+    "زر «لاحقًا» يخفي الإشعار لنفس الإصدار، والفحص اليدوي من الإعدادات شغال",
+    "التحديث الذاتي بيتوقف تلقائيًا لو التطبيق متثبّت من جوجل بلاي",
+    "إصلاح تغطية شريط تنقل النظام لآخر الشاشات والقوائم والنوافذ",
+    "صف الضريبة في الإعدادات بقى يعرض الاختيارات قبل التغيير",
+    "شاشة بيانات المحل بشكل جديد، واسم المحل وعنوانه يظهران على الرئيسية فورًا"
+  ],
   "apks": {
     "arm64": {
-      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.3-26/wared-1.0.3-26-arm64.apk",
-      "sha256": "ba20f419ba900627b8f30a1f5871fabe54ec683ef557be0655e005b619b28a78",
+      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.4-27/wared-1.0.4-27-arm64.apk",
+      "sha256": "379b363bb69de2db61316aa5eb5b6157321143f521d4733488cf8176ed3bb52d",
       "size": 37086403
     },
     "armv7": {
-      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.3-26/wared-1.0.3-26-armv7.apk",
-      "sha256": "48102f3e60039d8d3f0aa9c6e2ca39f588a4a275b5943691dddc7b48cb545911",
-      "size": 35427327
+      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.4-27/wared-1.0.4-27-armv7.apk",
+      "sha256": "ba79fb82407c506ead3a4047400f758e73ae72362a5f2196132d54855c12f304",
+      "size": 35443711
     },
     "x86_64": {
-      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.3-26/wared-1.0.3-26-x86_64.apk",
-      "sha256": "8196827f4d9c5d5261d8c91ff9e1a9053ebc1dfb16663ec0ab90e0f93400b7a2",
+      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.4-27/wared-1.0.4-27-x86_64.apk",
+      "sha256": "0bf69d4415092c451e57197dc65d74f851fe13eeb430eeeed8600b544712e388",
       "size": 38453223
     }
   },
   "patches": {
-    "1.0.2": {
+    "1.0.3": {
       "arm64": {
-        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.3-26/wared-1.0.2-1.0.3-arm64.wrdp",
-        "sha256": "3c61ad5a2a093363f905ccae38eaac9c1d0916e61e7d80d175a4d2a634ca0e59",
-        "size": 143152
+        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.4-27/wared-1.0.3-1.0.4-arm64.wrdp",
+        "sha256": "ded8e162396891b955d16621dc98e7d94322fd900b5ce37b443d6c83101135fd",
+        "size": 14036089
       },
       "armv7": {
-        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.3-26/wared-1.0.2-1.0.3-armv7.wrdp",
-        "sha256": "b1f087394ab25d0e397dd474bf1bee7f43756ca5ec676217b7d8b9e9b24c7f1f",
-        "size": 138859
+        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.4-27/wared-1.0.3-1.0.4-armv7.wrdp",
+        "sha256": "c96121b6e49503c8fb648cd7707cbb5d4a83f4bacbc7b871664de60395d81d29",
+        "size": 15070628
       },
       "x86_64": {
-        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.3-26/wared-1.0.2-1.0.3-x86_64.wrdp",
-        "sha256": "0cc22a8cee982b4a7d81fb9ef2727d1c3a32021f99cb0dcb8ab8dca46217750c",
-        "size": 160396
+        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.4-27/wared-1.0.3-1.0.4-x86_64.wrdp",
+        "sha256": "0f3ca10e0d9623befdfc7a1fba9be2a023b9766e94b6e5d9c2515ca8561d5a81",
+        "size": 14388968
       }
     }
   }
