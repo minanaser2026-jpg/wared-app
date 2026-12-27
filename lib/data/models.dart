@@ -14,6 +14,7 @@ class Store {
   String printerMac;   // عنوان الطابعة الحرارية المحفوظة
   String printerName;  // اسمها زي ما ظاهر في التليفون
   int paperMm;         // عرض ورق الإيصال: ٥٨ أو ٨٠ مم
+  bool autoSync;       // المزامنة التلقائية (مفعّلة افتراضيًا)
   DateTime createdAt;
 
   Store({
@@ -32,6 +33,7 @@ class Store {
     this.printerMac = '',
     this.printerName = '',
     this.paperMm = 80,
+    this.autoSync = true,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime(2026);
 
@@ -51,6 +53,7 @@ class Store {
         'printer_mac': printerMac,
         'printer_name': printerName,
         'paper_mm': paperMm,
+        'auto_sync': autoSync ? 1 : 0,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -70,6 +73,7 @@ class Store {
         printerMac: (m['printer_mac'] ?? '') as String,
         printerName: (m['printer_name'] ?? '') as String,
         paperMm: (m['paper_mm'] ?? 80) as int,
+        autoSync: (m['auto_sync'] ?? 1) == 1,
         createdAt: DateTime.parse((m['created_at'] ?? '2026-01-01') as String),
       );
 }

@@ -22,13 +22,14 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
   late int _i = widget.initial;
   final GlobalKey<InvoicesScreenState> _invoicesKey = GlobalKey<InvoicesScreenState>();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (AppScope.of(context).store.name.isEmpty) {
@@ -36,8 +37,31 @@ class _ShellState extends State<Shell> {
             builder: (_) => const OnboardingScreen()));
         return;
       }
+      _maybeAutoSync();
       _maybeShowUpdate();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // رجوع التطبيق للمقدمة = «فتح التطبيق» برضه: مزامنة تلقائية لو مفعّلة.
+    if (state == AppLifecycleState.resumed) _maybeAutoSync();
+  }
+
+  /// مزامنة تلقائية عند فتح التطبيق — بتشتغل بس لو المستخدم مسجّل دخول
+  /// ومفعّل المزامنة التلقائية (الكنترولر بيتحقق من الاتنين).
+  void _maybeAutoSync() {
+    try {
+      AppScope.of(context).sync.autoSyncNow();
+    } catch (_) {
+      // أي فشل هنا ميمنعش فتح التطبيق
+    }
   }
 
   /// إشعار التحديث عند فتح التطبيق. بيتوقف خالص لو التطبيق متثبّت من جوجل بلاي،

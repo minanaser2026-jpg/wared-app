@@ -138,12 +138,21 @@ APK="$1"
 EMAIL="${2:-waredqa$(date +%s)@example.com}"
 PASS="${3:-Wared2026qa}"
 
+airplane_on()  { adb shell cmd connectivity airplane-mode enable  >/dev/null 2>&1; adb shell svc wifi disable >/dev/null 2>&1; adb shell svc data disable >/dev/null 2>&1; sleep 4; }
+airplane_off() { adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1; adb shell svc wifi enable  >/dev/null 2>&1; sleep 6; }
+open_sync() {
+  tap_frac 10 9
+  sleep 3
+  tap_text "المزامنة السحابية" || { swipe_up; tap_text "المزامنة السحابية"; }
+  sleep 3
+}
+
 echo "=== انتظار المحاكي"
 adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adb shell settings put secure accessibility_enabled 1 >/dev/null 2>&1
-adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1
+airplane_off
 
 echo "=== تثبيت النسخة"
 ls -la "$APK" || { echo "APK MISSING"; exit 1; }
@@ -161,17 +170,11 @@ tap_text "ابدأ"
 sleep 5
 shot home
 
-echo "=== الإعدادات ← المزامنة السحابية"
-tap_frac 10 9
-sleep 3
-swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 2; }
-tap_text "المزامنة السحابية" || { swipe_up; tap_text "المزامنة السحابية"; }
-sleep 3
+echo "=== الإعدادات ← المزامنة السحابية ← حساب جديد"
+open_sync
 shot sync_signin
 echo "SIGNIN-SCREEN: $(texts)"
-
-echo "=== إنشاء حساب جديد على السحابة"
-tap_text "إنشاء حساب" || tap_text "ليس لديك حساب؟ أنشئ حسابًا"
+tap_text "إنشاء حساب"
 sleep 2
 fill 0 "$EMAIL"; fill 1 "$PASS"
 shot signin_filled
@@ -188,26 +191,12 @@ done
 shot after_signin
 if [ "$SIGNED" != "1" ]; then echo "SYNC-PROOF-FAILED (sign-in)"; exit 1; fi
 
-echo "=== صنف محلي قبل المزامنة (عشان الرقم يبان في النتيجة)"
-adb shell input keyevent 4; sleep 2   # رجوع من شاشة المزامنة
-adb shell input keyevent 4; sleep 2   # رجوع من الإعدادات
-tap_text "الأصناف"
-sleep 3
-tap_text "إضافة صنف"
-sleep 3
-fill 0 "أرز"
-fill 1 "2500"; fill 2 "1500"; fill 3 "20"; fill 4 "5"
-shot item_filled
-tap_text "حفظ الصنف"
-sleep 3
-shot after_item
-echo "AFTER-ITEM: $(texts)"
+echo "=== الشاشة بعد الدخول: المفتاح والشرح موجودين"
+sleep 8
+shot sync_screen
+echo "SYNC-SCREEN: $(texts)"
 
-echo "=== زامن الآن (والنت شغال)"
-tap_frac 10 9
-sleep 3
-tap_text "المزامنة السحابية" || { swipe_up; tap_text "المزامنة السحابية"; }
-sleep 3
+echo "=== زامن الآن (يدوي) ← شاشة النجاح"
 tap_text "زامن الآن"
 OK_STATE=0
 for _i in $(seq 1 45); do
@@ -220,21 +209,42 @@ for _i in $(seq 1 45); do
 done
 shot sync_success
 echo "SUCCESS-SCREEN: $(texts)"
-
-echo "=== رجوع للرئيسية من شاشة النجاح"
 tap_text "رجوع للرئيسية"
 sleep 4
 shot home_after_success
 
-echo "=== فشل مقصود: وضع الطيران"
-adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1
-adb shell svc wifi disable >/dev/null 2>&1
-adb shell svc data disable >/dev/null 2>&1
+echo "=== النت مقطوع + صنف جديد: المزامنة التلقائية بتحاول وتفشل بهدوء"
+airplane_on
+tap_text "الأصناف"
+sleep 3
+tap_text "إضافة صنف"
+sleep 3
+fill 0 "أرز"
+fill 1 "2500"; fill 2 "1500"; fill 3 "20"; fill 4 "5"
+tap_text "حفظ الصنف"
+sleep 8
+shot item_saved_offline
+open_sync
 sleep 4
-tap_frac 10 9
-sleep 3
-tap_text "المزامنة السحابية" || { swipe_up; tap_text "المزامنة السحابية"; }
-sleep 3
+shot pending_offline
+PENDING_OFF=$(texts)
+echo "PENDING-OFFLINE-SCREEN: $PENDING_OFF"
+
+echo "=== رجوع النت: المزامنة التلقائية بتشتغل لوحدها من غير أي ضغط"
+airplane_off
+AUTO=0
+for _i in $(seq 1 30); do
+  sleep 3
+  t=$(texts)
+  case "$t" in
+    *"من ثواني"*) AUTO=1; echo "AUTO-SYNC-RAN"; break ;;
+  esac
+done
+shot auto_after_network
+echo "AUTO-SCREEN: $(texts)"
+
+echo "=== فشل مقصود بالضغط اليدوي"
+airplane_on
 tap_text "زامن الآن"
 FAIL_STATE=0
 for _i in $(seq 1 45); do
@@ -247,13 +257,36 @@ for _i in $(seq 1 45); do
 done
 shot sync_failure
 echo "FAILURE-SCREEN: $(texts)"
-adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1
-adb shell svc wifi enable >/dev/null 2>&1
-sleep 5
 
-echo "=== رجوع للرئيسية من شاشة الفشل"
+echo "=== رجوع النت + «حاول مرة أخرى»"
+airplane_off
+tap_text "حاول مرة أخرى"
+RETRY=0
+for _i in $(seq 1 45); do
+  t=$(texts)
+  case "$t" in
+    *"تمت المزامنة بنجاح"*) RETRY=1; echo "RETRY-SUCCESS"; break ;;
+  esac
+  sleep 2
+done
+shot retry_success
 tap_text "رجوع للرئيسية"
 sleep 4
+
+echo "=== الشرح والتصدير"
+open_sync
+swipe_up; swipe_up
+sleep 2
+shot how_it_works
+echo "HOW-SCREEN: $(texts)"
+tap_text "تنزيل نسخة من بياناتي"
+sleep 6
+shot export_sheet
+echo "EXPORT-SCREEN: $(texts)"
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 2
 
 echo "=== زر + في وسط شريط التنقل"
 tap_center_add
@@ -269,8 +302,8 @@ done
 shot center_add
 echo "CENTER-ADD-SCREEN: $(texts)"
 
-echo "=== النتيجة: SUCCESS=$OK_STATE FAILURE=$FAIL_STATE CENTER_ADD=$NEWINV EMAIL=$EMAIL VERSION=$(version_now)"
-if [ "$OK_STATE" = "1" ] && [ "$FAIL_STATE" = "1" ] && [ "$NEWINV" = "1" ]; then
+echo "=== النتيجة: SUCCESS=$OK_STATE AUTO=$AUTO FAILURE=$FAIL_STATE RETRY=$RETRY CENTER_ADD=$NEWINV EMAIL=$EMAIL VERSION=$(version_now)"
+if [ "$OK_STATE" = "1" ] && [ "$AUTO" = "1" ] && [ "$FAIL_STATE" = "1" ] && [ "$NEWINV" = "1" ]; then
   echo "SYNC-PROOF-OK"
   exit 0
 fi

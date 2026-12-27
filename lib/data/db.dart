@@ -248,7 +248,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 7,
+        version: 8,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -258,6 +258,7 @@ class Db {
           await _ensureSyncColumns(db);
           await _ensureUidColumns(db);
           await _ensurePrinterColumns(db);
+          await _ensureAutoSyncColumn(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -281,6 +282,9 @@ class Db {
           if (oldVersion < 6) {
             await _ensurePrinterColumns(db);
           }
+          if (oldVersion < 8) {
+            await _ensureAutoSyncColumn(db);
+          }
           if (oldVersion < 7) {
             // فواتير الشراء بقت بتتزامن — فمحتاجة نفس أعمدة المزامنة والهوية.
             await _ensureSyncColumns(db);
@@ -298,6 +302,15 @@ class Db {
       ),
     );
     return _db!;
+  }
+
+  /// عمود المزامنة التلقائية (إصدار ٨): مفعّلة افتراضيًا.
+  static Future<void> _ensureAutoSyncColumn(Database db) async {
+    try {
+      await db.execute('ALTER TABLE stores ADD COLUMN auto_sync INTEGER NOT NULL DEFAULT 1');
+    } catch (_) {
+      // العمود موجود بالفعل
+    }
   }
 
   /// أعمدة الطابعة (إصدار ٦): الطابعة المحفوظة ومقاس الورق.

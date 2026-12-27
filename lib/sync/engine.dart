@@ -31,6 +31,10 @@ class SyncEngine {
   String deviceId = '';
   String series = 'A';
 
+  /// بيتنادى بعد أي تعديل محلي بيتسجل في الطابور — المزامنة التلقائية بتسمعه
+  /// عشان ترفع بعد كل حفظ من غير ما المستخدم يدوس حاجة.
+  void Function()? onLocalChange;
+
   SyncEngine({
     required this.db,
     required this.remote,
@@ -231,6 +235,7 @@ class SyncEngine {
       },
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
+    onLocalChange?.call();
     return op;
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:sqflite/sqflite.dart';
+import 'core/format.dart';
 import 'core/tax.dart';
 import 'data/db.dart';
 import 'data/models.dart';
@@ -28,7 +29,21 @@ class AppState extends ChangeNotifier {
     store = await Repo.loadStore(db!);
     repo = Repo(db!, store);
     repo.sync = await _buildSync(db!);
-    sync = SyncController(repo.sync!);
+    sync = SyncController(
+      repo.sync!,
+      autoSync: store.autoSync,
+      onAutoSyncChanged: (v) async {
+        store.autoSync = v;
+        await repo.saveStore(store);
+        notifyListeners();
+      },
+    );
+    // أي حفظ محلي بيبلّغ المزامنة التلقائية (بعد مهلة قصيرة تجمع الحفظات).
+    repo.sync!.onLocalChange = sync.scheduleAfterSave;
+    // إشعار صغير بعد كل مزامنة تلقائية — من غير ما يوقف المستخدم في شغله.
+    sync.onAutoSynced = showSyncToast;
+    // الجلسة المحفوظة: من غير كده التطبيق يفتح «مسجّل دخول» والمزامنة مش موصولة.
+    await sync.restoreSession();
     mode = store.themeMode == 'light'
         ? ThemeMode.light
         : store.themeMode == 'dark'
@@ -85,6 +100,51 @@ class AppState extends ChangeNotifier {
   }
 }
 
+/// ماسنجر عام: إشعار صغير غير معطّل لأي شاشة، بيظهر لما المزامنة التلقائية تخلص.
+final GlobalKey<ScaffoldMessengerState> appMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// إشعار صغير (مش بيوقف الشغل) بيقول إن المزامنة التلقائية خلصت وإيه اللي اتحرك.
+void showSyncToast(int pushed, int pulled) {
+  final m = appMessengerKey.currentState;
+  if (m == null) return;
+  final p = Pal(Theme.of(m.context).brightness);
+  final detail = (pushed == 0 && pulled == 0)
+      ? 'لا يوجد جديد'
+      : 'رُفع ${iso(pushed)} ونُزّل ${iso(pulled)} من التعديلات';
+  m.hideCurrentSnackBar();
+  m.showSnackBar(SnackBar(
+    duration: const Duration(seconds: 3),
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: p.ink,
+    margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    content: Row(
+      children: [
+        Icon(Icons.check_circle_rounded, size: 20, color: p.ok),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('تمت المزامنة',
+                  style: TextStyle(
+                      fontFamily: 'Rubik',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: p.surf)),
+              const SizedBox(height: 2),
+              Text(detail,
+                  style: TextStyle(
+                      fontFamily: 'Rubik', fontSize: 12, height: 1.4, color: p.surf)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ));
+}
+
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
   static AppState of(BuildContext context) {
@@ -115,6 +175,7 @@ class WaredApp extends StatelessWidget {
       child: AnimatedBuilder(
         animation: state,
         builder: (context, _) => MaterialApp(
+          scaffoldMessengerKey: appMessengerKey,
           title: 'وارد',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light),
