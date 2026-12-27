@@ -91,6 +91,15 @@ class AppScope extends InheritedNotifier<AppState> {
     assert(s != null, 'AppScope غير موجود');
     return s!;
   }
+
+  /// زي of لكن بيسجّل اعتماد الشاشة على حالة التطبيق، فأي تغيير في بيانات
+  /// المحل (زي الاسم والعنوان بعد الإعداد) بيتحدّث على الشاشة على طول.
+  /// تُستخدم جوه build فقط.
+  static AppState watch(BuildContext context) {
+    final s = context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier;
+    assert(s != null, 'AppScope غير موجود');
+    return s!;
+  }
 }
 
 class WaredApp extends StatelessWidget {

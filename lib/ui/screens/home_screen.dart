@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
+    final app = AppScope.watch(context);
     final p = Pal.of(context);
     final store = app.store;
     final cur = app.profile.currencySymbol;
