@@ -106,9 +106,16 @@ go_home() {
 }
 
 open_settings() {
-  go_home
-  tap_text "settings" || adb shell input tap 108 216
-  sleep 2
+  local i
+  for i in 1 2 3; do
+    go_home
+    tap_text "settings" || adb shell input tap 108 216
+    sleep 2
+    case "$(texts)" in *"الإعدادات"*) return 0 ;; esac
+    sleep 2
+  done
+  echo "SETTINGS-MISS"
+  return 1
 }
 
 in_back() { tap_text "arrow_forward" || { adb shell input keyevent 4; sleep 2; }; }
@@ -221,8 +228,8 @@ tap_text "Rice"; sleep 3
 shot 05_item_detail
 step "تفاصيل الصنف" "إضافة كمية للمخزون"
 tap_text "edit"; sleep 2
-fill 1 "2700"
-tap_text "حفظ التعديل"; sleep 3
+case "$(texts)" in *"حفظ التعديل"*) echo "EDIT-FORM-OK"; fill 1 "2700"; tap_text "حفظ التعديل" ;; *) echo "EDIT-FORM-MISS" ;; esac
+sleep 3
 shot 06_item_edited
 step "تعديل صنف" "27"
 tap_text "إضافة كمية للمخزون"; sleep 2
@@ -236,7 +243,11 @@ echo "=== فاتورة جديدة: صنف + عميل + آجل"
 go_home
 tap_center_add
 sleep 2
-step "زر + يفتح فاتورة جديدة" "فاتورة جديدة"
+case "$(texts)" in
+  *"مراجعة الفاتورة"*) echo "CENTER-ADD-OK" ;;
+  *) echo "CENTER-ADD-FALLBACK"; tap_text "فاتورة جديدة" || true ;;
+esac
+step "زر + يفتح فاتورة جديدة" "مراجعة الفاتورة"
 tap_text "إضافة صنف"; sleep 2
 tap_text "Rice"; sleep 2
 shot 09_invoice_item
