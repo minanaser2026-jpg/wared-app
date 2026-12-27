@@ -102,6 +102,8 @@ fill() {  # fill <index> <latin text>
   sleep 1
   adb shell input text "$s"
   sleep 1
+  adb shell input keyevent 4 >/dev/null 2>&1
+  sleep 1
   echo "FIELD$idx -> $(texts | head -c 200)"
 }
 
@@ -138,29 +140,40 @@ sleep 4
 echo "SCREEN2: $(texts)"
 shot home
 
+echo "=== صنف جديد من شاشة الأصناف"
+tap_text "الأصناف"
+sleep 3
+shot items_empty
+echo "ITEMS: $(texts)"
+tap_text "إضافة صنف"
+sleep 3
+shot new_item
+echo "NEW-ITEM: $(texts)"
+fill 0 "Rice"
+fill 1 "25"
+fill 2 "20"
+fill 3 "50"
+shot new_item_filled
+echo "NEW-ITEM-FILLED: $(texts)"
+tap_text "حفظ الصنف"
+sleep 3
+echo "AFTER-SAVE-ITEM: $(texts)"
+shot items_with_item
+
 echo "=== فاتورة بيع"
+tap_text "الرئيسية"
+sleep 2
 tap_text "فاتورة جديدة"
 sleep 3
 shot invoice_empty
+echo "INVOICE: $(texts)"
 tap_text "إضافة صنف"
 sleep 3
-shot item_sheet
-echo "ITEM-SHEET: $(texts)"
-tap_text "اسم الصنف"
-adb shell input text "Rice"
-sleep 1
-tap_text "سعر البيع"
-adb shell input text "25"
-sleep 1
-shot item_filled
-tap_text "حفظ الصنف"
-sleep 3
-echo "AFTER-ITEM: $(texts)"
-shot item_saved
-
-tap_text "أرز مصري" || tap_text "Rice"
+echo "PICKER: $(texts)"
+tap_text "Rice"
 sleep 2
 shot invoice_with_item
+echo "INVOICE-WITH-ITEM: $(texts)"
 tap_text "مراجعة الفاتورة"
 sleep 3
 shot review
