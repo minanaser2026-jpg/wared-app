@@ -46,7 +46,7 @@ jobs:
       - name: فحص التوقيع (نفس المفتاح المنشور)
         run: |
           set +e
-          EXPECT="ed9ef113aa10e04ef9b4c173a5539dbf63f8b654c825149b844e19dbd52d3"
+          EXPECT="ed9ef113aa10e04ef9b4c173a5539dbf63f8b654c835825149b844e19dbd52d3"
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | tail -1)
           if [ -n "$APKSIGNER" ]; then
             echo "using $APKSIGNER"
