@@ -231,7 +231,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
         decoration: BoxDecoration(
           color: p.surf,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),

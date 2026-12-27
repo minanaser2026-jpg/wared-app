@@ -58,7 +58,6 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(

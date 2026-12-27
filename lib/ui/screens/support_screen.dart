@@ -17,7 +17,6 @@ class SupportScreen extends StatelessWidget {
     final p = Pal.of(context);
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [

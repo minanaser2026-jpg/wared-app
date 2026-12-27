@@ -69,7 +69,6 @@ class _PrinterScreenState extends State<PrinterScreen> {
     final store = app.store;
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [

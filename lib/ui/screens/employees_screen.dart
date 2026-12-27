@@ -132,6 +132,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final p = Pal.of(context);
     final app = AppScope.of(context);
     final ok = await showDialog<bool>(
+      useSafeArea: true,
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,
@@ -208,7 +209,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       isScrollControlled: true,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setLocal) => Container(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
           decoration: BoxDecoration(
             color: p.surf,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),

@@ -58,7 +58,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [
@@ -101,11 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle:
                           '${prof.vatLabel} · ${s.taxInclusive ? 'السعر شامل الضريبة' : 'الضريبة تُضاف'}',
                       showChevron: true,
-                      onTap: () async {
-                        s.taxInclusive = !s.taxInclusive;
-                        await app.updateStore(s);
-                        setState(() {});
-                      },
+                      onTap: _pickTax,
                     ),
                     const WDivider(),
                     SRow(
@@ -335,6 +330,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// اختيار طريقة الضريبة: السعر شامل أو تُضاف عليه. مفيش تغيير غير لما يختار.
+  Future<void> _pickTax() async {
+    final app = AppScope.of(context);
+    final p = Pal.of(context);
+    final s = app.store;
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
+        decoration: BoxDecoration(
+          color: p.surf,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('الضريبة', style: ts(19, 600, p.ink)),
+            const SizedBox(height: 8),
+            for (final e in {true: 'السعر شامل الضريبة', false: 'الضريبة تُضاف على السعر'}.entries)
+              SRow(
+                key: Key('tax_option_${e.key}'),
+                icon: 'percent',
+                title: e.value,
+                trailing: s.taxInclusive == e.key ? WSym('check', size: 22, color: p.ok) : null,
+                onTap: () async {
+                  s.taxInclusive = e.key;
+                  await app.updateStore(s);
+                  if (mounted) Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   Future<void> _pickTheme() async {
     final app = AppScope.of(context);
     final p = Pal.of(context);
@@ -342,7 +375,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
         decoration: BoxDecoration(
           color: p.surf,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
@@ -374,7 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
         decoration: BoxDecoration(
           color: p.surf,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
@@ -412,6 +445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final vat = TextEditingController(text: s.vatNumber);
     final p = Pal.of(context);
     final ok = await showDialog<bool>(
+      useSafeArea: true,
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,
@@ -463,6 +497,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final sync = app.sync;
     final signedIn = sync.email != null;
     final first = await showDialog<bool>(
+      useSafeArea: true,
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,
@@ -481,6 +516,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (first != true || !mounted) return;
     final second = await showDialog<bool>(
+      useSafeArea: true,
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,

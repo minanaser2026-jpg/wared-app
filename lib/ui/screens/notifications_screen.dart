@@ -38,7 +38,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final n = Notifications.instance;
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [

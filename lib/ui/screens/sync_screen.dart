@@ -73,7 +73,6 @@ class _SyncScreenState extends State<SyncScreen> {
     if (c.email == null) return _signIn(context, p, c);
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [

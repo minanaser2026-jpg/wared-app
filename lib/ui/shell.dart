@@ -77,6 +77,7 @@ class _ShellState extends State<Shell> {
   /// زر الرجوع في أندرويد: جوه التطبيق بيرجع خطوة، وعلى الرئيسية بيسأل الأول.
   Future<bool> _confirmExit() async {
     final r = await showDialog<bool>(
+      useSafeArea: true,
       context: context,
       builder: (ctx) {
         final p = Pal.of(ctx);

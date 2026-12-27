@@ -51,7 +51,6 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
@@ -150,6 +149,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final p = Pal.of(context);
     final app = AppScope.of(context);
     final ok = await showDialog<bool>(
+      useSafeArea: true,
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,

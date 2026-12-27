@@ -204,6 +204,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     final reason = TextEditingController();
     final p = Pal.of(context);
     final ok = await showDialog<bool>(
+      useSafeArea: true,
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,

@@ -127,7 +127,6 @@ class _UpdateScreenState extends State<UpdateScreen> {
     final p = Pal.of(context);
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: Column(
           children: [
             Expanded(

@@ -38,7 +38,6 @@ class _AuditScreenState extends State<AuditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
