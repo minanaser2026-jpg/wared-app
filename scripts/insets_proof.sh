@@ -190,5 +190,43 @@ sleep 3
 swipe_up; swipe_up; swipe_up
 shot settings_bottom_gesture
 
+echo "=== شريط ثلاث أزرار: كل زر في الشريط بيفتح شاشته، وزر + بيفتح فاتورة جديدة"
+set_navbar 0
+adb shell am force-stop com.wared.app >/dev/null 2>&1
+sleep 2
+adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
+sleep 8
+tab_check() {
+  local label="$1" want="$2"
+  tap_text "$label"
+  sleep 3
+  local t; t=$(texts)
+  case "$t" in
+    *"$want"*) echo "TAB-OK $label"; return 0 ;;
+    *) echo "TAB-FAIL $label — SCREEN: $t"; return 1 ;;
+  esac
+}
+TABS_OK=0
+tab_check "الفواتير" "الفواتير" && TABS_OK=$((TABS_OK+1)); shot tab_invoices
+tab_check "الأصناف" "الأصناف" && TABS_OK=$((TABS_OK+1)); shot tab_items
+tab_check "التقارير" "التقارير" && TABS_OK=$((TABS_OK+1)); shot tab_reports
+tab_check "الرئيسية" "صباح الخير" || tab_check "الرئيسية" "مساء الخير"
+case "$(texts)" in *"صباح الخير"*|*"مساء الخير"*) TABS_OK=$((TABS_OK+1)) ;; esac
+shot tab_home
+
+# زر + في النص: مركزه على ارتفاع ٤٦ نقطة من تحت
+size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}')
+w=$(echo "$size" | cut -dx -f1); h=$(echo "$size" | cut -dx -f2)
+dpi=$(adb shell wm density 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}')
+x=$(( ${w%.*} / 2 ))
+y=$(python3 -c "print(int(${h%.*} - 46*float('${dpi:-420}')/160))")
+echo "TAP center-add -> $x $y"
+adb shell input tap "$x" "$y"
+sleep 4
+shot center_add
+CENTER=0
+case "$(texts)" in *"فاتورة جديدة"*) CENTER=1; echo "CENTER-ADD-OK" ;; *) echo "CENTER-ADD-FAIL: $(texts)" ;; esac
+
 echo "=== الصور: $(ls screenshots/insets_*.png 2>/dev/null | wc -l)"
+echo "=== NAV-RESULT tabs_ok=$TABS_OK/4 center_add=$CENTER"
 ls -la screenshots | tail -20
