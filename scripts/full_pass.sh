@@ -186,18 +186,18 @@ echo "=== صنف + عميل (تحضير)"
 go_home
 tap_text "الأصناف"; sleep 2
 tap_text "إضافة صنف" || tap_text "add"; sleep 3
-fill 0 "أرز"; fill 1 "2500"; fill 2 "1800"; fill 3 "20"; fill 4 "5"
+fill 0 "Rice"; fill 1 "2500"; fill 2 "1800"; fill 3 "20"; fill 4 "5"
 shot 02_item_form
 tap_text "حفظ الصنف"; sleep 3
-step "إضافة صنف" "أرز"
+step "إضافة صنف" "Rice"
 
 open_settings
 tap_text "العملاء"; sleep 3
 tap_text "عميل جديد" || tap_text "add"; sleep 2
-fill 0 "محمود عبد الله"; fill 1 "0100000000"
+fill 0 "Mahmoud"; fill 1 "0100000000"
 shot 03_customer_form
 tap_text "حفظ"; sleep 3
-step "إضافة عميل" "محمود"
+step "إضافة عميل" "Mahmoud"
 
 if [ "$PART" = "a" ]; then
 
@@ -205,12 +205,12 @@ echo "=== بحث الأصناف"
 go_home
 tap_text "الأصناف"; sleep 2
 tap_text "ابحث عن صنف" || true
-adb shell input text "أرز" >/dev/null 2>&1; sleep 2
+adb shell input text "Rice" >/dev/null 2>&1; sleep 2
 shot 04_items_search
-step "البحث في الأصناف" "أرز"
+step "البحث في الأصناف" "Rice"
 
 echo "=== تفاصيل الصنف + تعديل + إضافة كمية"
-tap_text "أرز"; sleep 3
+tap_text "Rice"; sleep 3
 shot 05_item_detail
 step "تفاصيل الصنف" "إضافة كمية للمخزون"
 tap_text "edit"; sleep 2
@@ -231,11 +231,11 @@ tap_center_add
 sleep 2
 step "زر + يفتح فاتورة جديدة" "فاتورة جديدة"
 tap_text "إضافة صنف"; sleep 2
-tap_text "أرز"; sleep 2
+tap_text "Rice"; sleep 2
 shot 09_invoice_item
-step "إضافة صنف للفاتورة" "أرز"
+step "إضافة صنف للفاتورة" "Rice"
 tap_text "عميل نقدي"; sleep 2
-tap_text "محمود"; sleep 2
+tap_text "Mahmoud"; sleep 2
 shot 10_invoice_customer
 tap_text "مراجعة الفاتورة"; sleep 3
 shot 11_review
@@ -255,7 +255,7 @@ echo "=== دفعة جزئية"
 go_home
 open_settings
 tap_text "العملاء"; sleep 3
-tap_text "محمود"; sleep 3
+tap_text "Mahmoud"; sleep 3
 shot 14_customer_detail
 step "تفاصيل العميل" "تسجيل دفعة"
 tap_text "تسجيل دفعة"; sleep 2
@@ -263,12 +263,12 @@ fill 0 "10"
 shot 15_payment_dialog
 tap_text "حفظ"; sleep 3
 shot 16_after_payment
-step "تسجيل دفعة جزئية" "محمود"
+step "تسجيل دفعة جزئية" "Mahmoud"
 
 echo "=== إرجاع"
 go_home
 tap_text "الفواتير"; sleep 3
-tap_text "محمود"; sleep 3
+tap_text "Mahmoud"; sleep 3
 shot 17_invoice_detail
 step "تفاصيل الفاتورة" "إرجاع"
 tap_text "إرجاع"; sleep 2
@@ -290,24 +290,24 @@ tap_text "المشتريات"; sleep 3
 shot 04_purchases
 step "شاشة المشتريات" "فاتورة شراء جديدة"
 tap_text "فاتورة شراء جديدة"; sleep 3
-fill 0 "تاجر الجملة"
+fill 0 "Supplier"
 tap_text "إضافة صنف"; sleep 2
-tap_text "أرز"; sleep 2
+tap_text "Rice"; sleep 2
 fill 0 "10"
 shot 05_purchase_form
 tap_text "حفظ فاتورة الشراء"; sleep 4
 shot 06_purchase_saved
-step "حفظ فاتورة شراء" "تاجر الجملة"
+step "حفظ فاتورة شراء" "Supplier"
 
 echo "=== المصاريف"
 open_settings
 tap_text "المصاريف"; sleep 3
 tap_text "تسجيل مصروف" || tap_text "add"; sleep 2
-fill 0 "إيجار"
+fill 0 "Rent"
 shot 07_expense_form
 tap_text "حفظ المصروف"; sleep 3
 shot 08_expenses
-step "تسجيل مصروف" "إيجار"
+step "تسجيل مصروف" "Rent"
 
 echo "=== الوردية"
 open_settings
@@ -323,10 +323,10 @@ tap_text "الموظفون والصلاحيات"; sleep 3
 shot 10_employees
 step "شاشة الموظفين" "الموظف"
 tap_text "person_add" || tap_text "add"; sleep 2
-fill 0 "محمد"
+fill 0 "Mohamed"
 shot 11_employee_form
 tap_text "حفظ"; sleep 3
-step "إضافة موظف" "محمد"
+step "إضافة موظف" "Mohamed"
 
 echo "=== تقرير الضريبة"
 open_settings
