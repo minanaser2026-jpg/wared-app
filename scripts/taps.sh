@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# فحص يدوي بإحداثيات ثابتة: كل ضغطة بتتصور، وأنا بقرا الصور بنفسي.
+# TAPS="360,977;600,1180"  أو  TAPS="t:Nour" للكتابة في الحقل المحدد
+# الاستخدام: taps.sh <apk> [package]
+set +e
+APK="$1"
+PKG="${2:-com.wared.app}"
+OUT="screenshots"
+mkdir -p "$OUT"
+N=0
+snap() { N=$((N+1)); local name; name=$(printf '%02d_%s' "$N" "$1"); adb exec-out screencap -p > "$OUT/$name.png" 2>/dev/null; echo "SHOT $name $(stat -c%s "$OUT/$name.png" 2>/dev/null)"; }
+sleep_for() { sleep "${STEP_SLEEP:-3}"; }
+
+adb shell wm size 720x1280
+adb shell wm density 320
+adb shell settings put secure navigation_mode 0 || true
+adb shell settings put system navigation_bar_buttons 1 || true
+adb install -r -d "$APK" 2>&1 | tail -2
+adb shell am force-stop "$PKG"
+adb shell pm clear "$PKG" >/dev/null 2>&1 || true
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 12
+snap launch
+
+IFS=';' read -ra STEPS <<< "${TAPS}"
+for step in "${STEPS[@]}"; do
+  step="$(echo "$step" | xargs)"
+  [ -z "$step" ] && continue
+  case "$step" in
+    t:*) adb shell input text "${step#t:}"; sleep_for; snap "type" ;;
+    s:*) adb shell input swipe "${step#s:}" | true; sleep_for; snap "swipe" ;;
+    w:*) sleep "${step#w:}"; echo "WAIT ${step#w:}";;
+    b:*) adb shell input keyevent 4; sleep_for; snap "back" ;;
+    *) adb shell input tap "${step/,/ }"; sleep_for; snap "tap_${step/,/_}" ;;
+  esac
+done
+snap final
+ls -l "$OUT"

@@ -1,0 +1,59 @@
+name: manual-taps
+
+# فحص يدوي على المحاكي: بنثبّت نسخة منشورة وبنضغط إحداثيات ثابتة، وكل ضغطة بتتصور.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'release tag (e.g. v1.0.10-33)'
+        required: true
+        default: 'v1.0.10-33'
+      taps:
+        description: 'خطوات مفصولة بـ;  مثال: 360,977;600,1180 أو t:Nour'
+        required: true
+        default: ''
+      step_sleep:
+        description: 'ثواني بين كل ضغطة'
+        required: false
+        default: '4'
+
+permissions:
+  contents: read
+
+jobs:
+  taps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: تنزيل النسخة المنشورة
+        run: |
+          TAG="${{ inputs.tag }}"
+          VER="${TAG#v}"; VER="${VER%-*}"
+          mkdir -p out
+          curl -sL -o out/app.apk "https://github.com/${{ github.repository }}/releases/download/$TAG/wared-$VER-x86_64.apk"
+          ls -l out/app.apk
+          file out/app.apk
+      - name: الفحص على المحاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: |
+            TAPS='${{ inputs.taps }}' STEP_SLEEP='${{ inputs.step_sleep }}' bash scripts/taps.sh "$GITHUB_WORKSPACE/out/app.apk"
+      - name: الصور
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: manual-taps
+          path: screenshots/
+          if-no-files-found: warn
