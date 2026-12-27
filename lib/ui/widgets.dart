@@ -241,7 +241,8 @@ class WBtn extends StatelessWidget {
         borderRadius: BorderRadius.circular(height <= 48 ? T.rBtnSm : T.rBtn),
         border: primary ? null : Border.all(color: T.hair(p.brightness)),
         boxShadow: primary
-            ? const [BoxShadow(color: Color(0xBF2549FF), offset: Offset(0, 14), blurRadius: 30, spreadRadius: -16)]
+            // هالة خفيفة جوّه مساحة الزرار نفسها — مش وهج أزرق كبير بيغطي اللي تحته.
+            ? const [BoxShadow(color: Color(0x332549FF), offset: Offset(0, 4), blurRadius: 10, spreadRadius: -6)]
             : T.sh(p.brightness),
       ),
       child: Row(
