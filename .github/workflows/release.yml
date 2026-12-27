@@ -103,7 +103,8 @@ jobs:
           git add docs/update.json
           if git diff --cached --quiet; then echo "زي ما هو"; else
             git commit -m "chore(update): ملف الإصدارات $NEW_VERSION ($NEW_BUILD) [skip ci]"
-            git pull --rebase origin main || true
+            git checkout -- . || true
+            git -c rebase.autoStash=true pull --rebase origin main || true
             git push
           fi
 
