@@ -56,6 +56,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     });
   }
 
+  /// أول ما المحل يبقى جاهز (بعد الأونبوردنج أو بعد الإعداد) بنعمل فحص التحديث
+  /// حتى لو التطبيق اتفتح على الأونبوردنج — عشان الإشعار ما يضيعش في أول تشغيل.
+  bool _updateCheckedAfterSetup = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_updateCheckedAfterSetup) return;
+    if (AppScope.of(context).store.name.isEmpty) return;
+    _updateCheckedAfterSetup = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeShowUpdate();
+    });
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
