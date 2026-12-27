@@ -1,37 +1,53 @@
 name: insets-proof
 
-# صور الشاشات اللي اتصلحت من تغطية شريط تنقل النظام، بشريط ثلاث أزرار زي تليفون مينا.
+# إثبات المقاسات على مقاس جهاز المستخدم (728x1578 كثافة 320) مرتين:
+#   gesture  = شريط تنقل بالإيماءات (هامش صغير)
+#   threebutton = شريط تنقل بثلاث أزرار (هامش كبير)
+# الاتنين لازم يعدّوا قبل أي إعلان.
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "الإصدار المنشور"
-        required: true
-        default: v1.0.4-27
-      asset:
-        description: "ملف الـAPK"
-        required: true
-        default: wared-1.0.4-27-x86_64.apk
 
 permissions:
   contents: read
 
 jobs:
-  insets-proof:
+  insets:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [gesture, threebutton]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
-      - name: تنزيل النسخة
-        run: |
-          mkdir -p old
-          curl -sL -o "old/${{ inputs.asset }}" \
-            "https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/${{ inputs.asset }}"
-          ls -l old && sha256sum old/*.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-      - name: تجهيز الوسائط
-        run: echo "$GITHUB_WORKSPACE/old/${{ inputs.asset }}" > /tmp/proof-args
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: مفتاح التوقيع المعتمد
+        env:
+          KS_B64: ${{ secrets.WARED_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.WARED_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.WARED_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "NO KEYSTORE SECRET"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
+
+      - name: بناء نسخة الفحص (بقراءة المقاسات)
+        run: |
+          grep -n '^version:' pubspec.yaml
+          flutter pub get
+          flutter build apk --release --target-platform android-x64 --dart-define=INSETS_DEBUG=true
+          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk out/a.apk && ls -l out
 
       - name: Enable KVM
         run: |
@@ -39,7 +55,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: الشاشات على المحاكي
+      - name: إثبات المقاسات — ${{ matrix.mode }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -47,13 +63,13 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash scripts/insets_proof.sh $(cat /tmp/proof-args)
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: bash scripts/insets_proof.sh "$GITHUB_WORKSPACE/out/a.apk" "${{ matrix.mode }}"
 
-      - name: الصور
+      - name: الصور والنتيجة
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wared-insets-proof
+          name: wared-insets-${{ matrix.mode }}
           path: screenshots/
           if-no-files-found: warn

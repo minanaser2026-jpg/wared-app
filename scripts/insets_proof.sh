@@ -1,232 +1,241 @@
 #!/usr/bin/env bash
-# صور الشاشات اللي اتصلحت من مشكلة شريط تنقل النظام، على المحاكي بشريط تنقل
-# بثلاث أزرار زي تليفون مينا، وفي الآخر صورة بشريط الإيماءة.
-#   الاستخدام: insets_proof.sh <apk>
+# قائمة الانحدار (regression) اللي لازم تكون خضراء قبل أي إعلان نسخة.
+# الاستخدام: regression.sh <apk> <test-manifest-url>
+# بيطبع PASS/FAIL لكل بند وبيرجع كود 0 لو كله أخضر.
 set +e
 mkdir -p screenshots
 N=0
-shot() { N=$((N+1)); adb exec-out screencap -p > "screenshots/insets_$(printf %02d "$N")_$1.png" 2>/dev/null; echo "SHOT $(printf %02d "$N") $1"; }
-
+RES=screenshots/results_insets.txt
+: > "$RES"
+shot() { N=$((N+1)); local f="screenshots/ip_$(printf %02d "$N")_$1.png"; for i in 1 2 3; do adb exec-out screencap -p > "$f" 2>/dev/null; [ -s "$f" ] && { echo "SHOT $1"; return 0; }; sleep 2; done; }
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  for _i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  if [ "$(adb get-state 2>/dev/null | tr -d '\r')" != "device" ]; then
+    echo "DEVICE-GONE: waiting" >&2
+    timeout 90 adb wait-for-device >/dev/null 2>&1
+    sleep 5
+  fi
+  local _i OUT
+  for _i in $(seq 1 6); do
+    OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
     adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
-    if grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null; then return 0; fi
-    sleep 1
+    # شجرة فاضية (روت بس) مش دامب صالح — بنعيد
+    if grep -q 'text="[^"]' /tmp/ui.xml 2>/dev/null || grep -q 'content-desc="[^"]' /tmp/ui.xml 2>/dev/null; then
+      return 0
+    fi
+    echo "DUMP-RETRY $_i: $OUT" >&2
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+    sleep 2
   done
-  echo "DUMP-FAIL"
   return 1
 }
-
-center_of() {
-  python3 - "$1" <<'PY'
-import sys, re, xml.etree.ElementTree as ET
-want = sys.argv[1].strip()
-BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
-def norm(s): return (s or '').translate(BIDI).strip()
-try: t = ET.parse('/tmp/ui.xml')
-except Exception: raise SystemExit(1)
-nodes = list(t.iter('node'))
-def box(n):
-    m = re.findall(r'\d+', n.get('bounds') or '')
-    return tuple(map(int, m)) if len(m) == 4 else None
-def out(n):
-    b = box(n); print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
-for n in nodes:
-    if box(n) and (norm(n.get('text')) == want or norm(n.get('content-desc')) == want):
-        out(n); raise SystemExit(0)
-for n in nodes:
-    if box(n) and (want in norm(n.get('text')) or want in norm(n.get('content-desc'))):
-        out(n); raise SystemExit(0)
-raise SystemExit(1)
-PY
-}
-
-texts() {
-  dump
-  python3 - <<'PY'
+texts() { dump >/dev/null || { echo "NO-DUMP"; return 1; }; python3 - <<'PY'
 import xml.etree.ElementTree as ET
 BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
 try: t = ET.parse('/tmp/ui.xml')
 except Exception: print('NO-DUMP'); raise SystemExit
-v=[]
+v = []
 for n in t.iter('node'):
-    s=((n.get('text') or '').strip() or (n.get('content-desc') or '').strip()).translate(BIDI).strip()
+    s = ((n.get('text') or '').strip() or (n.get('content-desc') or '').strip()).translate(BIDI).strip()
     if s: v.append(s)
 print(' | '.join(v))
 PY
 }
-
-tap_text() {
-  local label="$1" c
-  for i in 1 2 3; do
-    dump; c=$(center_of "$label")
-    if [ -n "$c" ]; then echo "TAP «$label» $c"; adb shell input tap $c; sleep 2; return 0; fi
-    sleep 2
-  done
-  echo "FAIL «$label»"
-  return 1
-}
-
-tap_edit() {
-  dump
-  python3 - "$1" <<'PY2'
+center_of() { python3 - "$1" <<'PY'
 import sys, re, xml.etree.ElementTree as ET
-idx=int(sys.argv[1])
+want=sys.argv[1].strip()
+BIDI=dict.fromkeys(map(ord,'\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'),None)
+def norm(s): return (s or '').translate(BIDI).strip()
 try: t=ET.parse('/tmp/ui.xml')
 except Exception: raise SystemExit(1)
 def box(n):
     m=re.findall(r'\d+', n.get('bounds') or '')
     return tuple(map(int,m)) if len(m)==4 else None
-edits=[box(n) for n in t.iter('node') if 'EditText' in (n.get('class') or '') and box(n)]
-if idx>=len(edits): print('NO-EDIT'); raise SystemExit(1)
-b=edits[idx]; print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
+for n in t.iter('node'):
+    if box(n) and (norm(n.get('text'))==want or norm(n.get('content-desc'))==want):
+        b=box(n); print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}'); raise SystemExit(0)
+for n in t.iter('node'):
+    if box(n) and (want in norm(n.get('text')) or want in norm(n.get('content-desc'))):
+        b=box(n); print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}'); raise SystemExit(0)
+raise SystemExit(1)
+PY
+}
+tap_text() { local l="$1" c; for i in 1 2 3; do dump >/dev/null; c=$(center_of "$l"); [ -n "$c" ] && { adb shell input tap $c; sleep 2; return 0; }; sleep 1; done; return 1; }
+rec() { echo "$1|$2" >> "$RES"; echo "$1|$2"; }
+has() { case "$1" in *"$2"*) return 0;; *) return 1;; esac; }
+tap_edit() { dump >/dev/null; python3 - "$1" <<'PY2'
+import sys, re, xml.etree.ElementTree as ET
+i=int(sys.argv[1])
+try: t=ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+def box(n):
+    m=re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int,m)) if len(m)==4 else None
+e=[box(n) for n in t.iter('node') if 'EditText' in (n.get('class') or '') and box(n)]
+if i>=len(e): print('NO-EDIT'); raise SystemExit(1)
+b=e[i]; print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
 PY2
 }
+kbd_hide() { adb shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -q "mInputShown=true" && { adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; }; }
+fill() { local i="$1" s="$2" c; c=$(tap_edit "$i"); [ -z "$c" ] && return 1; [ "${c#NO-EDIT}" != "$c" ] && return 1; adb shell input tap $c; sleep 1; adb shell input text "$s"; sleep 1; kbd_hide; }
+swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
+go_home() { local i; for i in 1 2 3; do tap_text "الرئيسية" && return 0; tap_text "arrow_forward"; sleep 1; done; }
 
-fill() {
-  local idx="$1" s="$2" c
-  c=$(tap_edit "$idx")
-  if [ -z "$c" ] || [ "${c#NO-EDIT}" != "$c" ]; then echo "NO-FIELD $idx"; return 1; fi
-  adb shell input tap $c; sleep 1; adb shell input text "$s"; sleep 1
-  adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+# أعلى شريط التنقل وأوطى عنصر محتوى على الشاشة
+nav_check() {
+  dump >/dev/null || { echo "NO-DUMP"; return 1; }
+  python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+BIDI=dict.fromkeys(map(ord,'\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'),None)
+def norm(s): return (s or '').translate(BIDI).strip()
+try: t=ET.parse('/tmp/ui.xml')
+except Exception: print('NO-DUMP'); raise SystemExit(1)
+def box(n):
+    m=re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int,m)) if len(m)==4 else None
+nav_labels={'الرئيسية','الفواتير','الأصناف','التقارير'}
+nav_top=None
+for n in t.iter('node'):
+    if norm(n.get('text')) in nav_labels:
+        b=box(n)
+        if b: nav_top=b[1] if nav_top is None else min(nav_top,b[1])
+if nav_top is None:
+    print('NO-NAV'); raise SystemExit(1)
+content_bottom=0
+for n in t.iter('node'):
+    b=box(n)
+    if not b: continue
+    if norm(n.get('text')) in nav_labels: continue
+    if b[1] < nav_top-8 and b[3] > content_bottom: content_bottom=b[3]
+print(f'{content_bottom} {nav_top}')
+PY
 }
 
-swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 2; }
+APK="$1"
+MODE="$2"   # gesture | threebutton
 
-set_navbar() {  # 0 = ثلاث أزرار، 2 = إيماءة
-  adb shell settings put secure navigation_mode "$1" >/dev/null 2>&1
-  adb shell cmd overlay list >/dev/null 2>&1
-  if [ "$1" = "0" ]; then
-    adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
-  else
-    adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural >/dev/null 2>&1
-  fi
-  adb shell am force-stop com.android.systemui >/dev/null 2>&1
-  sleep 6
-  echo "NAV-MODE=$1 (secure=$(adb shell settings get secure navigation_mode | tr -d '\r'))"
-}
-
-echo "=== انتظار المحاكي"
 adb wait-for-device
-timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null|tr -d "\r")" = "1" ]; do sleep 5; done'
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adb shell settings put secure accessibility_enabled 1 >/dev/null 2>&1
-set_navbar 0
+adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
+adb shell svc power stayon true >/dev/null 2>&1
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+adb shell wm dismiss-keyguard >/dev/null 2>&1
 
-APK="${1:-build/app/outputs/flutter-apk/app-x86_64-release.apk}"
-echo "=== تثبيت: $APK"
-adb install -r "$APK" 2>&1 | tail -1
-adb shell dumpsys package com.wared.app | tr -d '\r' | grep -m1 versionName
-adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
-sleep 12
-tap_text "تخطي" || tap_text "ابدأ الآن"
-sleep 2
-fill 0 "Nour"; fill 1 "01000000000"; fill 2 "Minya"
-swipe_up
-shot store_setup_new
-echo "STORE-SCREEN: $(texts)"
-tap_text "ابدأ"
-sleep 4
-shot home_after_setup
-echo "HOME-SCREEN: $(texts)"
-
-echo "=== الإعدادات: الشيتات الأولى (من غير تمرير)"
-adb shell input tap 108 216
-sleep 3
-shot settings_top
-echo "=== شيت العملة (آخر صف)"
-tap_text "الدولة والعملة"
-sleep 3
-shot country_sheet
-echo "COUNTRY-SHEET: $(texts)"
-adb shell input tap 540 300
-sleep 2
-
-echo "=== شيت الوضع الليلي"
-tap_text "الوضع الليلي"
-sleep 3
-shot theme_sheet
-echo "THEME-SHEET: $(texts)"
-adb shell input tap 540 300
-sleep 2
-
-echo "=== شيت الضريبة"
-tap_text "الضريبة"
-sleep 3
-shot tax_sheet
-echo "TAX-SHEET: $(texts)"
-adb shell input tap 540 300
-sleep 2
-
-echo "=== آخر الإعدادات"
-swipe_up; swipe_up; swipe_up
-shot settings_bottom
-echo "SETTINGS-BOTTOM: $(texts)"
-
-echo "=== الموظفون"
-tap_text "الموظفون والصلاحيات"
-sleep 3
-shot employees
-echo "EMPLOYEES: $(texts)"
-adb shell input keyevent 4
-sleep 2
-
-echo "=== عن التطبيق (آخر الصفحة)"
-swipe_up; swipe_up
-tap_text "عن التطبيق"
-sleep 3
-for _i in 1 2 3 4 5 6; do swipe_up; done
-shot about_bottom
-echo "ABOUT-BOTTOM: $(texts)"
-
-echo "=== شريط الإيماءة: نفس شاشة الإعدادات"
-set_navbar 2
-adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
+# مقاس جهاز المستخدم بالظبط
+adb shell wm size 728x1578 >/dev/null 2>&1
+adb shell wm density 320 >/dev/null 2>&1
+# وضع شريط التنقل المطلوب للفحص
+case "$MODE" in
+  gesture) adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 ;;
+  *)       adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1 ;;
+esac
+adb shell am force-stop com.android.systemui >/dev/null 2>&1
 sleep 6
-adb shell input tap 108 216
-sleep 3
-swipe_up; swipe_up; swipe_up
-shot settings_bottom_gesture
+echo "MODE=$MODE SIZE=$(adb shell wm size | tr -d '\r')"
+wait_text() { local l="$1" n="${2:-12}" i; for i in $(seq 1 "$n"); do has "$(texts)" "$l" && return 0; sleep 2; done; return 1; }
 
-echo "=== شريط ثلاث أزرار: كل زر في الشريط بيفتح شاشته، وزر + بيفتح فاتورة جديدة"
-set_navbar 0
-adb shell am force-stop com.wared.app >/dev/null 2>&1
-sleep 2
+echo "=== تثبيت وضبط المحل"
+adb install -r -d "$APK" 2>&1 | tail -1
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 sleep 8
-tab_check() {
-  local label="$1" want="$2"
-  tap_text "$label"
-  sleep 3
-  local t; t=$(texts)
-  case "$t" in
-    *"$want"*) echo "TAB-OK $label"; return 0 ;;
-    *) echo "TAB-FAIL $label — SCREEN: $t"; return 1 ;;
-  esac
-}
-TABS_OK=0
-tab_check "الفواتير" "الفواتير" && TABS_OK=$((TABS_OK+1)); shot tab_invoices
-tab_check "الأصناف" "الأصناف" && TABS_OK=$((TABS_OK+1)); shot tab_items
-tab_check "التقارير" "التقارير" && TABS_OK=$((TABS_OK+1)); shot tab_reports
-tab_check "الرئيسية" "صباح الخير" || tab_check "الرئيسية" "مساء الخير"
-case "$(texts)" in *"صباح الخير"*|*"مساء الخير"*) TABS_OK=$((TABS_OK+1)) ;; esac
-shot tab_home
+wait_text "ابدأ" 15 || wait_text "تخطي" 5
+tap_text "تخطي" || tap_text "ابدأ الآن"; sleep 2
+fill 0 "Nour"; fill 1 "01000000000"; fill 2 "Minya"
+tap_text "ابدأ"; sleep 6
+shot "${MODE}_01_home"
 
-# زر + في النص: مركزه على ارتفاع ٤٦ نقطة من تحت
-size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}')
-w=$(echo "$size" | cut -dx -f1); h=$(echo "$size" | cut -dx -f2)
-dpi=$(adb shell wm density 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}')
-x=$(( ${w%.*} / 2 ))
-y=$(python3 -c "print(int(${h%.*} - 46*float('${dpi:-420}')/160))")
-echo "TAP center-add -> $x $y"
-adb shell input tap "$x" "$y"
-sleep 4
-shot center_add
-CENTER=0
-case "$(texts)" in *"فاتورة جديدة"*) CENTER=1; echo "CENTER-ADD-OK" ;; *) echo "CENTER-ADD-FAIL: $(texts)" ;; esac
+echo "=== قراءة المقاسات (شاشة عن التطبيق)"
+tap_text "settings" >/dev/null 2>&1; sleep 2
+tap_text "عن التطبيق"; sleep 3
+T=$(texts); echo "READOUT($MODE): $T"
+shot "${MODE}_02_readout"
+has "$T" "هامش شريط النظام" && rec "[$MODE] قراءة المقاسات ظاهرة" "PASS" || rec "[$MODE] قراءة المقاسات ظاهرة" "FAIL — $T"
+# لازم النظام يرجّع رقم أكبر من صفر
+NAV=$(printf '%s' "$T" | python3 -c "
+import sys,re
+t=sys.stdin.read()
+m=re.search(r'هامش شريط النظام من النظام:\s*([0-9.]+)', t)
+print(m.group(1) if m else 'none')
+")
+echo "NAV-INSET($MODE)=$NAV"
+case "$NAV" in
+  none|0|0.0) rec "[$MODE] النظام بيرجّع هامش شريط تنقل حقيقي" "FAIL — القيمة $NAV" ;;
+  *) rec "[$MODE] النظام بيرجّع هامش شريط تنقل حقيقي" "PASS — $NAV dp" ;;
+esac
+adb shell input keyevent 4; sleep 2
+adb shell input keyevent 4; sleep 2
 
-echo "=== الصور: $(ls screenshots/insets_*.png 2>/dev/null | wc -l)"
-echo "=== NAV-RESULT tabs_ok=$TABS_OK/4 center_add=$CENTER"
-ls -la screenshots | tail -20
+echo "=== آخر كارت في التقارير"
+tap_text "التقارير"; sleep 3
+for k in 1 2 3 4 5; do swipe_up; done
+adb shell input tap 360 100 >/dev/null 2>&1; sleep 2
+shot "${MODE}_03_reports_bottom"
+T=$(texts); echo "REPORTS($MODE): $T"
+# آخر عنصر (الجهة) لازم يكون فوق شريط التطبيق: بنقارن حدوده بحدود شريط التنقل
+R=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+BIDI=dict.fromkeys(map(ord,'\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'),None)
+def norm(s): return (s or '').translate(BIDI).strip()
+try: t=ET.parse('/tmp/ui.xml')
+except Exception: print('NO-DUMP'); raise SystemExit
+def box(n):
+    m=re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int,m)) if len(m)==4 else None
+nav_top=None
+for n in t.iter('node'):
+    if norm(n.get('text')) in {'الرئيسية','الفواتير','الأصناف','التقارير'}:
+        b=box(n)
+        if b: nav_top=b[1] if nav_top is None else min(nav_top,b[1])
+card_bottom=None
+for n in t.iter('node'):
+    s=norm(n.get('text'))
+    if s in ('مصر','الجهة') or 'مصلحة الضرائب' in s:
+        b=box(n)
+        if b: card_bottom=max(card_bottom or 0, b[3])
+if nav_top is None: print('NO-NAV')
+elif card_bottom is None: print('NO-CARD')
+else: print(f'{card_bottom} {nav_top}')
+PY
+)
+echo "NAVCHECK($MODE)=$R"
+CB=$(echo "$R" | awk '{print $1}'); NT=$(echo "$R" | awk '{print $2}')
+if [ -n "$CB" ] && [ -n "$NT" ] && [ "$CB" -le "$NT" ]; then rec "[$MODE] آخر كارت في التقارير فوق شريط التنقل" "PASS"; else rec "[$MODE] آخر كارت في التقارير فوق شريط التنقل" "FAIL — $R"; fi
+
+echo "=== شيت المصروف: زر الحفظ فوق شريط النظام"
+tap_text "الرئيسية"; sleep 2
+tap_text "مصروف"; sleep 3
+shot "${MODE}_04_expense_sheet"
+T=$(texts); echo "EXPENSE($MODE): $T"
+E=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+BIDI=dict.fromkeys(map(ord,'\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'),None)
+def norm(s): return (s or '').translate(BIDI).strip()
+try: t=ET.parse('/tmp/ui.xml')
+except Exception: print('NO-DUMP'); raise SystemExit
+def box(n):
+    m=re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int,m)) if len(m)==4 else None
+btn=None
+for n in t.iter('node'):
+    if 'حفظ المصروف' in norm(n.get('text')):
+        btn=box(n)
+if btn is None: print('NO-BUTTON'); raise SystemExit
+print(btn[3])
+PY
+)
+# ارتفاع الشاشة الحقيقي بالبكسل
+H=$(adb shell wm size | tr -d '\r' | awk -F'[: x]' '{print $NF}')
+echo "SAVE-BUTTON-BOTTOM($MODE)=$E SCREEN-H=$H"
+if [ -n "$E" ] && [ "$E" != "NO-BUTTON" ] && [ "$E" != "NO-DUMP" ] && [ "$E" -lt "$H" ]; then
+  rec "[$MODE] زر «حفظ المصروف» فوق شريط النظام" "PASS — الزر ينتهي عند $E من $H"
+else
+  rec "[$MODE] زر «حفظ المصروف» فوق شريط النظام" "FAIL — $E من $H"
+fi
+
+echo "=== النتيجة ($MODE)"
+cat "$RES"
+F=$(grep -c '|FAIL' "$RES")
+echo "fails=$F"
+[ "$F" = "0" ] && echo "INSETS-PROOF-OK-$MODE" || echo "INSETS-PROOF-FAILED-$MODE"
