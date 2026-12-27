@@ -24,6 +24,18 @@ dump() {
   done
   return 1
 }
+texts() { dump >/dev/null || { echo "NO-DUMP"; return 1; }; python3 - <<'PY'
+import xml.etree.ElementTree as ET
+BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: print('NO-DUMP'); raise SystemExit
+v = []
+for n in t.iter('node'):
+    s = ((n.get('text') or '').strip() or (n.get('content-desc') or '').strip()).translate(BIDI).strip()
+    if s: v.append(s)
+print(' | '.join(v))
+PY
+}
 center_of() { python3 - "$1" <<'PY'
 import sys, re, xml.etree.ElementTree as ET
 want=sys.argv[1].strip()

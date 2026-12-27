@@ -31,7 +31,7 @@ dump() {
 }
 
 texts() {
-  dump >/dev/null
+  dump >/dev/null || { echo "NO-DUMP"; return 1; }
   python3 - <<'PY'
 import xml.etree.ElementTree as ET
 BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
