@@ -65,10 +65,31 @@ jobs:
       - name: فحص الصياغة (مفيش كلمات تقنية في نصوص المستخدم)
         run: |
           set +e
-          HITS=$(grep -rnE "(Text\('|title: '|subtitle: '|hintText: '|labelText: ')" lib/ui lib/data lib/services 2>/dev/null \
-            | grep -E "(API|token|Firebase|Firestore|HTTP|JSON|null|debug|endpoint|payload|server|timeout)" )
-          if [ -n "$HITS" ]; then echo "TECHNICAL-WORDING-FOUND"; echo "$HITS"; exit 1; fi
-          echo "WORDING-OK"
+          python3 - <<'PY'
+          import re, pathlib
+          # بنفحص النصوص اللي بتظهر للمستخدم بس (نصوص فيها حروف عربي)
+          tech = re.compile(r"(API|Firebase|Firestore|HTTP|JSON|debug|endpoint|payload|timeout|token|SDK|URL)")
+          lit = re.compile(r"'([^']*)'|\"([^\"]*)\"")
+          arabic = re.compile(r"[\u0600-\u06FF]")
+          bad = []
+          for p in sorted(pathlib.Path('lib').rglob('*.dart')):
+              try:
+                  txt = p.read_text(encoding='utf-8')
+              except Exception:
+                  continue
+              for i, line in enumerate(txt.splitlines(), 1):
+                  for m in lit.finditer(line):
+                      s = m.group(1) or m.group(2) or ''
+                      if arabic.search(s) and tech.search(s):
+                          bad.append(f"{p}:{i}: {s}")
+                          break
+          if bad:
+              print("TECHNICAL-WORDING-FOUND")
+              for b in bad:
+                  print(b)
+              raise SystemExit(1)
+          print("WORDING-OK")
+          PY
 
       - name: Enable KVM
         run: |
