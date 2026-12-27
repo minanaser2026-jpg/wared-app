@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/format.dart';
@@ -12,7 +13,10 @@ import 'review_invoice_screen.dart';
 
 class NewInvoiceScreen extends StatefulWidget {
   final Customer? customer;
-  const NewInvoiceScreen({super.key, this.customer});
+
+  /// لما تبدأ من فاتورة قديمة («نسخ فاتورة») بناخد نفس الأصناف والعميل.
+  final List<InvoiceLine>? initialLines;
+  const NewInvoiceScreen({super.key, this.customer, this.initialLines});
   @override
   State<NewInvoiceScreen> createState() => _NewInvoiceScreenState();
 }
@@ -36,6 +40,12 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
   void initState() {
     super.initState();
     customer = widget.customer;
+    final init = widget.initialLines;
+    if (init != null && init.isNotEmpty) {
+      for (final l in init) {
+        lines.add(InvoiceLine(itemId: l.itemId, name: l.name, qty: l.qty, unitPrice: l.unitPrice));
+      }
+    }
   }
 
   int get gross {
@@ -348,10 +358,79 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
     );
   }
 
+  /// تعديل سطر: الكمية والسعر. أي تطبيق فواتير بيسمح بتعديل سعر السطر.
+  Future<void> _editLine(int i) async {
+    final l = lines[i];
+    final qc = TextEditingController(text: qty(l.qty));
+    final pc = TextEditingController(text: moneyMinor(l.unitPrice));
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + MediaQuery.viewPaddingOf(ctx).bottom),
+          decoration: BoxDecoration(
+            color: Pal.of(context).surf,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.name, style: ts(17, 700, Pal.of(context).ink)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('line_qty'),
+                      controller: qc,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(labelText: 'الكمية'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      key: const Key('line_price'),
+                      controller: pc,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(labelText: 'سعر الوحدة'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              WBtn('حفظ', onPressed: () => Navigator.of(ctx).pop(true)),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true) {
+      qc.dispose();
+      pc.dispose();
+      return;
+    }
+    final nq = double.tryParse(qc.text.trim().replaceAll(',', '.'));
+    final np = double.tryParse(pc.text.trim().replaceAll(',', '.'));
+    qc.dispose();
+    pc.dispose();
+    if (!mounted) return;
+    setState(() {
+      if (nq != null && nq > 0) l.qty = nq;
+      if (np != null && np >= 0) l.unitPrice = (np * 100).round();
+    });
+  }
+
   Widget _lineRow(int i) {
     final p = Pal.of(context);
     final l = lines[i];
-    return Padding(
+    return InkWell(
+      onTap: () => _editLine(i),
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
@@ -369,6 +448,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
           const SizedBox(width: 8),
           _stepper(i),
         ],
+      ),
       ),
     );
   }
@@ -456,6 +536,13 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
   String q = '';
   List<Item> items = [];
   bool loading = true;
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -495,6 +582,10 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
           color: p.surf,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
         ),
+        // الكيبورد كان بيغطي نتائج البحث، فالمستخدم ما كانش بيشوف الاقتراحات
+        // إلا بعد ما يقفل الكيبورد (اللي هو «الإرسال»). دلوقتي الشيت بيقصر
+        // فوق الكيبورد والنتايج بتظهر وهو بيكتب.
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: Column(
           children: [
             const SizedBox(height: 10),
@@ -513,7 +604,12 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
                     hint: 'ابحث بالاسم أو الباركود',
                     onChanged: (v) {
                       q = v;
-                      _load();
+                      // اقتراحات فورية أثناء الكتابة (مهلة قصيرة بس عشان ما نضربش
+                      // قاعدة البيانات مع كل حرف).
+                      _debounce?.cancel();
+                      _debounce = Timer(const Duration(milliseconds: 180), () {
+                        if (mounted) _load();
+                      });
                     },
                   ),
                 ],

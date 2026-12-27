@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import 'new_invoice_screen.dart';
 import 'receipt_screen.dart';
 
 class InvoiceDetailScreen extends StatefulWidget {
@@ -185,6 +186,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
+                    child: WBtn('نسخ', primary: false, icon: 'content_copy',
+                        onPressed: () => _duplicate(lines)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
                     flex: 13 ~/ 10,
                     child: WBtn('الإيصال',
                         icon: 'receipt',
@@ -198,6 +204,13 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         ),
       ),
     );
+  }
+
+  /// نسخ فاتورة قديمة: نفس الأصناف والكميات والأسعار في فاتورة جديدة.
+  void _duplicate(List<InvoiceLine> lines) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => NewInvoiceScreen(initialLines: lines),
+    ));
   }
 
   Future<void> _return(Invoice i) async {

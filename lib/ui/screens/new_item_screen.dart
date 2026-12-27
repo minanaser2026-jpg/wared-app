@@ -21,7 +21,22 @@ class _NewItemScreenState extends State<NewItemScreen> {
   final low = TextEditingController();
   final barcode = TextEditingController();
   String unit = 'قطعة';
-  static const units = ['قطعة', 'كجم', 'لتر', 'علبة', 'كرتونة'];
+  /// الوحدات اللي المحلات المصرية بتستعملها فعلًا. ولو مش موجودة، المستخدم
+  /// بيكتب وحدته بنفسه من «وحدة مخصصة» وبتتحفظ مع الصنف.
+  static const units = [
+    'قطعة',
+    'كرتونة',
+    'باكو',
+    'كيس',
+    'دستة',
+    'عبوة',
+    'كيلو',
+    'جرام',
+    'لتر',
+    'متر',
+    'متر مربع',
+    'طن',
+  ];
 
   @override
   void initState() {
@@ -250,10 +265,51 @@ class _NewItemScreenState extends State<NewItemScreen> {
                   Navigator.of(context).pop();
                 },
               ),
+            // وحدة مش في القائمة (زي «ربطة» أو «صفيحة»): المستخدم بيكتبها بنفسه
+            SRow(
+              key: const Key('unit_custom'),
+              icon: 'edit',
+              title: 'وحدة مخصصة',
+              subtitle: units.contains(unit) ? 'اكتب وحدة من عندك' : 'الحالية: $unit',
+              onTap: () async {
+                Navigator.of(context).pop();
+                final v = await _askCustomUnit();
+                if (v != null && v.trim().isNotEmpty) {
+                  setState(() => unit = v.trim());
+                }
+              },
+            ),
           ],
         ),
       ),
     );
+  }
+
+  /// بيسأل المستخدم عن وحدة من عنده ويرجّعها (أو null لو لغى).
+  Future<String?> _askCustomUnit() async {
+    final c = TextEditingController(text: units.contains(unit) ? '' : unit);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('وحدة مخصصة'),
+        content: TextField(
+          key: const Key('custom_unit_field'),
+          controller: c,
+          autofocus: true,
+          maxLength: 14,
+          decoration: const InputDecoration(hintText: 'مثال: ربطة، صفيحة، شكارة'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(c.text),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    c.dispose();
+    return v;
   }
 
   Future<void> _save() async {
