@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:wared/theme/theme.dart';
 import 'package:wared/theme/tokens.dart';
 import 'package:wared/ui/widgets.dart';
-import 'golden_harness.dart';
+
 
 // صور تصميم لإشعار التحديث — مش شاشات من التطبيق. بتترسم من نفس ألوان وخطوط
 // التطبيق عشان مينا يختار شكل قبل ما نبنيه.
-late dynamic seeded;
-
 const notes = [
   'تحسين سرعة فتح الفواتير',
   'إصلاح اختفاء شعار المحل بعد إعادة التشغيل',
@@ -50,9 +49,20 @@ class Backdrop extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Container(
               height: 150,
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: p.hero,
                 borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('مبيعات اليوم', style: ts(12.5, 600, const Color(0xFF9DB0D8))),
+                  const SizedBox(height: 6),
+                  Text('0.00 ج.م', style: ts(30, 700, Colors.white)),
+                  const Spacer(),
+                  Text('لا مبيعات بعد اليوم', style: ts(12.5, 500, const Color(0xFF9DB0D8))),
+                ],
               ),
             ),
           ),
@@ -105,6 +115,7 @@ class SheetDesign extends StatelessWidget {
                     Container(
                       width: 52,
                       height: 52,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: p.accSoft,
                         borderRadius: BorderRadius.circular(16),
@@ -112,13 +123,15 @@ class SheetDesign extends StatelessWidget {
                       child: WSym('system_update_alt', size: 26, color: p.acc),
                     ),
                     const SizedBox(width: 14),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('تحديث جديد متوفر', style: ts(18, 700, p.ink)),
-                        const SizedBox(height: 3),
-                        Text('الإصدار 1.0.4', style: ts(13, 500, p.ink3)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('تحديث جديد متوفر', style: ts(18, 700, p.ink)),
+                          const SizedBox(height: 3),
+                          Text('الإصدار 1.0.4', style: ts(13, 500, p.ink3)),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -146,11 +159,11 @@ class SheetDesign extends StatelessWidget {
                   children: [
                     WSym('download', size: 18, color: p.ink3),
                     const SizedBox(width: 8),
-                    Text('حجم التحديث 1.4 ميجابايت', style: ts(13, 500, p.ink3)),
+                    Flexible(child: Text('حجم التحديث 1.4 ميجابايت', style: ts(13, 500, p.ink3))),
                   ],
                 ),
                 const SizedBox(height: 20),
-                WBtn('تحديث الآن', icon: 'system_update_alt', onPressed: () {}),
+                WBtn('تحديث الآن', onPressed: () {}),
                 const SizedBox(height: 10),
                 WBtn('لاحقًا', primary: false, height: 50, onPressed: () {}),
               ],
@@ -191,6 +204,7 @@ class DialogDesign extends StatelessWidget {
                   Container(
                     width: 64,
                     height: 64,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: p.accSoft,
                       borderRadius: BorderRadius.circular(20),
@@ -265,6 +279,7 @@ class FullPageDesign extends StatelessWidget {
                 Container(
                   width: 84,
                   height: 84,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: p.acc,
                     borderRadius: BorderRadius.circular(26),
@@ -282,57 +297,57 @@ class FullPageDesign extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                decoration: BoxDecoration(
-                  color: p.surf,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: p.line),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('الجديد في هذا الإصدار', style: ts(14, 600, p.ink2)),
-                    const SizedBox(height: 14),
-                    for (final n in notes)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 22,
-                              height: 22,
-                              margin: const EdgeInsets.only(left: 10),
-                              decoration: BoxDecoration(color: p.okSoft, shape: BoxShape.circle),
-                              child: WSym('check', size: 14, color: p.ok),
-                            ),
-                            Expanded(child: Text(n, style: ts(14.5, 500, p.ink))),
-                          ],
-                        ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+              decoration: BoxDecoration(
+                color: p.surf,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: p.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('الجديد في هذا الإصدار', style: ts(14, 600, p.ink2)),
+                  const SizedBox(height: 14),
+                  for (final n in notes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 22,
+                            height: 22,
+                            margin: const EdgeInsets.only(left: 10),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: p.okSoft, shape: BoxShape.circle),
+                            child: WSym('check', size: 14, color: p.ok),
+                          ),
+                          Expanded(child: Text(n, style: ts(14.5, 500, p.ink))),
+                        ],
                       ),
-                    const Spacer(),
-                    Row(
-                      children: [
-                        WSym('download', size: 18, color: p.ink3),
-                        const SizedBox(width: 8),
-                        Text('حجم التحديث 1.4 ميجابايت', style: ts(13, 500, p.ink3)),
-                      ],
                     ),
-                  ],
-                ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      WSym('download', size: 18, color: p.ink3),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text('حجم التحديث 1.4 ميجابايت', style: ts(13, 500, p.ink3))),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
+          const Spacer(),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 26),
             child: Column(
               children: [
-                WBtn('تحديث الآن', icon: 'system_update_alt', onPressed: () {}),
+                WBtn('تحديث الآن', onPressed: () {}),
                 const SizedBox(height: 10),
                 WBtn('لاحقًا', primary: false, height: 50, onPressed: () {}),
               ],
@@ -344,19 +359,37 @@ class FullPageDesign extends StatelessWidget {
   }
 }
 
-void main() {
-  setUpAll(() async {
-    await GoldenHarness.loadFonts();
-    final (s, inv, cust) = await GoldenHarness.seeded();
-    seeded = s;
-  });
+Future<void> loadFonts() async {
+  final fonts = {
+    'Rubik': 'assets/fonts/Rubik.ttf',
+    'NotoSansArabic': 'assets/fonts/NotoSansArabic.ttf',
+    'MSymbols': 'assets/fonts/MaterialSymbolsRounded.ttf',
+  };
+  for (final e in fonts.entries) {
+    final loader = FontLoader(e.key)..addFont(rootBundle.load(e.value));
+    await loader.load();
+  }
+}
 
-  Future<void> run(WidgetTester t, String name, Widget w) async {
-    await GoldenHarness.shot(t,
-        screen: w, name: name, size: const Size(412, 915), dark: false, state: seeded);
+void main() {
+  setUpAll(loadFonts);
+
+  Future<void> shot(WidgetTester t, String name, Widget w) async {
+    t.view.physicalSize = const Size(412 * 3, 915 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      home: Directionality(textDirection: TextDirection.rtl, child: Scaffold(body: w)),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/${name}_412x915_day.png'));
   }
 
-  testWidgets('تصميم أ — شيت من تحت', (t) => run(t, 'design_update_a', const SheetDesign()));
-  testWidgets('تصميم ب — كارت في النص', (t) => run(t, 'design_update_b', const DialogDesign()));
-  testWidgets('تصميم ج — صفحة كاملة', (t) => run(t, 'design_update_c', const FullPageDesign()));
+  testWidgets('تصميم أ — شيت من تحت', (t) => shot(t, 'design_update_a', const SheetDesign()));
+  testWidgets('تصميم ب — كارت في النص', (t) => shot(t, 'design_update_b', const DialogDesign()));
+  testWidgets('تصميم ج — صفحة كاملة', (t) => shot(t, 'design_update_c', const FullPageDesign()));
 }
