@@ -75,22 +75,28 @@ shot 01_home
 
 SIZE=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}'); W=${SIZE%x*}; H=${SIZE#*x}
 echo "SIZE=$W x $H"
-OK=0
+# الإعدادات: نضغط أيقونة الإعدادات ونتأكد إن الشاشة فتحت بصف معروف فيها
+SETTINGS=0
 for try in 1 2 3; do
-  adb shell input tap $((W/8)) $((H/12)); sleep 3
-  for k in 1 2 3 4; do
-    if tap_text "الدولة والعملة"; then OK=1; break; fi
-    swipe_up
-  done
-  [ "$OK" = "1" ] && break
+  adb shell input tap $((W/8)) $((H/12)); sleep 4
+  case "$(texts)" in *"المزامنة السحابية"*) SETTINGS=1; break;; esac
   adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 done
+echo "SETTINGS-OPEN=$SETTINGS"
+shot 02_settings
+# «الدولة والعملة» من صفوف الإعدادات — بندوّر عليه ونتأكد إن الشيت فتح
+OK=0
+for k in 1 2 3 4; do
+  if tap_text "الدولة والعملة"; then sleep 3; case "$(texts)" in *"مصر"*) OK=1; break;; esac; fi
+  swipe_up
+done
+echo "SHEET-OPEN=$OK"
 sleep 2
-shot 02_country_sheet_top
+shot 03_country_sheet_top
 T=$(texts); echo "SHEET: $T"
 case "$T" in *"مصر"*) echo "SHEET-OPEN-OK";; *) echo "SHEET-OPEN-FAIL";; esac
 adb shell input swipe 360 1500 360 600 400; sleep 2
-shot 03_country_sheet_mid
+shot 04_country_sheet_mid
 adb shell input swipe 360 1500 360 600 400; sleep 2
-shot 04_country_sheet_bottom
+shot 05_country_sheet_bottom
 T=$(texts); echo "SHEET2: $T"
