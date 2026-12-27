@@ -8,11 +8,15 @@ on:
       tag:
         description: "الإصدار القديم المنشور"
         required: true
-        default: v1.0.2-24
+        default: v1.0.2-25
       asset:
         description: "ملف الـAPK القديم"
         required: true
-        default: wared-1.0.2-24-x86_64.apk
+        default: wared-1.0.2-25-x86_64.apk
+      target:
+        description: "الإصدار اللي المفروض يوصله التطبيق"
+        required: true
+        default: "1.0.3"
 
 permissions:
   contents: read
@@ -39,6 +43,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: تجهيز مسار الإثبات
+        run: echo "$GITHUB_WORKSPACE/old/${{ inputs.asset }} ${{ inputs.target }}" > /tmp/proof-args
+
       - name: التحديث الصغير على المحاكي
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -48,7 +55,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash scripts/update_proof.sh "$GITHUB_WORKSPACE/old/${{ inputs.asset }}"
+          script: bash scripts/update_proof.sh $(cat /tmp/proof-args)
 
       - name: صور ونتيجة التحديث
         if: always()

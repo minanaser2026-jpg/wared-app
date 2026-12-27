@@ -155,6 +155,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: تجهيز مسار الإثبات
+        run: echo "$GITHUB_WORKSPACE/old/wared-$OLD_VERSION-$OLD_BUILD-x86_64.apk $NEW_VERSION" > /tmp/proof-args
+
       - name: التحديث الصغير على المحاكي
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -164,7 +167,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash scripts/update_proof.sh "$GITHUB_WORKSPACE/old/wared-$OLD_VERSION-$OLD_BUILD-x86_64.apk" "$NEW_VERSION"
+          script: bash scripts/update_proof.sh $(cat /tmp/proof-args)
 
       - name: صور ونتيجة التحديث
         if: always()
