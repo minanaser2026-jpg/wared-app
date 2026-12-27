@@ -104,9 +104,16 @@ fill_last() { fill_at "$(tap_edit_last)" "$1"; }
 tap_frac() { local fx="$1" fy="$2" size w h; size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}'); w=$(echo "$size"|cut -dx -f1); h=$(echo "$size"|cut -dx -f2); adb shell input tap $(( ${w%.*}*fx/100 )) $(( ${h%.*}*fy/100 )); sleep 2; }
 swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
 go_home() { local i; for i in 1 2 3; do tap_text "الرئيسية" && return 0; adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; done; }
+open_settings() { local i; for i in 1 2 3 4; do tap_text "settings" >/dev/null 2>&1 || tap_frac 12 8.5; wait_text "الإعدادات" 5 && return 0; sleep 2; done; echo "SETTINGS-MISS"; return 1; }
+open_sync() { open_settings || return 1; local i T; for i in 1 2 3; do tap_text "المزامنة السحابية" >/dev/null 2>&1; sleep 2; T=$(texts); case "$T" in *"زامن الآن"*|*"إنشاء حساب"*|*"تسجيل الخروج"*) return 0;; esac; sleep 2; done; echo "SYNC-MISS"; return 1; }
 set_locale() { adb root >/dev/null 2>&1; sleep 2; adb shell setprop persist.sys.locale "$1" >/dev/null 2>&1; adb shell settings put system system_locales "$1" >/dev/null 2>&1; adb shell setprop ctl.restart zygote >/dev/null 2>&1; sleep 25; timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null|tr -d "\r")" = "1" ]; do sleep 5; done'; sleep 5; }
 nav_check() {
-  dump >/dev/null || { echo "NO-DUMP"; return 1; }
+  local _t
+  for _t in 1 2 3 4 5; do
+    dump >/dev/null || { sleep 2; continue; }
+    grep -q "الرئيسية" /tmp/ui.xml 2>/dev/null && break
+    sleep 2
+  done
   python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 BIDI=dict.fromkeys(map(ord,'\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'),None)
@@ -211,8 +218,7 @@ if [ -n "$CB" ] && [ -n "$NT" ] && [ "$CB" -le "$NT" ]; then rec "آخر بطا�
 
 echo "=== ٤) المزامنة بعد إعادة الفتح"
 go_home
-tap_text "settings" || tap_frac 10 9; sleep 2
-tap_text "المزامنة السحابية"; sleep 3
+open_sync || true
 tap_text "إنشاء حساب" || true; sleep 2
 fill 0 "wared31$(date +%s)@example.com"; fill 1 "Wared2026qa"
 tap_text "إنشاء حساب"; sleep 20
@@ -223,8 +229,7 @@ sleep 3
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 sleep 12
 go_home
-tap_text "settings" || tap_frac 10 9; sleep 3
-tap_text "المزامنة السحابية"; sleep 4
+open_sync || true
 shot 11_sync_after_restart
 T=$(texts); echo "SYNC-RESTART: $T"
 case "$T" in
