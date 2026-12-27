@@ -189,26 +189,31 @@ shot update_available
 echo "UPDATE-SCREEN: $(texts)"
 
 echo "=== تنزيل الفرق وتثبيته"
-tap_text "تنزيل وتثبيت"
-sleep 6
+# زر «تنزيل وتثبيت» في نص الكارت
+tap_frac 50 29
+sleep 10
 shot downloading
-wait_text "جارٍ تنزيل" 6 || true
-shot downloading_2
-# مربع التثبيت من أندرويد
+# مربع التثبيت من أندرويد: بنستنى التركيز يبقى على مثبّت الحزم
+INSTALLER=0
 for _i in $(seq 1 40); do
-  t=$(texts)
-  case "$t" in
-    *"تحديث"*|*"تثبيت"*|*"Update"*|*"Install"*) echo "INSTALLER-UP"; break ;;
+  focus=$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -m1 mCurrentFocus)
+  case "$focus" in
+    *packageinstaller*|*permissioncontroller*) echo "INSTALLER-UP: $focus"; INSTALLER=1; break ;;
   esac
   sleep 3
 done
 shot installer_dialog
-echo "INSTALLER-SCREEN: $(texts)"
-tap_text "تحديث" || tap_text "Update" || tap_text "تثبيت" || tap_text "Install"
-sleep 6
-shot after_tap_install
-tap_text "تثبيت على أي حال" || tap_text "Install anyway" || true
-sleep 10
+echo "FOCUS-NOW: $(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -m1 mCurrentFocus)"
+if [ "$INSTALLER" = "1" ]; then
+  tap_text "تحديث" || tap_text "Update" || tap_text "تثبيت" || tap_text "Install" || adb shell input keyevent 66
+  sleep 8
+  shot after_tap_install
+  tap_text "فتح" || tap_text "Open" || true
+else
+  echo "INSTALLER-DID-NOT-APPEAR"
+  shot installer_missing
+fi
+sleep 8
 shot after_install
 
 echo "=== الإصدار بعد التحديث"
