@@ -11,8 +11,8 @@ env:
   OLD_VERSION: 1.0.3
   OLD_TAG: v1.0.3-26
   OLD_BUILD: 26
-  NEW_VERSION: 1.0.4
-  NEW_BUILD: 27
+  NEW_VERSION: 1.0.5
+  NEW_BUILD: 28
 
 jobs:
   release:
@@ -81,7 +81,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد $NEW_VERSION ($NEW_BUILD)" \
-              --notes "إشعار تحديث جديد يظهر عند فتح التطبيق، وفيه حجم التحديث وما الجديد فيه." \
+              --notes "إشعار تحديث، إصلاح شريط تنقل النظام في كل الشاشات، شيت اختيار الضريبة، وشاشة بيانات المحل الجديدة." \
               out/new/*
           fi
 
