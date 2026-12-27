@@ -8,7 +8,8 @@ import '../widgets.dart';
 /// شاشة تحديث التطبيق: تتحقق من ملف الإصدارات، وتنزّل الفرق فقط، وتبني النسخة
 /// الجديدة من الملف المثبت، وتسلّمها لأندرويد يثبّتها.
 class UpdateScreen extends StatefulWidget {
-  const UpdateScreen({super.key});
+  final bool autoStart;
+  const UpdateScreen({super.key, this.autoStart = false});
   @override
   State<UpdateScreen> createState() => _UpdateScreenState();
 }
@@ -63,6 +64,9 @@ class _UpdateScreenState extends State<UpdateScreen> {
       _info = info;
       _phase = info.isNewer ? _Phase.available : _Phase.upToDate;
     });
+    if (widget.autoStart && info.isNewer) {
+      await _start();
+    }
   }
 
   Future<void> _start() async {

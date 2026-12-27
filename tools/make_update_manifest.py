@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--apk", action="append", default=[])
     ap.add_argument("--patch", action="append", default=[])
+    ap.add_argument("--note", action="append", default=[])
     a = ap.parse_args()
 
     base = f"https://github.com/{a.repo}/releases/download/{a.tag}"
@@ -55,7 +56,7 @@ def main():
             "size": d["size"],
         }
 
-    out = {"version": a.version, "build": a.build, "apks": apks, "patches": patches}
+    out = {"version": a.version, "build": a.build, "notes": a.note, "apks": apks, "patches": patches}
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)

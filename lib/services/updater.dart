@@ -22,6 +22,36 @@ class Updater {
 
   static const MethodChannel _ch = MethodChannel('wared/installer');
 
+  /// هل التطبيق متثبّت من جوجل بلاي؟ لو آه، التحديث الذاتي بيتوقف خالص.
+  static Future<bool> installedFromPlay() async {
+    try {
+      final who = await _ch.invokeMethod<String>('installer');
+      return who == 'com.android.vending';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// آخر إصدار قال عنه المستخدم «لاحقًا» (بيتخزن على الجهاز نفسه).
+  static Future<String?> skippedVersion() async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final f = File(p.join(dir.path, 'update_skip.txt'));
+      if (!await f.exists()) return null;
+      final v = (await f.readAsString()).trim();
+      return v.isEmpty ? null : v;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> skipVersion(String version) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      await File(p.join(dir.path, 'update_skip.txt')).writeAsString(version, flush: true);
+    } catch (_) {}
+  }
+
   /// نوع المعمارية بصيغة الملف: arm64 / armv7 / x86_64.
   static Future<String?> abiKey() async {
     try {
@@ -238,6 +268,7 @@ class UpdateInfo {
   final String? patchUrl;
   final String? patchSha256;
   final int? patchSize;
+  final List<String> notes;
 
   UpdateInfo({
     required this.build,
@@ -250,10 +281,12 @@ class UpdateInfo {
     this.patchUrl,
     this.patchSha256,
     this.patchSize,
+    this.notes = const [],
   });
 
   bool get isNewer => Updater.compareVersions(version, installedVersion) > 0;
   bool get hasPatch => patchUrl != null && patchSha256 != null;
+  bool get hasApk => apkUrl != null && apkSha256 != null;
 
   static UpdateInfo fromJson(
     Map<String, dynamic> m, {
@@ -276,6 +309,7 @@ class UpdateInfo {
       patchUrl: patch?['url'] as String?,
       patchSha256: patch?['sha256'] as String?,
       patchSize: (patch?['size'] as num?)?.toInt(),
+      notes: ((m['notes'] as List?) ?? const []).map((e) => '$e').toList(),
     );
   }
 }

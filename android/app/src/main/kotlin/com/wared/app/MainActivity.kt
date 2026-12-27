@@ -24,6 +24,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "apkPath" -> result.success(applicationInfo.sourceDir)
                     "abi" -> result.success(Build.SUPPORTED_ABIS.firstOrNull())
+                    "installer" -> result.success(installerPackage())
                     "sameSigner" -> {
                         val path = call.argument<String>("path")
                         result.success(path != null && sameSigner(path))
@@ -58,6 +59,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** الحزمة اللي ثبّتت التطبيق: com.android.vending يعني جوجل بلاي. */
+    private fun installerPackage(): String? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                packageManager.getInstallSourceInfo(packageName).installingPackageName
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getInstallerPackageName(packageName)
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** التوقيع الفعلي للتطبيق المثبت. */

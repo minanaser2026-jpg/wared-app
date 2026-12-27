@@ -9,6 +9,9 @@ import 'screens/items_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/store_setup_screen.dart';
+import 'screens/update_screen.dart';
+import '../services/updater.dart';
+import 'widgets/update_notice.dart';
 import 'widgets.dart';
 
 class Shell extends StatefulWidget {
@@ -30,8 +33,38 @@ class _ShellState extends State<Shell> {
       if (AppScope.of(context).store.name.isEmpty) {
         Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => const OnboardingScreen()));
+        return;
       }
+      _maybeShowUpdate();
     });
+  }
+
+  /// إشعار التحديث عند فتح التطبيق. بيتوقف خالص لو التطبيق متثبّت من جوجل بلاي،
+  /// وبيحترم «لاحقًا» لنفس الإصدار.
+  Future<void> _maybeShowUpdate() async {
+    try {
+      if (await Updater.installedFromPlay()) return;
+      final info = await Updater.check();
+      if (info == null || !info.isNewer) return;
+      if (!info.hasPatch && !info.hasApk) return;
+      if (await Updater.skippedVersion() == info.version) return;
+      if (!mounted) return;
+      await showUpdateNotice(
+        context,
+        info,
+        onNow: () {
+          Navigator.of(context).pop();
+          Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => const UpdateScreen(autoStart: true)));
+        },
+        onLater: () {
+          Updater.skipVersion(info.version);
+          Navigator.of(context).pop();
+        },
+      );
+    } catch (_) {
+      // أي فشل في الفحص ميوقفش فتح التطبيق
+    }
   }
 
   void go(int i) {
