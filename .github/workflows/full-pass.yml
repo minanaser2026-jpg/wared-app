@@ -1,0 +1,55 @@
+name: full-pass
+
+# فحص وظيفي كامل للنسخة المنشورة 1.0.6 (29) على محاكي حقيقي بشريط ثلاث أزرار.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TAG: v1.0.6-29
+  ASSET: wared-1.0.6-29-x86_64.apk
+
+jobs:
+  full-pass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تنزيل النسخة المنشورة
+        run: |
+          mkdir -p apk
+          for i in $(seq 1 60); do
+            code=$(curl -sL -o "apk/$ASSET" -w '%{http_code}' \
+              "https://github.com/${{ github.repository }}/releases/download/$TAG/$ASSET")
+            if [ "$code" = "200" ] && [ -s "apk/$ASSET" ]; then echo "DOWNLOADED"; break; fi
+            echo "waiting for release asset ($i) code=$code"; sleep 20
+          done
+          ls -l apk && sha256sum apk/*.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: الفحص الوظيفي الكامل
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/full_pass.sh "$GITHUB_WORKSPACE/apk/wared-1.0.6-29-x86_64.apk"
+
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-full-pass
+          path: screenshots/
+          if-no-files-found: warn
