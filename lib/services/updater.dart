@@ -17,8 +17,14 @@ class Updater {
   Updater._();
 
   /// ملف الإصدارات — رابط ثابت.
-  static const String manifestUrl =
-      'https://raw.githubusercontent.com/minanaser2026-jpg/wared-app/main/docs/update.json';
+  /// ملف الإصدارات. يمكن تغييره وقت البناء للاختبار فقط:
+  ///   flutter build apk --dart-define=UPDATE_MANIFEST=<url>
+  /// البناء العادي بيقرا ملف الإصدارات الحقيقي.
+  static const String manifestUrl = String.fromEnvironment(
+    'UPDATE_MANIFEST',
+    defaultValue:
+        'https://raw.githubusercontent.com/minanaser2026-jpg/wared-app/main/docs/update.json',
+  );
 
   static const MethodChannel _ch = MethodChannel('wared/installer');
 
