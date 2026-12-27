@@ -25,6 +25,8 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
   late final TextEditingController vat;
   String business = 'بقالة';
   String? logoPath;
+  bool taxInclusive = true;
+  int paperMm = 80;
   static const types = ['بقالة', 'صيدلية', 'ملابس', 'مطعم', 'قطع غيار', 'أخرى'];
 
   @override
@@ -37,6 +39,8 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
     vat = TextEditingController(text: s.vatNumber);
     if (s.businessType.isNotEmpty) business = s.businessType;
     logoPath = (s.logoPath != null && s.logoPath!.isNotEmpty) ? s.logoPath : null;
+    taxInclusive = s.taxInclusive;
+    paperMm = s.paperMm;
     // الزر بيتفعّل أول ما الاسم يتكتب — من غير كده بيفضل مقفول لأن الشاشة مش بتتبني تاني
     name.addListener(() => setState(() {}));
     vat.addListener(() => setState(() {}));
@@ -188,9 +192,7 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                           GestureDetector(
                             onTap: () => setState(() => business = t),
                             child: Container(
-                              height: 34,
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                               decoration: BoxDecoration(
                                 color: t == business ? p.acc : p.surf,
                                 borderRadius: BorderRadius.circular(T.rPill),
@@ -200,6 +202,38 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text('الفاتورة', style: ts(19, 600, p.ink)),
+                  ),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: WCard(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('طريقة الضريبة', style: ts(12, 600, p.ink3)),
+                          const SizedBox(height: 8),
+                          WSeg(
+                            items: const ['السعر شامل الضريبة', 'الضريبة تُضاف'],
+                            index: taxInclusive ? 0 : 1,
+                            onChanged: (i) => setState(() => taxInclusive = i == 0),
+                          ),
+                          const SizedBox(height: 14),
+                          Text('عرض ورق الإيصال', style: ts(12, 600, p.ink3)),
+                          const SizedBox(height: 8),
+                          WSeg(
+                            items: const ['٥٨ مم', '٨٠ مم'],
+                            index: paperMm == 58 ? 0 : 1,
+                            onChanged: (i) => setState(() => paperMm = i == 0 ? 58 : 80),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -257,6 +291,8 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
     s.vatNumber = vat.text.trim();
     s.businessType = business;
     s.logoPath = logoPath;
+    s.taxInclusive = taxInclusive;
+    s.paperMm = paperMm;
     await app.updateStore(s);
     if (!mounted) return;
     if (widget.firstRun) {
