@@ -84,6 +84,37 @@ wait_text() {
   return 1
 }
 
+tap_edit() {
+  dump
+  python3 - "$1" <<'PY2'
+import sys, re, xml.etree.ElementTree as ET
+idx = int(sys.argv[1])
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+def box(n):
+    m = re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int, m)) if len(m) == 4 else None
+edits = [box(n) for n in t.iter('node') if 'EditText' in (n.get('class') or '') and box(n)]
+if idx >= len(edits):
+    print('NO-EDIT'); raise SystemExit(1)
+b = edits[idx]
+print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
+PY2
+}
+
+fill() {
+  local idx="$1" s="$2" c
+  c=$(tap_edit "$idx")
+  if [ -z "$c" ] || [ "${c#NO-EDIT}" != "$c" ]; then echo "NO-FIELD $idx"; return 1; fi
+  echo "TAP field$idx $c"
+  adb shell input tap $c
+  sleep 1
+  adb shell input text "$s"
+  sleep 1
+  adb shell input keyevent 4 >/dev/null 2>&1
+  sleep 1
+}
+
 tap_frac() {
   local fx="$1" fy="$2" size w h
   size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}')
@@ -95,10 +126,10 @@ tap_frac() {
 }
 
 version_now() {
-  adb shell dumpsys package com.wared.app 2>/dev/null | tr -d '\r' | grep -m1 versionName | awk -F= '{print $2}'
+  adb shell dumpsys package com.wared.app 2>/dev/null | tr -d '\r' | grep -m1 versionName | awk -F= '{print $2}' | awk '{print $1}'
 }
 code_now() {
-  adb shell dumpsys package com.wared.app 2>/dev/null | tr -d '\r' | grep -m1 versionCode | awk -F= '{print $2}'
+  adb shell dumpsys package com.wared.app 2>/dev/null | tr -d '\r' | grep -m1 versionCode | awk -F= '{print $2}' | awk '{print $1}'
 }
 
 APK_OLD="$1"
@@ -127,7 +158,16 @@ sleep 12
 echo "SCREEN0: $(texts)"
 tap_text "تخطي" || tap_text "ابدأ الآن"
 sleep 2
+echo "AFTER-SKIP: $(texts)"
+# أول تشغيل: بيانات المحل لازمة قبل ما الرئيسية تفتح
+fill 0 "Nour"
+fill 1 "01000000000"
+fill 2 "Minya"
+shot store_filled
+tap_text "ابدأ"
+sleep 4
 shot home
+echo "AFTER-STORE: $(texts)"
 
 echo "=== الإعدادات ← تحديث التطبيق"
 tap_text "الإعدادات"
