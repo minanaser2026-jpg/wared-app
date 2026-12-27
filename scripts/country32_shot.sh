@@ -61,6 +61,9 @@ PY
 APK="$1"
 adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null|tr -d "\r")" = "1" ]; do sleep 5; done'
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+# من غير التفعيل ده شجرة الفحص بترجع فاضية على Flutter (NO-DUMP)
+adb shell settings put secure accessibility_enabled 1 >/dev/null 2>&1
 adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
 adb shell svc power stayon true >/dev/null 2>&1
 adb shell wm dismiss-keyguard >/dev/null 2>&1
