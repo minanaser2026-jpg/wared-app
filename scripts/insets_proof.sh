@@ -79,7 +79,6 @@ PY2
 kbd_hide() { adb shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -q "mInputShown=true" && { adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; }; }
 fill() { local i="$1" s="$2" c; c=$(tap_edit "$i"); [ -z "$c" ] && return 1; [ "${c#NO-EDIT}" != "$c" ] && return 1; adb shell input tap $c; sleep 1; adb shell input text "$s"; sleep 1; kbd_hide; }
 swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
-go_home() { local i; for i in 1 2 3; do tap_text "الرئيسية" && return 0; tap_text "arrow_forward"; sleep 1; done; }
 
 # أعلى شريط التنقل وأوطى عنصر محتوى على الشاشة
 nav_check() {
@@ -137,6 +136,33 @@ sleep 6
 echo "MODE=$MODE REQ=${W}x${H}@$DPI SIZE=$(adb shell wm size | tr -d '\r') DENSITY=$(adb shell wm density | tr -d '\r')"
 wait_text() { local l="$1" n="${2:-12}" i; for i in $(seq 1 "$n"); do has "$(texts)" "$l" && return 0; sleep 2; done; return 1; }
 
+# الرجوع للرئيسية بالنص، وبضغطة رجوع كخطة بديلة
+go_home() {
+  local i
+  for i in 1 2 3 4; do
+    tap_text "الرئيسية" >/dev/null 2>&1 && { sleep 2; return 0; }
+    adb shell input keyevent 4 >/dev/null 2>&1
+    sleep 2
+  done
+  return 1
+}
+
+# فتح «الإعدادات» ثم «عن التطبيق» — بنتحقق من كل خطوة بدل ما نفترض
+open_about() {
+  local i k
+  for i in 1 2 3; do
+    tap_text "الإعدادات" >/dev/null 2>&1 || tap_text "settings" >/dev/null 2>&1
+    sleep 3
+    for k in 1 2 3 4 5 6; do
+      if tap_text "عن التطبيق" >/dev/null 2>&1; then sleep 3; return 0; fi
+      swipe_up
+    done
+    adb shell input keyevent 4 >/dev/null 2>&1
+    sleep 2
+  done
+  return 1
+}
+
 echo "=== تثبيت وضبط المحل"
 adb install -r -d "$APK" 2>&1 | tail -1
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
@@ -148,8 +174,9 @@ tap_text "ابدأ"; sleep 6
 shot "${MODE}_01_home"
 
 echo "=== قراءة المقاسات (شاشة عن التطبيق)"
-tap_text "settings" >/dev/null 2>&1; sleep 2
-tap_text "عن التطبيق"; sleep 3
+go_home
+open_about || echo "ABOUT-MISS"
+sleep 2
 T=$(texts); echo "READOUT($MODE): $T"
 shot "${MODE}_02_readout"
 has "$T" "هامش شريط النظام" && rec "[$MODE] قراءة المقاسات ظاهرة" "PASS" || rec "[$MODE] قراءة المقاسات ظاهرة" "FAIL — $T"
@@ -165,8 +192,7 @@ case "$NAV" in
   none|0|0.0) rec "[$MODE] النظام بيرجّع هامش شريط تنقل حقيقي" "FAIL — القيمة $NAV" ;;
   *) rec "[$MODE] النظام بيرجّع هامش شريط تنقل حقيقي" "PASS — $NAV dp" ;;
 esac
-adb shell input keyevent 4; sleep 2
-adb shell input keyevent 4; sleep 2
+go_home
 
 echo "=== آخر كارت في التقارير"
 tap_text "التقارير"; sleep 3
@@ -282,4 +308,9 @@ echo "=== النتيجة ($MODE)"
 cat "$RES"
 F=$(grep -c '|FAIL' "$RES")
 echo "fails=$F"
-[ "$F" = "0" ] && echo "INSETS-PROOF-OK-$MODE" || echo "INSETS-PROOF-FAILED-$MODE"
+if [ "$F" = "0" ]; then
+  echo "INSETS-PROOF-OK-$MODE"
+else
+  echo "INSETS-PROOF-FAILED-$MODE"
+  exit 1
+fi
