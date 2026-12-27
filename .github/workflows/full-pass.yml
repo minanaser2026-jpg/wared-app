@@ -15,6 +15,10 @@ jobs:
   full-pass:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b]
     steps:
       - uses: actions/checkout@v4
 
@@ -44,12 +48,12 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash scripts/full_pass.sh "$GITHUB_WORKSPACE/apk/wared-1.0.6-29-x86_64.apk"
+          script: bash scripts/full_pass.sh "$GITHUB_WORKSPACE/apk/wared-1.0.6-29-x86_64.apk" ${{ matrix.part }}
 
       - name: الصور والنتيجة
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wared-full-pass
+          name: wared-full-pass-${{ matrix.part }}
           path: screenshots/
           if-no-files-found: warn
