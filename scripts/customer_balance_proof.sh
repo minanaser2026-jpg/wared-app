@@ -194,9 +194,11 @@ fill 0 "TestCust"; fill 1 "01000000002"
 tap_text "حفظ العميل"; sleep 3
 T=$(texts); echo "AFTER_NEW_CUST: $T"
 has "$T" "TestCust" && rec "العميل الجديد اتربط بالفاتورة (اسمه ظاهر)" "PASS" || rec "العميل الجديد اتربط بالفاتورة (اسمه ظاهر)" "FAIL — $T"
-tap_text "مراجعة الفاتورة"; sleep 3
+tap_text "مراجعة الفاتورة"; sleep 2
+wait_text "حفظ الفاتورة" 12 || true
 tap_text "طريقة الدفع"; sleep 2
 tap_text "آجل"; sleep 2
+wait_text "حفظ الفاتورة" 10 || true
 shot 03_review
 T=$(texts); echo "REVIEW: $T"
 has "$T" "آجل" && rec "طريقة الدفع آجل" "PASS" || rec "طريقة الدفع آجل" "FAIL — $T"
@@ -206,7 +208,8 @@ shot 04_saved
 echo "=== قائمة العملاء بعد فاتورة غير مدفوعة"
 go_home
 if open_customers; then rec "شاشة العملاء فتحت" "PASS"; else rec "شاشة العملاء فتحت" "FAIL"; fi
-sleep 2
+wait_text "TestCust" 15 || true
+sleep 3
 shot 05_customers_due
 T=$(texts); echo "CUSTOMERS: $T"
 has "$T" "TestCust" && rec "العميل ظاهر في القائمة" "PASS" || rec "العميل ظاهر في القائمة" "FAIL — $T"
@@ -224,13 +227,17 @@ has "$T" "كشف الحساب" && rec "شاشة العميل فتحت" "PASS" ||
 shot 06_customer_detail
 tap_text "تسجيل دفعة" >/dev/null 2>&1; sleep 3
 clear_type "$(tap_edit_last)" "200"
-tap_text "حفظ" >/dev/null 2>&1; sleep 4
+tap_text "حفظ" >/dev/null 2>&1
+wait_text "300" 12 || wait_text "٣٠٠" 4 || true
+sleep 2
 T=$(texts); echo "AFTER_PAY: $T"
 case "$T" in
   *"300"*|*"٣٠٠"*) rec "بعد دفعة ٢٠٠ الباقي ٣٠٠ (مش ١٠٠)" "PASS" ;;
   *) rec "بعد دفعة ٢٠٠ الباقي ٣٠٠ (مش ١٠٠)" "FAIL — $T" ;;
 esac
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
+adb shell input keyevent 4 >/dev/null 2>&1
+wait_text "TestCust" 12 || true
+sleep 3
 shot 07_customers_partial
 T=$(texts); echo "CUSTOMERS2: $T"
 case "$T" in
@@ -243,7 +250,9 @@ tap_text "TestCust" >/dev/null 2>&1; sleep 3
 tap_text "تسجيل دفعة" >/dev/null 2>&1; sleep 3
 clear_type "$(tap_edit_last)" "300"
 tap_text "حفظ" >/dev/null 2>&1; sleep 4
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
+adb shell input keyevent 4 >/dev/null 2>&1
+wait_text "TestCust" 12 || true
+sleep 3
 shot 08_customers_settled
 T=$(texts); echo "CUSTOMERS3: $T"
 case "$T" in *"مسدد"*) rec "بعد سداد الباقي بقى «مسدد»" "PASS";; *) rec "بعد سداد الباقي بقى «مسدد»" "FAIL — $T";; esac
