@@ -102,9 +102,17 @@ class Updater {
   /// أحدث إصدار منشور، أو null لو تعذّر قراءة الملف.
   static Future<UpdateInfo?> check() async {
     try {
-      final r = await http
-          .get(Uri.parse(manifestUrl), headers: {'cache-control': 'no-cache'})
-          .timeout(const Duration(seconds: 20));
+      // كسر الكاش: raw.githubusercontent بيتخدّم من CDN وبيقدّم نسخة قديمة.
+      // باراميتر متغيّر كل مرة بيضمن إننا بنقرا الملف الحقيقي دلوقتي.
+      final bust = DateTime.now().millisecondsSinceEpoch;
+      final url = Uri.parse(manifestUrl).replace(queryParameters: {
+        ...Uri.parse(manifestUrl).queryParameters,
+        'v': '$bust',
+      });
+      final r = await http.get(url, headers: {
+        'cache-control': 'no-cache, no-store, max-age=0',
+        'pragma': 'no-cache',
+      }).timeout(const Duration(seconds: 20));
       if (r.statusCode != 200) return null;
       final map = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       final info = await PackageInfo.fromPlatform();

@@ -50,8 +50,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // رجوع التطبيق للمقدمة = «فتح التطبيق» برضه: مزامنة تلقائية لو مفعّلة.
-    if (state == AppLifecycleState.resumed) _maybeAutoSync();
+    // رجوع التطبيق للمقدمة = «فتح التطبيق» برضه: مزامنة تلقائية لو مفعّلة،
+    // وفحص تحديث تاني — الملف بيتغيّر والنسخة الجديدة لازم تبان لوحدها.
+    if (state == AppLifecycleState.resumed) {
+      _maybeAutoSync();
+      _maybeShowUpdate();
+    }
   }
 
   /// مزامنة تلقائية عند فتح التطبيق — بتشتغل بس لو المستخدم مسجّل دخول
@@ -66,7 +70,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   /// إشعار التحديث عند فتح التطبيق. بيتوقف خالص لو التطبيق متثبّت من جوجل بلاي،
   /// وبيحترم «لاحقًا» لنفس الإصدار.
+  bool _checkingUpdate = false;
+
   Future<void> _maybeShowUpdate() async {
+    if (_checkingUpdate) return;
+    _checkingUpdate = true;
     try {
       if (await Updater.installedFromPlay()) return;
       final info = await Updater.check();
@@ -89,6 +97,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       );
     } catch (_) {
       // أي فشل في الفحص ميوقفش فتح التطبيق
+    } finally {
+      _checkingUpdate = false;
     }
   }
 
