@@ -113,6 +113,7 @@ PY
 
 APK="$1"
 MODE="$2"   # gesture | threebutton
+W="${3:-728}"; H="${4:-1578}"; DPI="${5:-320}"   # مقاس الشاشة والكثافة
 
 adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null|tr -d "\r")" = "1" ]; do sleep 5; done'
@@ -124,8 +125,8 @@ adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
 adb shell wm dismiss-keyguard >/dev/null 2>&1
 
 # مقاس جهاز المستخدم بالظبط
-adb shell wm size 728x1578 >/dev/null 2>&1
-adb shell wm density 320 >/dev/null 2>&1
+adb shell wm size "${W}x${H}" >/dev/null 2>&1
+adb shell wm density "$DPI" >/dev/null 2>&1
 # وضع شريط التنقل المطلوب للفحص
 case "$MODE" in
   gesture) adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 ;;
@@ -133,7 +134,7 @@ case "$MODE" in
 esac
 adb shell am force-stop com.android.systemui >/dev/null 2>&1
 sleep 6
-echo "MODE=$MODE SIZE=$(adb shell wm size | tr -d '\r')"
+echo "MODE=$MODE REQ=${W}x${H}@$DPI SIZE=$(adb shell wm size | tr -d '\r') DENSITY=$(adb shell wm density | tr -d '\r')"
 wait_text() { local l="$1" n="${2:-12}" i; for i in $(seq 1 "$n"); do has "$(texts)" "$l" && return 0; sleep 2; done; return 1; }
 
 echo "=== تثبيت وضبط المحل"

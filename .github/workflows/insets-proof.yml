@@ -15,6 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        screen: [small, medium, large]
         mode: [gesture, threebutton]
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -55,7 +56,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: إثبات المقاسات — ${{ matrix.mode }}
+      - name: مقاس الشاشة
+        id: size
+        run: |
+          case "${{ matrix.screen }}" in
+            small)  echo "w=720  h=1280 dpi=320" >> $GITHUB_OUTPUT ;;   # 360x640dp
+            medium) echo "w=728  h=1578 dpi=320" >> $GITHUB_OUTPUT ;;   # جهاز المستخدم 364x789dp
+            *)      echo "w=1080 h=2400 dpi=420" >> $GITHUB_OUTPUT ;;   # 411x914dp
+          esac
+
+      - name: إثبات المقاسات — ${{ matrix.screen }} / ${{ matrix.mode }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -64,12 +74,12 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
-          script: bash scripts/insets_proof.sh "$GITHUB_WORKSPACE/out/a.apk" "${{ matrix.mode }}"
+          script: bash scripts/insets_proof.sh "$GITHUB_WORKSPACE/out/a.apk" "${{ matrix.mode }}" "${{ steps.size.outputs.w }}" "${{ steps.size.outputs.h }}" "${{ steps.size.outputs.dpi }}"
 
       - name: الصور والنتيجة
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wared-insets-${{ matrix.mode }}
+          name: wared-insets-${{ matrix.screen }}-${{ matrix.mode }}
           path: screenshots/
           if-no-files-found: warn
