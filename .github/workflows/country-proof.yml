@@ -1,0 +1,60 @@
+name: country-proof
+
+# إثبات كشف الدولة أول تشغيل (السعودية ومصر) على محاكي حقيقي.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "الإصدار المنشور"
+        required: true
+        default: v1.0.7-30
+      asset:
+        description: "ملف الـAPK"
+        required: true
+        default: wared-1.0.7-30-x86_64.apk
+
+permissions:
+  contents: read
+
+jobs:
+  country-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تنزيل النسخة المنشورة
+        run: |
+          mkdir -p apk
+          for i in $(seq 1 40); do
+            code=$(curl -sL -o "apk/${{ inputs.asset }}" -w '%{http_code}' \
+              "https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/${{ inputs.asset }}")
+            if [ "$code" = "200" ] && [ -s "apk/${{ inputs.asset }}" ]; then echo DOWNLOADED; break; fi
+            echo "waiting ($i) code=$code"; sleep 20
+          done
+          ls -l apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: إثبات كشف الدولة
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/country_proof.sh "$GITHUB_WORKSPACE/apk/${{ inputs.asset }}"
+
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-country-proof
+          path: screenshots/
+          if-no-files-found: warn
