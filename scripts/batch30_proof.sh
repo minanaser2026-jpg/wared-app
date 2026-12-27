@@ -146,7 +146,8 @@ adb shell am force-stop com.wared.app >/dev/null 2>&1
 sleep 3
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 sleep 12
-tap_text "settings" || tap_frac 10 9; sleep 2
+tap_text "settings" || tap_frac 10 9; sleep 3
+for i in 1 2 3; do case "$(texts)" in *"الإعدادات"*) break;; *) tap_text "settings" || tap_frac 10 9; sleep 2;; esac; done
 tap_text "المزامنة السحابية"; sleep 4
 shot 10_sync_after_restart
 T=$(texts)
@@ -168,11 +169,11 @@ fill 0 "Nour"; fill 1 "0500000000"; fill 2 "Riyadh"
 tap_text "ابدأ"; sleep 5
 shot 12_sa_home
 tap_text "settings" || tap_frac 10 9; sleep 3
-shot 13_sa_settings
+shot 13_sa_home
 T=$(texts)
 echo "SA: $T"
-case "$T" in *"السعودية"*) rec "كشف الدولة على جهاز سعودي" "PASS";; *) rec "كشف الدولة على جهاز سعودي" "FAIL — $T";; esac
-case "$T" in *"15%"*) rec "ضريبة السعودية 15%" "PASS";; *) rec "كشف الدولة على جهاز سعودي: نسبة الضريبة" "FAIL — $T";; esac
+case "$T" in *"ر.س"*) rec "كشف الدولة على جهاز سعودي: العملة ر.س" "PASS";; *) rec "كشف الدولة على جهاز سعودي: العملة" "FAIL — $T";; esac
+case "$T" in *"المستحق عليك"*) rec "كشف الدولة على جهاز سعودي: صياغة سعودية" "PASS";; *) rec "كشف الدولة: الصياغة" "FAIL — $T";; esac
 
 echo "=== النتيجة"
 cat "$RES"

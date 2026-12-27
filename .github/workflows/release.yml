@@ -11,8 +11,8 @@ env:
   OLD_VERSION: 1.0.6
   OLD_TAG: v1.0.6-29
   OLD_BUILD: 29
-  NEW_VERSION: 1.0.7
-  NEW_BUILD: 30
+  NEW_VERSION: 1.0.8
+  NEW_BUILD: 31
 
 jobs:
   release:

@@ -1,7 +1,7 @@
 name: wared
 description: "وارد — تطبيق فواتير ومخزون للمحلات الصغيرة"
 publish_to: 'none'
-version: 1.0.7+30
+version: 1.0.8+31
 
 environment:
   sdk: ^3.9.0

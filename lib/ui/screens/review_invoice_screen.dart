@@ -214,6 +214,10 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
         customerId: widget.draft.customerId,
         customerName: widget.draft.customerName,
         paymentMethod: method,
+        // الخصم لازم يفضل مع الفاتورة لما تتحفظ (كان بيضيع هنا)
+        discount: widget.draft.discount,
+        discountType: widget.draft.discountType,
+        discountValue: widget.draft.discountValue,
       ));
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
