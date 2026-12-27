@@ -32,6 +32,15 @@ jobs:
           flutter-version: '3.50.4'
           channel: stable
           cache: true
+      - name: مفتاح التوقيع المعتمد
+        env:
+          KS_B64: ${{ secrets.WARED_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.WARED_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.WARED_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "NO KEYSTORE SECRET"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
       - name: بناء نسخة الفحص
         run: |
           grep -n '^version:' pubspec.yaml
