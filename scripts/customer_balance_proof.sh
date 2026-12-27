@@ -196,8 +196,14 @@ T=$(texts); echo "AFTER_NEW_CUST: $T"
 has "$T" "TestCust" && rec "العميل الجديد اتربط بالفاتورة (اسمه ظاهر)" "PASS" || rec "العميل الجديد اتربط بالفاتورة (اسمه ظاهر)" "FAIL — $T"
 tap_text "مراجعة الفاتورة"; sleep 2
 wait_text "حفظ الفاتورة" 12 || true
-tap_text "طريقة الدفع"; sleep 2
+# شيت طريقة الدفع: ننتظر «بطاقة» (علامة إن الشيت فتح) وبعدها نختار «آجل»
+tap_text "طريقة الدفع"; wait_text "بطاقة" 10 || true
 tap_text "آجل"; sleep 2
+T=$(texts); echo "METHOD: $T"
+case "$T" in
+  *"آجل"*) rec "اتحددت طريقة الدفع آجل" "PASS" ;;
+  *) rec "اتحددت طريقة الدفع آجل" "FAIL — $T" ;;
+esac
 wait_text "حفظ الفاتورة" 10 || true
 shot 03_review
 T=$(texts); echo "REVIEW: $T"

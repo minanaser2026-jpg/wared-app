@@ -151,7 +151,7 @@ go_home() {
 open_about() {
   local i k T SIZE W H
   SIZE=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}'); W=${SIZE%x*}; H=${SIZE#*x}
-  for i in 1 2 3; do
+  for i in 1 2; do
     # «الإعدادات» بالنص الأول، وبعدها أيقونة الإعدادات بالإحداثيات
     tap_text "الإعدادات" >/dev/null 2>&1
     sleep 3
@@ -164,7 +164,7 @@ open_about() {
         ;;
     esac
     echo "SETTINGS($i): $(printf '%s' "$T" | cut -c1-120)"
-    for k in 1 2 3 4 5 6 7; do
+    for k in 1 2 3 4; do
       if tap_text "عن التطبيق" >/dev/null 2>&1; then sleep 3; return 0; fi
       swipe_up
     done
