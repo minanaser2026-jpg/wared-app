@@ -193,7 +193,7 @@ tap_text "الأصناف"; sleep 2
 tap_text "أرز"; sleep 3
 shot 09_item_detail
 step "تفاصيل الصنف" "إضافة كمية للمخزون"
-tap_text "تعديل" || tap_text "تعديل الصنف"
+tap_text "edit" || tap_text "تعديل"
 sleep 2
 fill 1 "2700"
 tap_text "حفظ التعديل"; sleep 3
@@ -205,7 +205,7 @@ tap_text "إضافة كمية للمخزون"; sleep 2
 fill 0 "5"
 shot 11_stock_dialog
 tap_text "حفظ"; sleep 3
-step_now "إضافة كمية للمخزون" "25"
+step_now "إضافة كمية للمخزون" "المخزون"
 shot 12_stock_added
 
 echo "=== العملاء: إضافة"
@@ -278,14 +278,14 @@ tap_text "إضافة صنف"; sleep 2
 tap_text "أرز"; sleep 2
 fill 0 "10"
 shot 25_purchase_form
-tap_text "حفظ"; sleep 4
+tap_text "حفظ فاتورة الشراء"; sleep 4
 shot 26_purchase_saved
 step_now "حفظ فاتورة شراء" "تاجر الجملة"
 
 echo "=== المصاريف"
 open_settings
 tap_text "المصاريف"; sleep 3
-tap_text "إضافة مصروف" || tap_text "مصروف جديد"; sleep 2
+tap_text "تسجيل مصروف" || tap_text "add"; sleep 2
 fill 0 "إيجار"
 tap_text "حفظ المصروف"; sleep 3
 shot 27_expenses
@@ -305,7 +305,7 @@ swipe_up
 tap_text "الموظفون والصلاحيات"; sleep 3
 shot 29_employees
 step "شاشة الموظفين" "الموظف"
-tap_text "إضافة موظف" || tap_text "موظف جديد"; sleep 2
+tap_text "person_add" || tap_text "add"; sleep 2
 fill 0 "محمد"
 shot 30_employee_form
 tap_text "حفظ"; sleep 3
