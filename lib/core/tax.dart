@@ -1,50 +1,55 @@
 import 'dart:convert';
 import 'dart:math';
 
-/// دولة العمل — قواعد مصر والسعودية (مواصفات وارد 7.2 / 7.3)
+import 'countries.dart';
+
+/// دولة العمل — جدول الدول الحقيقي في core/countries.dart.
+/// الكلاس ده واجهة متوافقة مع الكود القديم: نفس الأسماء اللي كانت بتستخدم
+/// قبل كده، بس القيم بقت من الجدول بدل شرطين لمصر والسعودية.
 enum Country { eg, sa }
 
 class CountryProfile {
-  final Country country;
-  const CountryProfile(this.country);
+  final CountrySpec spec;
+  const CountryProfile(this.spec);
 
-  static const eg = CountryProfile(Country.eg);
-  static const sa = CountryProfile(Country.sa);
+  static const eg = CountryProfile(kEgypt);
+  static const sa = CountryProfile(kSaudi);
 
-  bool get isEgypt => country == Country.eg;
-  String get code => isEgypt ? 'eg' : 'sa';
-  String get currencySymbol => isEgypt ? 'ج.م' : 'ر.س';
-  String get currencyIso => isEgypt ? 'EGP' : 'SAR';
-  String get name => isEgypt ? 'مصر' : 'السعودية';
-  String get dialCode => isEgypt ? '+20' : '+966';
-  double get vatRate => isEgypt ? 0.14 : 0.15;
-  String get vatLabel => isEgypt ? 'ضريبة القيمة المضافة 14%' : 'ضريبة القيمة المضافة 15%';
-
-  /// اسم مستند البيع (B2B) حسب بلد المحل — مصر: «فاتورة إلكترونية» (مصطلح مصلحة
-  /// الضرائب المصرية)، السعودية: «فاتورة ضريبية». نصوص بس، مفيش أي تغيير في الحساب.
-  String get invoiceTitle => isEgypt ? 'فاتورة إلكترونية' : 'فاتورة ضريبية';
-
-  /// اسم مستند المستهلك (B2C) — مصر: «إيصال إلكتروني»، السعودية: «فاتورة ضريبية مبسطة».
-  String get receiptTitle => isEgypt ? 'إيصال إلكتروني' : 'فاتورة ضريبية مبسطة';
+  bool get isEgypt => spec.code == 'eg';
+  bool get isSaudi => spec.code == 'sa';
+  String get code => spec.code;
+  String get currencySymbol => spec.currencySymbol;
+  String get currencyIso => spec.currencyIso;
+  String get name => spec.name;
+  String get dialCode => spec.dialCode;
+  double get vatRate => spec.vatRate;
+  String get vatLabel => spec.vatLabel;
+  String get invoiceTitle => spec.invoiceTitle;
+  String get receiptTitle => spec.receiptTitle;
 
   /// صياغة محلية للمبالغ والحالات — نصوص بس، مفيش أي تغيير في الحساب.
   String get totalLabel => isEgypt ? 'الإجمالي' : 'الإجمالي شامل الضريبة';
   String get balanceLabel => isEgypt ? 'الرصيد المستحق' : 'المبلغ المستحق';
   String get dueShortLabel => isEgypt ? 'المستحق' : 'المستحق عليك';
   String get paidLabel => isEgypt ? 'مسدد' : 'مدفوع';
-  String get taxShortLabel => isEgypt ? 'الضريبة 14%' : 'الضريبة 15%';
+  String get taxShortLabel => taxShortFor(vatRate);
 
   /// اسم الضريبة بنسبة الفاتورة نفسها — الفاتورة القديمة تحتفظ بنسبتها لو
   /// المحل غيّر بلده بعد كده، عشان الرقم المطبوع يطابق النسبة المكتوبة.
-  String taxLabelFor(double rate) => 'ضريبة القيمة المضافة ${(rate * 100).round()}%';
-  String taxShortFor(double rate) => 'الضريبة ${(rate * 100).round()}%';
+  String taxLabelFor(double rate) =>
+      rate <= 0 ? 'لا توجد ضريبة' : '${spec.taxName} ${(rate * 100).round()}%';
+  String taxShortFor(double rate) =>
+      rate <= 0 ? 'لا ضريبة' : 'الضريبة ${(rate * 100).round()}%';
   String get customersDueTitle => isEgypt ? 'مستحقات على العملاء' : 'مبالغ مستحقة على العملاء';
-  String get taxAuthority => isEgypt ? 'مصلحة الضرائب المصرية' : 'هيئة الزكاة والضريبة والجمارك';
-  int get vatNumberLength => isEgypt ? 9 : 15;
-  int get weekStart => isEgypt ? DateTime.saturday : DateTime.sunday;
-  String get timezone => isEgypt ? 'Africa/Cairo' : 'Asia/Riyadh';
+  String get taxAuthority => spec.taxAuthority;
+  int get vatNumberLength => spec.vatNumberLength;
+  int get weekStart => spec.weekStart;
+  String get timezone => spec.timezone;
 
-  static CountryProfile of(String code) => code == 'sa' ? sa : eg;
+  /// من كود الدولة؛ أي كود غير مدعوم بيرجع للدولة الافتراضية (مصر).
+  static CountryProfile of(String code) => CountryProfile(countryFor(code) ?? kDefaultCountry);
+
+  static CountryProfile ofSpec(CountrySpec s) => CountryProfile(s);
 }
 
 class InvoiceTotals {

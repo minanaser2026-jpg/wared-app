@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:sqflite/sqflite.dart';
+import 'core/countries.dart';
 import 'core/tax.dart';
 import 'data/db.dart';
 import 'data/models.dart';
 import 'data/repo.dart';
+import 'services/country_detect.dart';
 import 'sync/engine.dart';
 import 'sync/handlers.dart';
 import 'sync/models.dart';
@@ -34,6 +38,38 @@ class AppState extends ChangeNotifier {
         : store.themeMode == 'dark'
             ? ThemeMode.dark
             : ThemeMode.system;
+    // أول تشغيل بس: نضبط الدولة والضريبة من جهاز المستخدم.
+    await detectCountryOnFirstRun();
+  }
+
+  /// كشف الدولة أول تشغيل:
+  ///   - منطقة الجهاز الأول (بدون إنترنت، وعلى طول).
+  ///   - مكان الشبكة بديل في الخلفية لو منطقة الجهاز مش معروفة/مش مدعومة.
+  ///   - مابيلمسش إعدادات مستخدم عنده محل بالفعل: بلده وضريبته زي ما هو.
+  Future<void> detectCountryOnFirstRun({String? deviceIso, bool allowNetwork = true}) async {
+    if (store.name.isNotEmpty) return; // مستخدم قديم — إعداداته محفوظة ومابتتغيّرش
+    final spec = countryFor(deviceIso ?? CountryDetect.fromDevice());
+    if (spec != null) {
+      await _applyDetectedCountry(spec);
+      return;
+    }
+    if (!allowNetwork) return;
+    // مفيش منطقة جهاز معروفة: نجرب الشبكة من غير ما نعطّل أول شاشة
+    unawaited(() async {
+      final iso = await CountryDetect.fromNetwork();
+      final spec = countryFor(iso);
+      if (spec != null) await _applyDetectedCountry(spec);
+    }());
+  }
+
+  Future<void> _applyDetectedCountry(CountrySpec spec) async {
+    // لو المستخدم بدأ يكتب بيانات محله خلاص، ممنوع نغيّر حاجة من تحت إيده
+    if (store.name.isNotEmpty) return;
+    if (store.country == spec.code) return;
+    store.country = spec.code;
+    store.taxInclusive = spec.defaultTaxInclusive;
+    await repo.saveStore(store);
+    notifyListeners();
   }
 
   /// تجهيز محرك المزامنة: هوية الجهاز + الساعة المنطقية + الـoutbox.
