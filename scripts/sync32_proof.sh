@@ -209,8 +209,12 @@ for i in 1 2 3; do swipe_up; done
 # نبطّئ شبكة المحاكي شوية عشان الحالة الشغالة تبان في صورة، مش بس في شجرة الفحص
 adb emu network delay gprs >/dev/null 2>&1
 sleep 1
+# التصوير يبدأ قبل الضغط ويتوازى معاه، وإلا المزامنة بتخلص قبل أول لقطة
+( for i in $(seq 1 30); do adb exec-out screencap -p > "screenshots/busy/g_$(printf %02d "$i").png" 2>/dev/null; done ) &
+LOOP=$!
 tap_text "زامن الآن" >/dev/null 2>&1
 B=$(texts)
+wait $LOOP
 echo "BUSY: $B"
 for i in $(seq 1 20); do
   adb exec-out screencap -p > "screenshots/busy/f_$(printf %02d "$i").png" 2>/dev/null
