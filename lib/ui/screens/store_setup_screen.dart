@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import '../../app.dart';
 import '../../core/tax.dart';
 import '../../theme/theme.dart';
@@ -19,6 +24,7 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
   late final TextEditingController address;
   late final TextEditingController vat;
   String business = 'بقالة';
+  String? logoPath;
   static const types = ['بقالة', 'صيدلية', 'ملابس', 'مطعم', 'قطع غيار', 'أخرى'];
 
   @override
@@ -30,6 +36,7 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
     address = TextEditingController(text: s.address);
     vat = TextEditingController(text: s.vatNumber);
     if (s.businessType.isNotEmpty) business = s.businessType;
+    logoPath = (s.logoPath != null && s.logoPath!.isNotEmpty) ? s.logoPath : null;
     // الزر بيتفعّل أول ما الاسم يتكتب — من غير كده بيفضل مقفول لأن الشاشة مش بتتبني تاني
     name.addListener(() => setState(() {}));
     vat.addListener(() => setState(() {}));
@@ -59,21 +66,30 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Center(
-                      child: Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          color: p.surf2,
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(color: T.hair(p.brightness)),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            WSym('add_photo_alternate', size: 34, color: p.ink3),
-                            const SizedBox(height: 6),
-                            Text('شعار المحل', style: ts(11, 600, p.ink3)),
-                          ],
+                      child: InkWell(
+                        key: const Key('btn_store_logo'),
+                        onTap: _pickLogo,
+                        borderRadius: BorderRadius.circular(28),
+                        child: Container(
+                          width: 88,
+                          height: 88,
+                          decoration: BoxDecoration(
+                            color: p.surf2,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(color: T.hair(p.brightness)),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: (logoPath != null && File(logoPath!).existsSync())
+                              ? Image.file(File(logoPath!),
+                                  width: 88, height: 88, fit: BoxFit.cover)
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    WSym('add_photo_alternate', size: 34, color: p.ink3),
+                                    const SizedBox(height: 6),
+                                    Text('شعار المحل', style: ts(11, 600, p.ink3)),
+                                  ],
+                                ),
                         ),
                       ),
                     ),
@@ -192,6 +208,29 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
     );
   }
 
+  /// اختيار شعار المحل من صور الجهاز، ونسخه لمكان دائم داخل التطبيق
+  /// (ملف المعرض بيبقى مؤقت، ولو اتشال الشعار بيختفي).
+  Future<void> _pickLogo() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 90,
+      );
+      if (picked == null) return;
+      final dir = await getApplicationDocumentsDirectory();
+      final ext = p.extension(picked.path).isEmpty ? '.png' : p.extension(picked.path);
+      final dest = File(p.join(dir.path, 'store_logo$ext'));
+      await File(picked.path).copy(dest.path);
+      if (!mounted) return;
+      setState(() => logoPath = dest.path);
+    } catch (e) {
+      messenger.showSnackBar(const SnackBar(content: Text('تعذّر اختيار الصورة')));
+    }
+  }
+
   Future<void> _save() async {
     final app = AppScope.of(context);
     final s = app.store;
@@ -200,6 +239,7 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
     s.address = address.text.trim();
     s.vatNumber = vat.text.trim();
     s.businessType = business;
+    s.logoPath = logoPath;
     await app.updateStore(s);
     if (!mounted) return;
     if (widget.firstRun) {

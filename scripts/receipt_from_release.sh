@@ -103,7 +103,9 @@ if [ -s /tmp/ADBKeyboard.apk ]; then
 fi
 
 echo "=== تثبيت نسخة الريليز المنشورة"
-adb install -r build/app/outputs/flutter-apk/app-x86_64-release.apk 2>&1 | tail -2
+APK=build/app/outputs/flutter-apk/app-x86_64-release.apk
+ls -la "$APK" || { echo "APK MISSING: $APK"; ls -R build | head -20; }
+adb install -r "$APK" 2>&1 | tail -2
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 sleep 12
 echo "SCREEN0: $(texts)"
