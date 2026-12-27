@@ -11,7 +11,7 @@ permissions:
 
 env:
   TEST_MANIFEST: https://raw.githubusercontent.com/minanaser2026-jpg/wared-app/main/docs/update-test.json
-  TEST_TAG: v1.0.6-29-test
+  TEST_TAG: v1.0.7-30-test
 
 jobs:
   notice-proof-test:
@@ -52,7 +52,7 @@ jobs:
 
       - name: بناء نسخة الاختبار الجديدة (رقم بناء أعلى)
         run: |
-          sed -i 's/^version: 1\.0\.5+28$/version: 1.0.6+29/' pubspec.yaml
+          sed -i 's/^version: 1\.0\.6+29$/version: 1.0.7+30/' pubspec.yaml
           grep -n '^version:' pubspec.yaml
           flutter build apk --release --split-per-abi --dart-define=UPDATE_MANIFEST="$TEST_MANIFEST"
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk out/B/new-x86_64.apk
@@ -72,13 +72,13 @@ jobs:
 
       - name: ملف إصدارات تجريبي
         run: |
-          python3 tools/make_update_manifest.py --version 1.0.6 --build 29 \
+          python3 tools/make_update_manifest.py --version 1.0.7 --build 30 \
             --tag "$TEST_TAG" --repo "${{ github.repository }}" --out docs/update-test.json \
             --note "إشعار تحديث جديد يظهر عند فتح التطبيق، وفيه حجم التحديث وما الجديد فيه" \
             --note "زر «لاحقًا» يخفي الإشعار لنفس الإصدار، والفحص اليدوي من الإعدادات شغال" \
             --note "التحديث الذاتي بيتوقف تلقائيًا لو التطبيق متثبّت من جوجل بلاي" \
             --apk x86_64=out/B/new-x86_64.apk \
-            --patch "1.0.5:x86_64=out/B/old-new-x86_64.wrdp"
+            --patch "1.0.6:x86_64=out/B/old-new-x86_64.wrdp"
           git config user.name "wared-ci"
           git config user.email "ci@wared.local"
           git add docs/update-test.json
@@ -94,7 +94,7 @@ jobs:
           for i in $(seq 1 30); do
             V=$(curl -s "$TEST_MANIFEST" | python3 -c "import json,sys; print(json.load(sys.stdin).get('version'))" 2>/dev/null)
             echo "test manifest version=$V"
-            if [ "$V" = "1.0.6" ]; then exit 0; fi
+            if [ "$V" = "1.0.7" ]; then exit 0; fi
             sleep 10
           done
           exit 1
@@ -114,7 +114,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash scripts/notice_proof.sh "$GITHUB_WORKSPACE/out/A/old-x86_64.apk" "1.0.6"
+          script: bash scripts/notice_proof.sh "$GITHUB_WORKSPACE/out/A/old-x86_64.apk" "1.0.7"
 
       - name: الصور
         if: always()

@@ -185,6 +185,7 @@ case "$T" in
 esac
 
 echo "=== الفحص اليدوي من الإعدادات"
+adb shell settings put secure install_non_market_apps 1 >/dev/null 2>&1
 tap_frac 10 9
 sleep 3
 swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 2; }
@@ -194,8 +195,7 @@ sleep 3
 wait_text "يتوفر إصدار جديد" 15
 shot manual_check
 echo "MANUAL-SCREEN: $(texts)"
-tap_frac 50 29
-sleep 10
+tap_text "تنزيل وتثبيت" || tap_frac 50 29
 INSTALLER=0
 for _i in $(seq 1 40); do
   focus=$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -m1 mCurrentFocus)
@@ -203,14 +203,26 @@ for _i in $(seq 1 40); do
   sleep 3
 done
 shot installer
-if [ "$INSTALLER" = "1" ]; then
-  tap_text "تحديث" || tap_text "Update" || tap_text "تثبيت" || tap_text "Install" || adb shell input keyevent 66
-  sleep 8
-  tap_text "فتح" || tap_text "Open" || true
-fi
-sleep 8
-shot after_install
+# التثبيت: بنضغط زرار التثبيت، وبنتأكد إن رقم الإصدار اتغيّر فعلاً. لو ما اتغيّرش
+# بنعيد الضغط — مرة الضغط اللي فاتت كانت بتضيع والنسخة تفضل زي ما هي.
 AFTER_VER=$(version_now)
+for _try in 1 2 3; do
+  if [ "$AFTER_VER" = "$TARGET" ]; then break; fi
+  tap_text "تحديث" || tap_text "Update" || tap_text "تثبيت" || tap_text "Install" || adb shell input keyevent 66
+  for _w in $(seq 1 20); do
+    sleep 3
+    AFTER_VER=$(version_now)
+    if [ "$AFTER_VER" = "$TARGET" ]; then break; fi
+    # ممكن يظهر مربع «تثبيت» تاني أو زرار «فتح» بعد التثبيت
+    tap_text "فتح" >/dev/null 2>&1 || true
+  done
+  echo "TRY $_try -> AFTER: $AFTER_VER"
+done
+if [ "$AFTER_VER" = "$TARGET" ]; then
+  adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
+fi
+sleep 6
+shot after_install
 echo "AFTER: $AFTER_VER"
 
 echo "=== بعد التحديث: مفيش إشعار"

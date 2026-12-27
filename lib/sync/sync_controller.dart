@@ -14,6 +14,9 @@ import 'sync_service.dart';
 /// حالة المزامنة كما تظهر للمستخدم — كل حقل هنا حقيقي من المحرك أو من Firebase.
 enum SyncStatus { signedOut, ready, syncing, error }
 
+/// نتيجة آخر ضغطة على «زامن الآن» — الشاشة بتعرضها كتأكيد واضح للمستخدم.
+enum SyncOutcome { success, failure }
+
 class SyncController extends ChangeNotifier {
   final SyncEngine engine;
 
@@ -27,6 +30,13 @@ class SyncController extends ChangeNotifier {
   int pushed = 0;
   int pulled = 0;
   bool busy = false;
+
+  /// نتيجة آخر مزامنة (نجحت / فشلت) — null يعني مفيش نتيجة معروضة.
+  SyncOutcome? outcome;
+
+  /// سبب الفشل بكلام بسيط للمستخدم، والخطوة اللي يعملها. مفيش أي مصطلح تقني هنا.
+  String? failureMessage;
+  String? failureHint;
 
   SyncController(this.engine) {
     _refreshPending();
@@ -144,6 +154,7 @@ class SyncController extends ChangeNotifier {
   }
 
   Future<void> _afterSignIn(User user) async {
+    configureFirestore();
     email = user.email;
     emailVerified = user.emailVerified;
     final storeId = user.uid;
@@ -236,17 +247,28 @@ class SyncController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// يمسح نتيجة آخر مزامنة (لما المستخدم يرجع للشاشة أو يبدأ محاولة جديدة).
+  void clearOutcome() {
+    outcome = null;
+    failureMessage = null;
+    failureHint = null;
+    error = null;
+  }
+
   /// مزامنة الآن — نفس المسار اللي بيتنادى منه التطبيق (دفع، سحب، تطبيق).
   Future<void> syncNow() async {
+    clearOutcome();
     if (engine.remote is NotConfiguredRemote) {
-      error = 'سجّل الدخول أولًا لتشغيل المزامنة';
       status = SyncStatus.error;
+      outcome = SyncOutcome.failure;
+      failureMessage = 'لم يتم تسجيل الدخول على هذا الجهاز.';
+      failureHint = 'سجّل الدخول من هذه الشاشة ثم أعد المحاولة.';
+      error = failureMessage;
       notifyListeners();
       return;
     }
     busy = true;
     status = SyncStatus.syncing;
-    error = null;
     notifyListeners();
     try {
       final svc = SyncService(engine: engine, db: engine.db, storeId: engine.deviceId);
@@ -255,14 +277,48 @@ class SyncController extends ChangeNotifier {
       pulled = run.sync.pulled;
       lastSyncAt = DateTime.now();
       status = SyncStatus.ready;
+      outcome = SyncOutcome.success;
       await _refreshPending();
     } catch (e) {
-      error = 'فشلت المزامنة: $e';
+      // التفاصيل التقنية للسجل بس — اللي بيتعرض للمستخدم كلام بسيط.
+      debugPrint('sync failed: $e');
+      error = _plainFailure(e);
+      failureMessage = error;
+      failureHint = _plainHint(e);
       status = SyncStatus.error;
+      outcome = SyncOutcome.failure;
     } finally {
       busy = false;
       notifyListeners();
     }
+  }
+
+  bool _isNetwork(Object e) {
+    final s = '$e'.toLowerCase();
+    return s.contains('network') ||
+        s.contains('socket') ||
+        s.contains('timeout') ||
+        s.contains('unavailable') ||
+        s.contains('host lookup') ||
+        s.contains('connection') ||
+        s.contains('internet');
+  }
+
+  bool _isPermission(Object e) {
+    final s = '$e'.toLowerCase();
+    return s.contains('permission-denied') || s.contains('permission_denied') || s.contains('unauthorized');
+  }
+
+  String _plainFailure(Object e) {
+    if (_isNetwork(e)) return 'تعذّر الاتصال بالإنترنت.';
+    if (_isPermission(e)) return 'الحساب غير مسموح له بالحفظ على السحابة.';
+    return 'تعذّرت المزامنة بسبب مشكلة مؤقتة في الخدمة.';
+  }
+
+  String _plainHint(Object e) {
+    if (_isNetwork(e)) return 'تأكد من اتصال التليفون بالإنترنت، ثم أعد المحاولة.';
+    if (_isPermission(e)) return 'سجّل الخروج ثم سجّل الدخول من جديد، وأعد المحاولة.';
+    return 'أعد المحاولة بعد قليل. إذا تكرر الأمر، تواصل معنا من الإعدادات ← الدعم والمساعدة.';
   }
 
   /// حذف الحساب نفسه وكل بياناته السحابية. بيرجع null لو نجح، أو نص عربي

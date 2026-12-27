@@ -14,6 +14,7 @@ class FirebaseBoot {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
       }
+      configureFirestore();
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return NotConfiguredRemote();
       final remote = FirestoreRemote(FirebaseFirestore.instance, storeId, deviceId: deviceId);

@@ -11,8 +11,8 @@ env:
   OLD_VERSION: 1.0.3
   OLD_TAG: v1.0.3-26
   OLD_BUILD: 26
-  NEW_VERSION: 1.0.5
-  NEW_BUILD: 28
+  NEW_VERSION: 1.0.6
+  NEW_BUILD: 29
 
 jobs:
   release:
@@ -81,7 +81,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد $NEW_VERSION ($NEW_BUILD)" \
-              --notes "إشعار تحديث، إصلاح شريط تنقل النظام في كل الشاشات، شيت اختيار الضريبة، وشاشة بيانات المحل الجديدة." \
+              --notes "تأكيد واضح بعد المزامنة (نجحت أو فشلت)، إصلاح زر + في شريط التنقل، ونقل الدفعات وفواتير الشراء والمصروفات والورديات بين الأجهزة، وأرقام فواتير بلا تكرار." \
               out/new/*
           fi
 
@@ -89,6 +89,10 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
+            --note "بعد المزامنة تظهر رسالة تأكيد واضحة، ولو فشلت تظهر رسالة تقول السبب وما تفعله" \
+            --note "زر + في وسط شريط التنقل يفتح فاتورة جديدة" \
+            --note "دفعات العملاء وفواتير الشراء والمصروفات والورديات تنتقل بين أجهزة المحل" \
+            --note "أرقام الفواتير لا تتكرر بين جهازين" \
             --note "إشعار تحديث جديد يظهر عند فتح التطبيق، وفيه حجم التحديث وما الجديد فيه" \
             --note "زر «لاحقًا» يخفي الإشعار لنفس الإصدار، والفحص اليدوي من الإعدادات شغال" \
             --note "التحديث الذاتي بيتوقف تلقائيًا لو التطبيق متثبّت من جوجل بلاي" \

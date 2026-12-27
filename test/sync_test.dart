@@ -107,9 +107,12 @@ void main() {
     await b.engine.sync();
 
     for (final d in [a, b]) {
-      final inv = await d.db.query('invoices', orderBy: 'device_id');
+      final inv = await d.db.query('invoices', orderBy: 'seq');
       expect(inv.length, 2, reason: 'الجهاز ${d.id} لازم يشوف الفاتورتين');
-      expect(inv.map((r) => '${r['device_id']}-${r['seq']}').toList(), ['a-1', 'b-1']);
+      // مفيش رقمين متساويين: اللي بيكسب بيفضل، والتاني بياخد الرقم اللي بعده،
+      // والقاعدة واحدة عند الجهازين فالنتيجة متطابقة.
+      expect(inv.map((r) => r['seq']).toSet().length, 2, reason: 'أرقام الفواتير لازم تكون فريدة');
+      expect(inv.map((r) => '${r['device_id']}-${r['seq']}').toList(), ['a-1', 'b-2']);
     }
   });
 
