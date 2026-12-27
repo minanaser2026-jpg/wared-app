@@ -193,7 +193,7 @@ step "إضافة صنف" "Rice"
 
 open_settings
 tap_text "العملاء"; sleep 3
-tap_text "عميل جديد" || tap_text "add"; sleep 2
+tap_text "person_add" || tap_text "إضافة عميل"; sleep 2
 fill 0 "Mahmoud"; fill 1 "0100000000"
 shot 03_customer_form
 tap_text "حفظ"; sleep 3
