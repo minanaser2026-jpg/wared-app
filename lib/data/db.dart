@@ -194,7 +194,7 @@ class Db {
     try {
       await db.execute("ALTER TABLE sync_state ADD COLUMN last_op_id TEXT NOT NULL DEFAULT ''");
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines']) {
       for (final col in [
         "updated_at TEXT NOT NULL DEFAULT ''",
         "device_id TEXT NOT NULL DEFAULT ''",
@@ -223,7 +223,7 @@ class Db {
       final dev = st.isEmpty ? '' : (st.first['device_id'] as String? ?? '');
       if (dev.isNotEmpty) prefix = dev;
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines']) {
       try {
         await db.execute('ALTER TABLE $t ADD COLUMN uid TEXT');
       } catch (_) {
@@ -248,7 +248,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 6,
+        version: 9,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -258,6 +258,8 @@ class Db {
           await _ensureSyncColumns(db);
           await _ensureUidColumns(db);
           await _ensurePrinterColumns(db);
+          await _ensureAutoSyncColumn(db);
+          await _ensureDiscountColumns(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -281,6 +283,17 @@ class Db {
           if (oldVersion < 6) {
             await _ensurePrinterColumns(db);
           }
+          if (oldVersion < 9) {
+            await _ensureDiscountColumns(db);
+          }
+          if (oldVersion < 8) {
+            await _ensureAutoSyncColumn(db);
+          }
+          if (oldVersion < 7) {
+            // فواتير الشراء بقت بتتزامن — فمحتاجة نفس أعمدة المزامنة والهوية.
+            await _ensureSyncColumns(db);
+            await _ensureUidColumns(db);
+          }
           if (oldVersion < 2) {
             await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));
             try {
@@ -293,6 +306,30 @@ class Db {
       ),
     );
     return _db!;
+  }
+
+  /// أعمدة الخصم على الفاتورة (إصدار ٩).
+  static Future<void> _ensureDiscountColumns(Database db) async {
+    for (final sql in [
+      'ALTER TABLE invoices ADD COLUMN discount INTEGER NOT NULL DEFAULT 0',
+      "ALTER TABLE invoices ADD COLUMN discount_type TEXT NOT NULL DEFAULT 'amount'",
+      'ALTER TABLE invoices ADD COLUMN discount_value REAL NOT NULL DEFAULT 0',
+    ]) {
+      try {
+        await db.execute(sql);
+      } catch (_) {
+        // العمود موجود بالفعل
+      }
+    }
+  }
+
+  /// عمود المزامنة التلقائية (إصدار ٨): مفعّلة افتراضيًا.
+  static Future<void> _ensureAutoSyncColumn(Database db) async {
+    try {
+      await db.execute('ALTER TABLE stores ADD COLUMN auto_sync INTEGER NOT NULL DEFAULT 1');
+    } catch (_) {
+      // العمود موجود بالفعل
+    }
   }
 
   /// أعمدة الطابعة (إصدار ٦): الطابعة المحفوظة ومقاس الورق.

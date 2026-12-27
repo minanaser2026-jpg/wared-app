@@ -14,6 +14,7 @@ class Store {
   String printerMac;   // عنوان الطابعة الحرارية المحفوظة
   String printerName;  // اسمها زي ما ظاهر في التليفون
   int paperMm;         // عرض ورق الإيصال: ٥٨ أو ٨٠ مم
+  bool autoSync;       // المزامنة التلقائية (مفعّلة افتراضيًا)
   DateTime createdAt;
 
   Store({
@@ -32,6 +33,7 @@ class Store {
     this.printerMac = '',
     this.printerName = '',
     this.paperMm = 80,
+    this.autoSync = true,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime(2026);
 
@@ -51,6 +53,7 @@ class Store {
         'printer_mac': printerMac,
         'printer_name': printerName,
         'paper_mm': paperMm,
+        'auto_sync': autoSync ? 1 : 0,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -70,6 +73,7 @@ class Store {
         printerMac: (m['printer_mac'] ?? '') as String,
         printerName: (m['printer_name'] ?? '') as String,
         paperMm: (m['paper_mm'] ?? 80) as int,
+        autoSync: (m['auto_sync'] ?? 1) == 1,
         createdAt: DateTime.parse((m['created_at'] ?? '2026-01-01') as String),
       );
 }
@@ -207,6 +211,10 @@ class Invoice {
   int subtotal;
   int tax;
   int total;
+  /// الخصم بالقرش + نوعه وقيمته زي ما المستخدم كتبها (للعرض على الفاتورة والإيصال).
+  int discount;
+  String discountType;
+  double discountValue;
   double taxRate;
   bool taxInclusive;
   int paid;
@@ -226,6 +234,9 @@ class Invoice {
     this.subtotal = 0,
     this.tax = 0,
     this.total = 0,
+    this.discount = 0,
+    this.discountType = 'amount',
+    this.discountValue = 0,
     this.taxRate = 0.14,
     this.taxInclusive = true,
     this.paid = 0,
@@ -248,6 +259,9 @@ class Invoice {
         'subtotal': subtotal,
         'tax': tax,
         'total': total,
+        'discount': discount,
+        'discount_type': discountType,
+        'discount_value': discountValue,
         'tax_rate': taxRate,
         'tax_inclusive': taxInclusive ? 1 : 0,
         'paid': paid,
@@ -268,6 +282,9 @@ class Invoice {
         subtotal: (m['subtotal'] ?? 0) as int,
         tax: (m['tax'] ?? 0) as int,
         total: (m['total'] ?? 0) as int,
+        discount: (m['discount'] ?? 0) as int,
+        discountType: (m['discount_type'] ?? 'amount') as String,
+        discountValue: ((m['discount_value'] ?? 0) as num).toDouble(),
         taxRate: ((m['tax_rate'] ?? 0.14) as num).toDouble(),
         taxInclusive: (m['tax_inclusive'] ?? 1) == 1,
         paid: (m['paid'] ?? 0) as int,

@@ -22,12 +22,18 @@ class SyncEngine {
   final Hlc hlc;
 
   /// معالجات العمليات الـappend-only، مسجّلة بالاسم: 'invoice.issue' مثلاً.
-  final Map<String, Future<void> Function(Database db, SyncOp op)> handlers;
+  /// مش final لأن المعالجات نفسها بتاخد المحرك (عشان تسجّل عملية محلية وقت
+  /// الحل، زي تغيير رقم فاتورة بسبب تعارض).
+  Map<String, Future<void> Function(Database db, SyncOp op)> handlers;
 
   String _lastOpId = '';
 
   String deviceId = '';
   String series = 'A';
+
+  /// بيتنادى بعد أي تعديل محلي بيتسجل في الطابور — المزامنة التلقائية بتسمعه
+  /// عشان ترفع بعد كل حفظ من غير ما المستخدم يدوس حاجة.
+  void Function()? onLocalChange;
 
   SyncEngine({
     required this.db,
@@ -229,6 +235,7 @@ class SyncEngine {
       },
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
+    onLocalChange?.call();
     return op;
   }
 }

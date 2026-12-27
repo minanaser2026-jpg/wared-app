@@ -144,6 +144,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       const SizedBox(height: 6),
                       _dotted(dim),
                       const SizedBox(height: 8),
+                      if (i.discount > 0)
+                        _kv('الخصم', '- ${iso(moneyMinor(i.discount))}', inkColor, dim),
                       _kv('قبل الضريبة', iso(moneyMinor(i.subtotal)), inkColor, dim),
                       _kv(prof.taxShortFor(i.taxRate), iso(moneyMinor(i.tax)), inkColor, dim),
                       const SizedBox(height: 6),

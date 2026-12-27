@@ -20,6 +20,17 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
   final List<InvoiceLine> lines = [];
   Customer? customer;
 
+  /// الخصم على الفاتورة: نسبة أو مبلغ، والمبلغ المحسوب بالقرش.
+  String discountType = 'amount'; // amount | percent
+  double discountValue = 0;
+  int get discountMinor {
+    if (discountValue <= 0) return 0;
+    final d = discountType == 'percent'
+        ? (gross * (discountValue / 100)).round()
+        : (discountValue * 100).round();
+    return d > gross ? gross : d;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -42,13 +53,109 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
     return q;
   }
 
+  Future<void> _pickDiscount() async {
+    final p = Pal.of(context);
+    final cur = AppScope.of(context).profile.currencySymbol;
+    final ctrl = TextEditingController(
+        text: discountValue <= 0
+            ? ''
+            : (discountType == 'percent'
+                ? (discountValue == discountValue.roundToDouble()
+                    ? discountValue.round().toString()
+                    : discountValue.toString())
+                : discountValue.toStringAsFixed(2)));
+    var type = discountType;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + MediaQuery.viewPaddingOf(ctx).bottom),
+            decoration: BoxDecoration(
+              color: p.surf,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('الخصم على الفاتورة', style: ts(18, 700, p.ink)),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    for (final e in {'amount': 'مبلغ $cur', 'percent': 'نسبة %'}.entries) ...[
+                      Expanded(
+                        child: GestureDetector(
+                          key: Key('discount_type_${e.key}'),
+                          onTap: () => setSheet(() => type = e.key),
+                          child: Container(
+                            height: 44,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: type == e.key ? p.acc : p.bg,
+                              borderRadius: BorderRadius.circular(T.rBtnSm),
+                              border: Border.all(
+                                  color: type == e.key ? p.acc : T.hair(p.brightness)),
+                            ),
+                            child: Text(e.value,
+                                style: ts(13.5, 600, type == e.key ? p.accInk : p.ink)),
+                          ),
+                        ),
+                      ),
+                      if (e.key == 'amount') const SizedBox(width: 10),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('discount_value'),
+                  controller: ctrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textAlign: TextAlign.right,
+                  decoration: InputDecoration(
+                    hintText: type == 'percent' ? 'مثال: 10' : 'مثال: 5.00',
+                    suffixText: type == 'percent' ? '%' : cur,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                WBtn('تطبيق الخصم', onPressed: () {
+                  final v = double.tryParse(ctrl.text.trim().replaceAll(',', '.')) ?? 0;
+                  setState(() {
+                    discountType = type;
+                    discountValue = v < 0 ? 0 : v;
+                  });
+                  Navigator.of(ctx).pop();
+                }),
+                const SizedBox(height: 8),
+                WBtn('بدون خصم',
+                    primary: false,
+                    onPressed: () {
+                      setState(() {
+                        discountValue = 0;
+                      });
+                      Navigator.of(ctx).pop();
+                    }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = Pal.of(context);
     final prof = app.profile;
     final cur = prof.currencySymbol;
-    final totals = TaxEngine.compute(grossMinor: gross, rate: prof.vatRate, inclusive: app.store.taxInclusive);
+    final totals = TaxEngine.compute(
+        grossMinor: gross - discountMinor,
+        rate: prof.vatRate,
+        inclusive: app.store.taxInclusive);
 
     return Scaffold(
       body: SafeArea(
@@ -141,6 +248,31 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (discountMinor > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Text('الخصم', style: ts(12, 600, p.ink3)),
+                          const SizedBox(width: 6),
+                          Text(
+                              discountType == 'percent'
+                                  ? '${iso(percent(discountValue))}%'
+                                  : iso(moneyMinor(discountMinor)),
+                              style: ts(12, 700, p.ok)),
+                          const Spacer(),
+                          Text('- ${iso(moneyMinor(discountMinor))} $cur',
+                              style: ts(12, 700, p.ok)),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => setState(() {
+                              discountValue = 0;
+                            }),
+                            child: WSym('close', size: 16, color: p.ink3),
+                          ),
+                        ],
+                      ),
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -152,6 +284,14 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                           const SizedBox(height: 6),
                           Text(app.store.taxInclusive ? 'شامل الضريبة' : 'الضريبة تُضاف',
                               style: ts(11.5, 600, p.ink3)),
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            key: const Key('btn_discount'),
+                            onTap: _pickDiscount,
+                            child: Text(
+                                discountMinor > 0 ? 'تعديل الخصم' : '+ إضافة خصم',
+                                style: ts(12.5, 700, p.acc)),
+                          ),
                         ],
                       ),
                       const Spacer(),
@@ -189,6 +329,9 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                                       lines: List.of(lines),
                                       customerId: customer?.id,
                                       customerName: customer?.name ?? 'عميل نقدي',
+                                      discount: discountMinor,
+                                      discountType: discountType,
+                                      discountValue: discountValue,
                                     ),
                                   ),
                                 ),

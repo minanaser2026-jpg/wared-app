@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app.dart';
+import '../../core/format.dart';
+import '../../data/backup.dart';
 import '../../sync/sync_controller.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -21,6 +26,8 @@ class _SyncScreenState extends State<SyncScreen> {
   final _email = TextEditingController();
   final _pass = TextEditingController();
   bool _create = false;
+  bool _exporting = false;
+  String? _exportMsg;
 
   SyncController? _listening;
 
@@ -29,6 +36,9 @@ class _SyncScreenState extends State<SyncScreen> {
     super.initState();
     final c = AppScope.of(context).sync;
     _email.text = c.email ?? '';
+    // نتيجة آخر مزامنة بتخص الضغطة اللي قبلها بس: أول ما الشاشة تتفتح تاني
+    // بنعرض الحالة العادية مش شاشة «تمت المزامنة» القديمة.
+    c.clearOutcome();
     _listen(c);
     c.refresh();
   }
@@ -71,6 +81,8 @@ class _SyncScreenState extends State<SyncScreen> {
     // قبل تسجيل الدخول: شاشة الدخول (تصميم ٢ المعتمد) — مفيش كارت مزامنة
     // لأنه مفيش حاجة تتزامن قبل الحساب.
     if (c.email == null) return _signIn(context, p, c);
+    // بعد «زامن الآن»: تأكيد واضح بدل ما المستخدم يحس إن مفيش حاجة حصلت.
+    if (c.outcome != null) return _result(context, p, c);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -152,20 +164,233 @@ class _SyncScreenState extends State<SyncScreen> {
                   ),
                 ),
               ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _autoSyncCard(p, c),
+            ),
+            const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: WBtn('زامن الآن',
                   key: const Key('sync_now'),
                   onPressed: c.busy ? null : () => c.syncNow()),
             ),
-            const SizedBox(height: 10),
+            if (c.lastAutoError != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: WNote(
+                    icon: 'cloud_off',
+                    text: '${c.lastAutoError!} سنحاول مرة أخرى تلقائيًا عند رجوع الاتصال.'),
+              ),
+            const SizedBox(height: 22),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _howItWorks(p),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WBtn('تنزيل نسخة من بياناتي',
+                  key: const Key('sync_export'),
+                  icon: 'download',
+                  primary: false,
+                  onPressed: _exporting ? null : _export),
+            ),
+            if (_exportMsg != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Text(_exportMsg!,
+                    key: const Key('sync_export_msg'),
+                    textAlign: TextAlign.center,
+                    style: ts(12.5, 600, p.ink2, height: 1.6)),
+              ),
+            const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: WBtn('تسجيل الخروج',
                   key: const Key('sync_signout'), primary: false, onPressed: c.signOut),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ---------- المزامنة التلقائية والشرح والتصدير ----------
+
+  Widget _autoSyncCard(Pal p, SyncController c) {
+    return WCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('المزامنة التلقائية', style: ts(14.5, 700, p.ink)),
+                const SizedBox(height: 5),
+                Text('تعمل عند فتح التطبيق، وبعد كل حفظ، وعند رجوع الإنترنت.',
+                    style: ts(12.5, 500, p.ink2, height: 1.6)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Switch(
+            key: const Key('sync_auto_switch'),
+            value: c.autoSync,
+            activeThumbColor: p.acc,
+            onChanged: (v) => c.setAutoSync(v),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _howItWorks(Pal p) {
+    Widget item(String icon, String title, String body) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              WSym(icon, size: 20, color: p.acc),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: ts(13.5, 700, p.ink)),
+                    const SizedBox(height: 4),
+                    Text(body, style: ts(12.5, 500, p.ink2, height: 1.7)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+    return WCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('كيف تعمل المزامنة', style: ts(15, 700, p.ink)),
+          const SizedBox(height: 14),
+          item('cloud_upload', 'ما فائدتها',
+              'تحفظ نسخة من شغلك على السحابة: الأصناف، العملاء، الفواتير، الدفعات، المصروفات، والورديات، فتفقدها من أي جهاز آخر.'),
+          item('lock', 'أين تُحفظ بياناتك',
+              'في حسابك السحابي الخاص المرتبط بالبريد الإلكتروني الذي سجّلت به، ولا يراها أحد غيرك.'),
+          item('devices', 'كيف تجدها على جهاز آخر',
+              'سجّل الدخول على الجهاز الآخر بنفس البريد الإلكتروني وكلمة المرور، ثم اضغط «زامن الآن»، وستظهر كل بياناتك.'),
+          item('download', 'كيف تنزّل نسخة منها',
+              'اضغط «تنزيل نسخة من بياناتي»، وسيُجهَّز ملف واحد يحتوي على كل بيانات المحل، يمكنك حفظه أو إرساله لنفسك.'),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _export() async {
+    final app = AppScope.of(context);
+    setState(() {
+      _exporting = true;
+      _exportMsg = null;
+    });
+    try {
+      final db = app.db;
+      if (db == null) throw 'قاعدة البيانات غير جاهزة';
+      final svc = LocalBackupService(db);
+      final f = await svc.exportFile(storeName: app.store.name);
+      await Share.shareXFiles(
+        [XFile(f.path, mimeType: 'application/json')],
+        subject: 'نسخة من بيانات ${app.store.name}',
+        text: 'نسخة من بيانات محلك من تطبيق وارد.',
+      );
+      if (mounted) {
+        setState(() => _exportMsg = 'تم تجهيز نسخة من بياناتك في ملف واحد (${_sizeOf(f)}).');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _exportMsg = 'تعذّر تجهيز النسخة. أعد المحاولة.');
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  String _sizeOf(File f) {
+    try {
+      final kb = (f.lengthSync() / 1024).round();
+      return kb < 1024 ? '$kb كيلوبايت' : '${(kb / 1024).toStringAsFixed(1)} ميجابايت';
+    } catch (_) {
+      return 'ملف واحد';
+    }
+  }
+
+  // ---------- شاشة النتيجة بعد «زامن الآن» ----------
+
+  /// سطر واحد قصير: قد إيه تعديلات اترفعت واتنزلت.
+  String _countsLine(SyncController c) {
+    final up = c.pushed;
+    final down = c.pulled;
+    if (up == 0 && down == 0) return 'بياناتك محدّثة بالفعل، ولا يوجد جديد.';
+    return 'تم رفع ${iso(up)} وتنزيل ${iso(down)} من التعديلات.';
+  }
+
+  Widget _result(BuildContext context, Pal p, SyncController c) {
+    final ok = c.outcome == SyncOutcome.success;
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+          child: Column(
+            children: [
+              const Spacer(),
+              Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                    color: ok ? p.okSoft : p.badSoft, borderRadius: BorderRadius.circular(32)),
+                child: Center(
+                  child: WSym(ok ? 'check' : 'error',
+                      size: 46, color: ok ? p.ok : p.bad, weight: 500),
+                ),
+              ),
+              const SizedBox(height: 22),
+              Text(ok ? 'تمت المزامنة بنجاح' : 'لم تكتمل المزامنة',
+                  key: const Key('sync_result_title'),
+                  textAlign: TextAlign.center,
+                  style: ts(24, 700, p.ink, spacing: -0.5)),
+              const SizedBox(height: 10),
+              Text(
+                ok ? _countsLine(c) : (c.failureMessage ?? ''),
+                key: const Key('sync_result_line'),
+                textAlign: TextAlign.center,
+                style: ts(14, 500, ok ? p.ink2 : p.ink, height: 1.7),
+              ),
+              if (!ok) ...[
+                const SizedBox(height: 8),
+                Text(c.failureHint ?? '',
+                    key: const Key('sync_result_hint'),
+                    textAlign: TextAlign.center,
+                    style: ts(13, 500, p.ink2, height: 1.7)),
+                const SizedBox(height: 14),
+                WNote(
+                  icon: 'lock',
+                  text: 'شغلك كله محفوظ على التليفون، ولم يضِع منه شيء.',
+                ),
+              ],
+              const Spacer(),
+              if (!ok) ...[
+                WBtn('حاول مرة أخرى',
+                    key: const Key('sync_retry'),
+                    icon: 'refresh',
+                    onPressed: c.busy ? null : () => c.syncNow()),
+                const SizedBox(height: 10),
+              ],
+              WBtn('رجوع للرئيسية',
+                  key: const Key('sync_back_home'),
+                  primary: ok,
+                  onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst)),
+            ],
+          ),
         ),
       ),
     );

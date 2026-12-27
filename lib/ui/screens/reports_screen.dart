@@ -64,7 +64,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 120),
+        padding: EdgeInsets.only(
+          top: MediaQuery.of(context).padding.top + 8,
+          // شريط التنقل السفلي ٧٢ + هامشه ١٠ + شريط النظام + مساحة تنفّس.
+          bottom: 72 + 10 + MediaQuery.viewPaddingOf(context).bottom + 16),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -102,6 +102,10 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
                       child: Column(
                         children: [
                           const SizedBox(height: 10),
+                          if (widget.draft.discount > 0) ...[
+                            _calcRow('الخصم', -widget.draft.discount, cur),
+                            const SizedBox(height: 10),
+                          ],
                           _calcRow('الإجمالي قبل الضريبة', totals.subtotalMinor, cur),
                           const SizedBox(height: 10),
                           _calcRow(prof.vatLabel, totals.taxMinor, cur),

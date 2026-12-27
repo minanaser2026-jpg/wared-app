@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,9 @@ import 'sync_service.dart';
 
 /// حالة المزامنة كما تظهر للمستخدم — كل حقل هنا حقيقي من المحرك أو من Firebase.
 enum SyncStatus { signedOut, ready, syncing, error }
+
+/// نتيجة آخر ضغطة على «زامن الآن» — الشاشة بتعرضها كتأكيد واضح للمستخدم.
+enum SyncOutcome { success, failure }
 
 class SyncController extends ChangeNotifier {
   final SyncEngine engine;
@@ -28,7 +32,31 @@ class SyncController extends ChangeNotifier {
   int pulled = 0;
   bool busy = false;
 
-  SyncController(this.engine) {
+  /// نتيجة آخر مزامنة (نجحت / فشلت) — null يعني مفيش نتيجة معروضة.
+  SyncOutcome? outcome;
+
+  /// سبب الفشل بكلام بسيط للمستخدم، والخطوة اللي يعملها. مفيش أي مصطلح تقني هنا.
+  String? failureMessage;
+  String? failureHint;
+
+  /// المزامنة التلقائية: مفعّلة افتراضيًا، والمستخدم يقدر يقفلها من الشاشة.
+  bool autoSync;
+
+  /// بيتنادى لما المستخدم يغيّر المفتاح — عشان التفضيل يتحفظ مع بيانات المحل.
+  final Future<void> Function(bool)? onAutoSyncChanged;
+
+  /// سبب آخر فشل في المزامنة التلقائية (هادئ — مش بيقتحم الشاشة).
+  String? lastAutoError;
+
+  /// بيتنادى بعد كل مزامنة تلقائية ناجحة (رفع/تنزيل) عشان يظهر إشعار صغير.
+  void Function(int pushed, int pulled)? onAutoSynced;
+
+  bool _autoRunning = false;
+  Timer? _afterSave;
+  Timer? _retry;
+  StreamSubscription<List<ConnectivityResult>>? _netSub;
+
+  SyncController(this.engine, {this.autoSync = true, this.onAutoSyncChanged}) {
     _refreshPending();
     try {
       final u = FirebaseAuth.instance.currentUser;
@@ -39,6 +67,87 @@ class SyncController extends ChangeNotifier {
       }
     } catch (_) {
       // فايربيز مش متهيأ — التطبيق بيكمل محلي
+    }
+    _watchNetwork();
+  }
+
+  /// استرجاع الجلسة المحفوظة عند فتح التطبيق: لو المستخدم سجّل دخول قبل كده،
+  /// بنوصّل المحرك بالسحابة من غير ما يسجّل دخول تاني — وإلا المزامنة التلقائية
+  /// عند الفتح ما كانتش هتشتغل خالص.
+  Future<void> restoreSession() async {
+    try {
+      final u = FirebaseAuth.instance.currentUser;
+      if (u == null) return;
+      configureFirestore();
+      final remote = FirestoreRemote(FirebaseFirestore.instance, u.uid, deviceId: engine.deviceId);
+      await remote.ensureStore(u.uid);
+      engine.remote = remote;
+      email = u.email;
+      emailVerified = u.emailVerified;
+      status = SyncStatus.ready;
+      notifyListeners();
+      unawaited(autoSyncNow());
+    } catch (e) {
+      debugPrint('restoreSession failed: $e');
+    }
+  }
+
+  /// رجوع الإنترنت = مزامنة تلقائية على طول (لو مفعّلة ومسجّل دخول).
+  void _watchNetwork() {
+    try {
+      _netSub = Connectivity().onConnectivityChanged.listen((results) {
+        final online = results.any((r) => r != ConnectivityResult.none);
+        if (online) autoSyncNow();
+      });
+    } catch (_) {
+      // لو المراقبة مش متاحة، فيه محاولة دورية بديلة تحت
+    }
+  }
+
+  /// بعد أي حفظ محلي: مزامنة بعد مهلة قصيرة عشان تجمع الحفظات المتتابعة.
+  void scheduleAfterSave() {
+    if (!autoSync) return;
+    if (engine.remote is NotConfiguredRemote) return;
+    _afterSave?.cancel();
+    _afterSave = Timer(const Duration(seconds: 4), () => autoSyncNow());
+  }
+
+  /// تشغيل/إيقاف المزامنة التلقائية من الشاشة.
+  Future<void> setAutoSync(bool value) async {
+    autoSync = value;
+    notifyListeners();
+    await onAutoSyncChanged?.call(value);
+    if (value) autoSyncNow();
+  }
+
+  /// مزامنة تلقائية صامتة: بترفع وتنزّل وتحدّث الأرقام، وما بتفتحش شاشة نتيجة.
+  /// بتشتغل عند فتح التطبيق، وبعد كل حفظ، وعند رجوع الإنترنت، وعند تسجيل الدخول.
+  Future<void> autoSyncNow() async {
+    if (!autoSync) return;
+    if (engine.remote is NotConfiguredRemote) return; // مفيش حساب = مفيش مزامنة
+    if (_autoRunning || busy) return;
+    _autoRunning = true;
+    try {
+      final svc = SyncService(engine: engine, db: engine.db, storeId: engine.deviceId);
+      final run = await svc.runOnce();
+      pushed = run.sync.pushed;
+      pulled = run.sync.pulled;
+      lastSyncAt = DateTime.now();
+      lastAutoError = null;
+      final left = await engine.outbox.pendingCount();
+      debugPrint('AUTO-SYNC ok pushed=${run.sync.pushed} pulled=${run.sync.pulled} pending=$left');
+      await _refreshPending();
+      notifyListeners();
+      onAutoSynced?.call(run.sync.pushed, run.sync.pulled);
+    } catch (e) {
+      debugPrint('AUTO-SYNC failed: $e');
+      lastAutoError = _plainFailure(e);
+      await _refreshPending();
+      // نحاول تاني بعد شوية لحد ما النت يرجع (المراقبة كمان بتلقط الرجوع)
+      _retry?.cancel();
+      if (autoSync) _retry = Timer(const Duration(seconds: 45), () => autoSyncNow());
+    } finally {
+      _autoRunning = false;
     }
   }
 
@@ -144,6 +253,7 @@ class SyncController extends ChangeNotifier {
   }
 
   Future<void> _afterSignIn(User user) async {
+    configureFirestore();
     email = user.email;
     emailVerified = user.emailVerified;
     final storeId = user.uid;
@@ -152,6 +262,8 @@ class SyncController extends ChangeNotifier {
     engine.remote = remote;
     status = SyncStatus.ready;
     await refresh();
+    // أول مزامنة بعد الدخول على طول — الحساب ده بقى فيه سحابة.
+    unawaited(autoSyncNow());
   }
 
   /// استعادة كلمة السر: Firebase بيبعت رسالة فيها لينك إعادة التعيين على الإيميل.
@@ -236,17 +348,28 @@ class SyncController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// يمسح نتيجة آخر مزامنة (لما المستخدم يرجع للشاشة أو يبدأ محاولة جديدة).
+  void clearOutcome() {
+    outcome = null;
+    failureMessage = null;
+    failureHint = null;
+    error = null;
+  }
+
   /// مزامنة الآن — نفس المسار اللي بيتنادى منه التطبيق (دفع، سحب، تطبيق).
   Future<void> syncNow() async {
+    clearOutcome();
     if (engine.remote is NotConfiguredRemote) {
-      error = 'سجّل الدخول أولًا لتشغيل المزامنة';
       status = SyncStatus.error;
+      outcome = SyncOutcome.failure;
+      failureMessage = 'لم يتم تسجيل الدخول على هذا الجهاز.';
+      failureHint = 'سجّل الدخول من هذه الشاشة ثم أعد المحاولة.';
+      error = failureMessage;
       notifyListeners();
       return;
     }
     busy = true;
     status = SyncStatus.syncing;
-    error = null;
     notifyListeners();
     try {
       final svc = SyncService(engine: engine, db: engine.db, storeId: engine.deviceId);
@@ -255,14 +378,48 @@ class SyncController extends ChangeNotifier {
       pulled = run.sync.pulled;
       lastSyncAt = DateTime.now();
       status = SyncStatus.ready;
+      outcome = SyncOutcome.success;
       await _refreshPending();
     } catch (e) {
-      error = 'فشلت المزامنة: $e';
+      // التفاصيل التقنية للسجل بس — اللي بيتعرض للمستخدم كلام بسيط.
+      debugPrint('sync failed: $e');
+      error = _plainFailure(e);
+      failureMessage = error;
+      failureHint = _plainHint(e);
       status = SyncStatus.error;
+      outcome = SyncOutcome.failure;
     } finally {
       busy = false;
       notifyListeners();
     }
+  }
+
+  bool _isNetwork(Object e) {
+    final s = '$e'.toLowerCase();
+    return s.contains('network') ||
+        s.contains('socket') ||
+        s.contains('timeout') ||
+        s.contains('unavailable') ||
+        s.contains('host lookup') ||
+        s.contains('connection') ||
+        s.contains('internet');
+  }
+
+  bool _isPermission(Object e) {
+    final s = '$e'.toLowerCase();
+    return s.contains('permission-denied') || s.contains('permission_denied') || s.contains('unauthorized');
+  }
+
+  String _plainFailure(Object e) {
+    if (_isNetwork(e)) return 'تعذّر الاتصال بالإنترنت.';
+    if (_isPermission(e)) return 'الحساب غير مسموح له بالحفظ على السحابة.';
+    return 'تعذّرت المزامنة بسبب مشكلة مؤقتة في الخدمة.';
+  }
+
+  String _plainHint(Object e) {
+    if (_isNetwork(e)) return 'تأكد من اتصال التليفون بالإنترنت، ثم أعد المحاولة.';
+    if (_isPermission(e)) return 'سجّل الخروج ثم سجّل الدخول من جديد، وأعد المحاولة.';
+    return 'أعد المحاولة بعد قليل. إذا تكرر الأمر، تواصل معنا من الإعدادات ← الدعم والمساعدة.';
   }
 
   /// حذف الحساب نفسه وكل بياناته السحابية. بيرجع null لو نجح، أو نص عربي
