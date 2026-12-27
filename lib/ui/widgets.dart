@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/format.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
+import '../services/system_insets.dart';
 
 /// أيقونة Material Symbols Rounded (خط رموز بروابط حرفية)
 class WSym extends StatelessWidget {
@@ -731,8 +732,11 @@ class BottomBar extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
         boxShadow: const [BoxShadow(color: Color(0x8C0B1220), offset: Offset(0, -14), blurRadius: 34, spreadRadius: -26)],
       ),
-      padding: padding,
-      child: SafeArea(top: false, child: child),
+      // الهامش السفلي من النظام الحقيقي (SafeArea بتعتمد على MediaQuery اللي
+      // بيرجّع صفر على جهاز المستخدم، فالأزرار كانت بتنزل تحت شريط التنقل).
+      padding: EdgeInsets.fromLTRB(padding.left, padding.top, padding.right,
+          padding.bottom + SystemInsets.bottomOf(context)),
+      child: child,
     );
   }
 }

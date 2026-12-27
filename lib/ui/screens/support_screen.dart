@@ -7,6 +7,7 @@ import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'privacy_screen.dart';
 import 'terms_screen.dart';
+import '../../services/system_insets.dart';
 
 /// الدعم والمساعدة — تواصل، حذف الحساب، وأسئلة شائعة من واقع التطبيق.
 class SupportScreen extends StatelessWidget {
@@ -22,7 +23,7 @@ class SupportScreen extends StatelessWidget {
           children: [
             const WHeader(title: 'الدعم والمساعدة', subtitle: 'وارد · مساعدة في أي مشكلة'),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 12 + SystemInsets.scrollBottom(context, extra: 0)),
               child: WCard(
                 padding: const EdgeInsets.all(18),
                 child: Column(

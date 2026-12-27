@@ -17,6 +17,7 @@ import '../../data/models.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import '../../services/system_insets.dart';
 
 class ReceiptScreen extends StatefulWidget {
   final int invoiceId;
@@ -74,7 +75,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       body: i == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 30),
+              padding: EdgeInsets.fromLTRB(20, 4, 20, 30 + SystemInsets.scrollBottom(context, extra: 0)),
               children: [
                 RepaintBoundary(
                   key: _paperKey,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import '../../services/system_insets.dart';
 
 /// صفحة قانونية محلية جوه التطبيق: عنوان، تاريخ تحديث، وأقسام قابلة للقراءة.
 /// نفس النص المنشور على الرابط العام — مش نسخة مختصرة.
@@ -34,7 +35,7 @@ class LegalPage extends StatelessWidget {
           children: [
             WHeader(title: title, subtitle: 'وارد · آخر تحديث $updated'),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 6 + SystemInsets.scrollBottom(context, extra: 0)),
               child: Text(intro, style: ts(13.5, 500, p.ink2, height: 1.75)),
             ),
             const SizedBox(height: 8),

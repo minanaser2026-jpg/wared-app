@@ -235,6 +235,49 @@ else
   rec "[$MODE] زر «حفظ المصروف» فوق شريط النظام" "FAIL — $E من $H"
 fi
 
+echo "=== شاشة الإيصال: آخر كارت فوق شريط النظام"
+tap_text "الرئيسية" >/dev/null 2>&1; sleep 2
+tap_text "الأصناف"; sleep 3
+tap_text "إضافة صنف"; sleep 3
+fill 0 "Rice"; fill 1 "500"; fill 2 "400"; fill 3 "50"; fill 4 "5"
+tap_text "حفظ الصنف"; sleep 3
+tap_text "الرئيسية" >/dev/null 2>&1; sleep 2
+tap_text "فاتورة جديدة"; sleep 3
+tap_text "إضافة صنف"; sleep 3
+tap_text "Rice"; sleep 2
+tap_text "مراجعة الفاتورة"; sleep 3
+tap_text "حفظ الفاتورة"; sleep 5
+tap_text "الإيصال الحراري"; sleep 4
+adb shell input swipe 360 1300 360 500 300 >/dev/null 2>&1; sleep 2
+shot "${MODE}_05_receipt_bottom"
+T=$(texts); echo "RECEIPT($MODE): $T"
+RB=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+BIDI=dict.fromkeys(map(ord,'\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'),None)
+def norm(s): return (s or '').translate(BIDI).strip()
+try: t=ET.parse('/tmp/ui.xml')
+except Exception: print('NO-DUMP'); raise SystemExit
+def box(n):
+    m=re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int,m)) if len(m)==4 else None
+bottom=0
+for n in t.iter('node'):
+    if norm(n.get('text')):
+        b=box(n)
+        if b and b[3]>bottom: bottom=b[3]
+print(bottom)
+PY
+)
+# هامش النظام بالبكسل = القيمة اللي النظام رجّعها (dp) × الكثافة/160
+NAVPX=$(python3 -c "print(int(float('$NAV') * $DPI / 160))" 2>/dev/null)
+echo "RECEIPT-BOTTOM($MODE)=$RB NAVPX=$NAVPX H=$H"
+LIMIT=$((H - NAVPX))
+if [ -n "$RB" ] && [ "$RB" != "NO-DUMP" ] && [ "$RB" -le "$LIMIT" ]; then
+  rec "[$MODE] آخر كارت في الإيصال فوق شريط النظام" "PASS — $RB <= $LIMIT"
+else
+  rec "[$MODE] آخر كارت في الإيصال فوق شريط النظام" "FAIL — $RB > $LIMIT"
+fi
+
 echo "=== النتيجة ($MODE)"
 cat "$RES"
 F=$(grep -c '|FAIL' "$RES")

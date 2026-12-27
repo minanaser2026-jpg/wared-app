@@ -30,6 +30,11 @@ class SystemInsets {
     }
   }
 
+  /// هامش أسفل أي قائمة بتسكرول: هامش النظام الحقيقي + مساحة إضافية.
+  /// كل شاشة بتسكرول بتستخدم ده عشان آخر عنصر ما ينزلش تحت شريط النظام.
+  static double scrollBottom(BuildContext context, {double extra = 24}) =>
+      bottomOf(context) + extra;
+
   /// الهامش السفلي الآمن: أكبر قيمة بين النظام وFlutter.
   /// (لو النظام رجّع صفر بنرجع لقيمة Flutter، ولو الاتنين صفر يبقى صفر.)
   static double bottomOf(BuildContext context) {

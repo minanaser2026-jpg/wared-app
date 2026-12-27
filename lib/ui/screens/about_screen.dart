@@ -78,7 +78,7 @@ class _AboutScreenState extends State<AboutScreen> {
             // قراءة المقاسات وقت الفحص بس (نسخة تُبنى بعلامة INSETS_DEBUG).
             if (const bool.fromEnvironment('INSETS_DEBUG'))
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 0 + SystemInsets.scrollBottom(context, extra: 0)),
                 child: WCard(
                   child: Padding(
                     padding: const EdgeInsets.all(14),

@@ -4,6 +4,7 @@ import '../../services/updater.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import '../../services/system_insets.dart';
 
 /// شاشة تحديث التطبيق: تتحقق من ملف الإصدارات، وتنزّل الفرق فقط، وتبني النسخة
 /// الجديدة من الملف المثبت، وتسلّمها لأندرويد يثبّتها.
@@ -137,7 +138,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: WCard(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                      padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + SystemInsets.scrollBottom(context, extra: 0)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
