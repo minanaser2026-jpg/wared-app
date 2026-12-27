@@ -7,7 +7,7 @@ const String kSupportEmail = 'support@remixofficial.online';
 
 /// اسم المطوّر اللي بيظهر في «عن التطبيق». ده السطر الوحيد اللي بيتغيّر لما
 /// يتحدد الاسم؛ وهو فاضي حاليًا عشان الشاشة ما تعرضش اسم مخترع.
-const String kDeveloperName = 'وارد';
+const String kDeveloperName = 'وارد ون';
 
 const String kLegalBase = 'https://minanaser2026-jpg.github.io/wared-app';
 const String kPrivacyUrl = '$kLegalBase/privacy.html';

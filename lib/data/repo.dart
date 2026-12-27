@@ -384,7 +384,7 @@ class Repo {
         status: paidFull ? 'paid' : 'due',
         paymentMethod: draft.paymentMethod,
         qr: TaxEngine.qrPayload(
-          sellerName: store.name.isEmpty ? 'وارد' : store.name,
+          sellerName: store.name.isEmpty ? 'وارد ون' : store.name,
           vatNumber: store.vatNumber,
           issuedAt: issued,
           totalMinor: totals.totalMinor,
