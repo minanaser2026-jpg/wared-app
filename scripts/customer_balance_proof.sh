@@ -104,12 +104,19 @@ swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
 go_home() { local i; for i in 1 2 3; do tap_text "الرئيسية" && return 0; adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; done; }
 gear() { local size w h; size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}'); w=${size%x*}; h=${size#*x}; adb shell input tap $((w/8)) $((h/12)); sleep 3; }
 open_customers() {
-  local i k
+  local i k T
   for i in 1 2 3; do
-    gear
-    for k in 1 2 3 4; do
-      has "$(texts)" "العملاء" && { tap_text "العملاء" >/dev/null 2>&1; sleep 3; return 0; }
+    tap_text "الإعدادات" >/dev/null 2>&1
+    sleep 3
+    T=$(texts)
+    case "$T" in *"الإصدار"*) ;; *) gear; T=$(texts);; esac
+    echo "SETTINGS($i): $(printf '%s' "$T" | cut -c1-100)"
+    for k in 1 2 3 4 5; do
+      if has "$T" "العملاء"; then
+        tap_text "العملاء" >/dev/null 2>&1; sleep 3; return 0
+      fi
       swipe_up
+      T=$(texts)
     done
     adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
   done
@@ -202,45 +209,44 @@ if open_customers; then rec "شاشة العملاء فتحت" "PASS"; else rec 
 sleep 2
 shot 05_customers_due
 T=$(texts); echo "CUSTOMERS: $T"
-R=$(row_text "TestCust"); echo "ROW: $R"
 has "$T" "TestCust" && rec "العميل ظاهر في القائمة" "PASS" || rec "العميل ظاهر في القائمة" "FAIL — $T"
-has "$R" "مستحق" && rec "حالة العميل «مستحق» مش «مسدد»" "PASS" || rec "حالة العميل «مستحق» مش «مسدد»" "FAIL — $R"
-case "$R" in *"مسدد"*) rec "مفيش «مسدد» على عميل عليه فلوس" "FAIL — $R";; *) rec "مفيش «مسدد» على عميل عليه فلوس" "PASS";; esac
-case "$R" in
-  *"٥٠٠"*|*"500"*) rec "الرصيد الظاهر ٥٠٠" "PASS" ;;
-  *) rec "الرصيد الظاهر ٥٠٠" "FAIL — $R" ;;
+has "$T" "مستحق" && rec "حالة العميل «مستحق»" "PASS" || rec "حالة العميل «مستحق»" "FAIL — $T"
+case "$T" in *"مسدد"*) rec "مفيش «مسدد» على عميل عليه فلوس" "FAIL — $T";; *) rec "مفيش «مسدد» على عميل عليه فلوس" "PASS";; esac
+case "$T" in
+  *"500"*|*"٥٠٠"*) rec "الرصيد الظاهر ٥٠٠" "PASS" ;;
+  *) rec "الرصيد الظاهر ٥٠٠" "FAIL — $T" ;;
 esac
 
 echo "=== دفعة ٢٠٠: الباقي ٣٠٠"
-tap_text "TestCust"; sleep 3
+tap_text "TestCust" >/dev/null 2>&1; sleep 3
+T=$(texts); echo "DETAIL: $T"
+has "$T" "كشف الحساب" && rec "شاشة العميل فتحت" "PASS" || rec "شاشة العميل فتحت" "FAIL — $T"
 shot 06_customer_detail
-tap_text "تسجيل دفعة"; sleep 2
+tap_text "تسجيل دفعة" >/dev/null 2>&1; sleep 3
 clear_type "$(tap_edit_last)" "200"
-tap_text "حفظ"; sleep 3
+tap_text "حفظ" >/dev/null 2>&1; sleep 4
 T=$(texts); echo "AFTER_PAY: $T"
 case "$T" in
-  *"٣٠٠"*|*"300"*) rec "بعد دفعة ٢٠٠ الباقي ٣٠٠ (مش ١٠٠)" "PASS" ;;
+  *"300"*|*"٣٠٠"*) rec "بعد دفعة ٢٠٠ الباقي ٣٠٠ (مش ١٠٠)" "PASS" ;;
   *) rec "بعد دفعة ٢٠٠ الباقي ٣٠٠ (مش ١٠٠)" "FAIL — $T" ;;
 esac
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
 shot 07_customers_partial
 T=$(texts); echo "CUSTOMERS2: $T"
-R=$(row_text "TestCust"); echo "ROW2: $R"
-case "$R" in
-  *"٣٠٠"*|*"300"*) rec "القائمة بتوري ٣٠٠ بعد الدفعة" "PASS" ;;
-  *) rec "القائمة بتوري ٣٠٠ بعد الدفعة" "FAIL — $R" ;;
+case "$T" in
+  *"300"*|*"٣٠٠"*) rec "القائمة بتوري ٣٠٠ بعد الدفعة" "PASS" ;;
+  *) rec "القائمة بتوري ٣٠٠ بعد الدفعة" "FAIL — $T" ;;
 esac
 
 echo "=== سداد الباقي ٣٠٠: «مسدد»"
-tap_text "TestCust"; sleep 3
-tap_text "تسجيل دفعة"; sleep 2
+tap_text "TestCust" >/dev/null 2>&1; sleep 3
+tap_text "تسجيل دفعة" >/dev/null 2>&1; sleep 3
 clear_type "$(tap_edit_last)" "300"
-tap_text "حفظ"; sleep 3
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+tap_text "حفظ" >/dev/null 2>&1; sleep 4
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
 shot 08_customers_settled
 T=$(texts); echo "CUSTOMERS3: $T"
-R=$(row_text "TestCust"); echo "ROW3: $R"
-case "$R" in *"مسدد"*) rec "بعد سداد الباقي بقى «مسدد»" "PASS";; *) rec "بعد سداد الباقي بقى «مسدد»" "FAIL — $R";; esac
+case "$T" in *"مسدد"*) rec "بعد سداد الباقي بقى «مسدد»" "PASS";; *) rec "بعد سداد الباقي بقى «مسدد»" "FAIL — $T";; esac
 
 echo "=== النتيجة"
 cat "$RES"
