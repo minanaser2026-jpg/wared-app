@@ -129,11 +129,18 @@ b = edits[idx]; print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
 PY2
 }
 
+# إخفاء الكيبورد بس لو ظاهر — «رجوع» وهو مش ظاهر بيقفل الشاشة نفسها
+kbd_hide() {
+  if adb shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -q "mInputShown=true"; then
+    adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+  fi
+}
+
 fill() {
   local idx="$1" s="$2" c
   c=$(tap_edit "$idx"); [ -z "$c" ] && return 1; [ "${c#NO-EDIT}" != "$c" ] && return 1
   adb shell input tap $c; sleep 1; adb shell input text "$s"; sleep 1
-  adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+  kbd_hide
 }
 
 tap_frac() {
@@ -221,7 +228,7 @@ step "تعديل صنف" "27"
 tap_text "إضافة كمية للمخزون"; sleep 2
 fill 0 "5"
 shot 07_stock_dialog
-tap_text "حفظ"; sleep 3
+tap_text "إضافة"; sleep 3
 shot 08_stock_added
 step "إضافة كمية للمخزون" "المخزون"
 
@@ -293,7 +300,6 @@ tap_text "فاتورة شراء جديدة"; sleep 3
 fill 0 "Supplier"
 tap_text "إضافة صنف"; sleep 2
 tap_text "Rice"; sleep 2
-fill 0 "10"
 shot 05_purchase_form
 tap_text "حفظ فاتورة الشراء"; sleep 4
 shot 06_purchase_saved
