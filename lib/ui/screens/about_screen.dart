@@ -11,6 +11,8 @@ import '../widgets.dart';
 import 'privacy_screen.dart';
 import 'support_screen.dart';
 import 'terms_screen.dart';
+import '../../services/system_insets.dart';
+import '../nav_metrics.dart';
 
 /// «عن التطبيق» — بيانات التطبيق والإصدار وجهة الاتصال والروابط القانونية
 /// وما الجديد في هذا الإصدار. كل الأرقام بتتقرأ من التطبيق نفسه أو من
@@ -73,6 +75,33 @@ class _AboutScreenState extends State<AboutScreen> {
           padding: const EdgeInsets.only(bottom: 30),
           children: [
             const WHeader(title: 'عن التطبيق', subtitle: 'وارد · فواتير ومخزون للمحلات الصغيرة'),
+            // قراءة المقاسات وقت الفحص بس (نسخة تُبنى بعلامة INSETS_DEBUG).
+            if (const bool.fromEnvironment('INSETS_DEBUG'))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: WCard(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('فحص المقاسات', style: ts(14, 700, Pal.of(context).ink)),
+                        const SizedBox(height: 6),
+                        Text('هامش شريط النظام من النظام: ${SystemInsets.navBottom.value.toStringAsFixed(1)}',
+                            style: ts(12.5, 500, Pal.of(context).ink2)),
+                        Text('فتحة العرض: ${SystemInsets.cutoutBottom.value.toStringAsFixed(1)}',
+                            style: ts(12.5, 500, Pal.of(context).ink2)),
+                        Text('ارتفاع شريط التطبيق المقيس: ${NavHeightScope.measured.value.toStringAsFixed(1)}',
+                            style: ts(12.5, 500, Pal.of(context).ink2)),
+                        Text('قيمة Flutter: ${MediaQuery.viewPaddingOf(context).bottom.toStringAsFixed(1)}',
+                            style: ts(12.5, 500, Pal.of(context).ink2)),
+                        Text('الهامش المستخدم: ${SystemInsets.bottomOf(context).toStringAsFixed(1)}',
+                            style: ts(12.5, 500, Pal.of(context).ink2)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: WCard(

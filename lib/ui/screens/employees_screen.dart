@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import '../../services/system_insets.dart';
 
 class EmployeesScreen extends StatefulWidget {
   const EmployeesScreen({super.key});
@@ -209,7 +210,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       isScrollControlled: true,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setLocal) => Container(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + SystemInsets.bottomOf(context)),
           decoration: BoxDecoration(
             color: p.surf,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),

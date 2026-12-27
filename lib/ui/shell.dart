@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app.dart';
+import '../services/system_insets.dart';
 import 'nav_metrics.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
@@ -35,6 +36,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final box = _navKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final h = box.size.height;
+    NavHeightScope.measured.value = h;
     if (h > 0 && (h - _navH).abs() > 0.5 && mounted) setState(() => _navH = h);
   }
 
@@ -58,6 +60,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    // تغيير شريط التنقل أو تدوير الشاشة: نعيد قراءة مقاسات النظام ونبني من جديد.
+    SystemInsets.refresh().then((_) {
+      if (mounted) setState(() {});
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureNav());
   }
 
   @override
@@ -220,7 +231,7 @@ class NavBar extends StatelessWidget {
       ('monitoring', 'التقارير'),
     ];
     return Padding(
-      padding: EdgeInsets.only(left: 14, right: 14, bottom: MediaQuery.of(context).padding.bottom + 10),
+      padding: EdgeInsets.only(left: 14, right: 14, bottom: SystemInsets.bottomOf(context) + 10),
       child: Container(
         height: 72,
         decoration: BoxDecoration(

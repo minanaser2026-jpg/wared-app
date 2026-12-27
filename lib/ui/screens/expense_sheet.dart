@@ -4,6 +4,7 @@ import '../../data/models.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import '../../services/system_insets.dart';
 
 Future<void> showExpenseSheet(BuildContext context) async {
   final p = Pal.of(context);
@@ -14,7 +15,7 @@ Future<void> showExpenseSheet(BuildContext context) async {
     builder: (_) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + SystemInsets.bottomOf(context)),
         decoration: BoxDecoration(
           color: p.surf,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),

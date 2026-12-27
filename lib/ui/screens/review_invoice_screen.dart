@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'invoice_saved_screen.dart';
+import '../../services/system_insets.dart';
 
 class ReviewInvoiceScreen extends StatefulWidget {
   final InvoiceDraft draft;
@@ -176,7 +177,7 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + SystemInsets.bottomOf(context)),
         decoration: BoxDecoration(
           color: p.surf,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),

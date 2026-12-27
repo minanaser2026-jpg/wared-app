@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -16,6 +18,7 @@ import java.security.MessageDigest
 class MainActivity : FlutterActivity() {
 
     private val channelName = "wared/installer"
+    private val insetsChannelName = "wared/insets"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -59,6 +62,43 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // مقاسات النظام الحقيقية: شريط التنقل وفتحة الكاميرا، بالـdp.
+        // Flutter بيرجّع صفر على بعض الأجهزة، فبنقراها من النظام نفسه.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, insetsChannelName)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "systemInsets") {
+                    result.success(systemInsetsDp())
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    /** [شريط التنقل، فتحة العرض] بالـdp من نظام أندرويد نفسه. */
+    private fun systemInsetsDp(): Map<String, Double> {
+        val density = resources.displayMetrics.density.toDouble()
+        var nav = 0.0
+        var cutout = 0.0
+        try {
+            val root = window.decorView
+            val insets = ViewCompat.getRootWindowInsets(root)
+            if (insets != null) {
+                val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+                nav = bars.bottom / density
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                    cutout = cut.bottom / density
+                }
+            }
+        } catch (_: Exception) {
+        }
+        // احتياطي: لو النظام رجّع صفر ولسه فيه شريط تنقل، نقرا من موارد النظام.
+        if (nav <= 0.0) {
+            val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            if (id > 0) nav = (resources.getDimensionPixelSize(id) / density)
+        }
+        return mapOf("navBottom" to nav, "cutoutBottom" to cutout)
     }
 
     /** الحزمة اللي ثبّتت التطبيق: com.android.vending يعني جوجل بلاي. */

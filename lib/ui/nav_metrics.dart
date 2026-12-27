@@ -7,6 +7,9 @@ import 'package:flutter/widgets.dart';
 /// دلوقتي الشل بيقيس الشريط بعد ما يترسم وبيحط الرقم هنا، وكل الشاشات اللي
 /// بتسكرول بتاخد مساحتها من الرقم المقيس مش من تخمين.
 class NavHeightScope extends InheritedWidget {
+  /// آخر ارتفاع مقيس لشريط التنقل — بيتعرض في شاشة «عن التطبيق» وقت الفحص.
+  static final ValueNotifier<double> measured = ValueNotifier<double>(0);
+
   final double height;
   const NavHeightScope({super.key, required this.height, required super.child});
 

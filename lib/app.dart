@@ -7,6 +7,7 @@ import 'core/countries.dart';
 import 'core/format.dart';
 import 'core/tax.dart';
 import 'data/db.dart';
+import 'services/system_insets.dart';
 import 'data/models.dart';
 import 'data/repo.dart';
 import 'services/country_detect.dart';
@@ -52,6 +53,8 @@ class AppState extends ChangeNotifier {
         : store.themeMode == 'dark'
             ? ThemeMode.dark
             : ThemeMode.system;
+    // مقاسات النظام الحقيقية (شريط التنقل) — Flutter بيرجّعها صفر على بعض الأجهزة.
+    await SystemInsets.refresh();
     // أول تشغيل بس: نضبط الدولة والضريبة من جهاز المستخدم.
     await detectCountryOnFirstRun();
     // الجلسة المحفوظة: من غير كده التطبيق يفتح «مسجّل دخول» والمزامنة مش موصولة.

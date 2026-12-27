@@ -8,6 +8,7 @@ import '../nav_metrics.dart';
 import '../widgets.dart';
 import 'invoice_detail_screen.dart';
 import 'new_invoice_screen.dart';
+import '../../services/system_insets.dart';
 
 class InvoicesScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
@@ -213,7 +214,7 @@ class InvoicesScreenState extends State<InvoicesScreen> {
       builder: (_) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Container(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + SystemInsets.bottomOf(context)),
           decoration: BoxDecoration(
             color: Pal.of(context).surf,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),

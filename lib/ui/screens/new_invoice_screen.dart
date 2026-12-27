@@ -10,6 +10,7 @@ import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'new_item_screen.dart';
 import 'review_invoice_screen.dart';
+import '../../services/system_insets.dart';
 
 class NewInvoiceScreen extends StatefulWidget {
   final Customer? customer;
@@ -84,7 +85,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
           child: Container(
-            padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + MediaQuery.viewPaddingOf(ctx).bottom),
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + SystemInsets.bottomOf(ctx)),
             decoration: BoxDecoration(
               color: p.surf,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
@@ -370,7 +371,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         child: Container(
-          padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + MediaQuery.viewPaddingOf(ctx).bottom),
+          padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + SystemInsets.bottomOf(ctx)),
           decoration: BoxDecoration(
             color: Pal.of(context).surf,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
