@@ -54,8 +54,16 @@ class CountrySpec {
 
   bool get hasVat => vatRate > 0;
 
-  String get vatLabel =>
-      hasVat ? '$taxName ${(vatRate * 100).round()}%' : 'لا توجد ضريبة قيمة مضافة';
+  /// نص الضريبة كما يظهر للمستخدم: الاسم ثم النسبة بأرقام عربية وعلامة «٪»،
+  /// عشان النسبة تفضل ملزوقة بالرقم في العرض من اليمين لليسار.
+  String get vatLabel {
+    if (!hasVat) return 'لا توجد ضريبة قيمة مضافة';
+    final n = (vatRate * 100).round();
+    final arabic = '$n'.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+    // عزل اتجاهي (LRI…PDI) حوالين النسبة: بيمنع علامة «٪» إنها تقفز
+    // جنب العملة في السطر العربي، فتفضل ملزوقة بالرقم زي أي تطبيق عربي.
+    return '$taxName \u2066$arabic٪\u2069';
+  }
 }
 
 const CountrySpec kEgypt = CountrySpec(

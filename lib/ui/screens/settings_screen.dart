@@ -25,6 +25,7 @@ import 'tax_report_screen.dart';
 import 'about_screen.dart';
 import 'update_screen.dart';
 import '../../services/system_insets.dart';
+import '../widgets/country_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -403,47 +404,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickCountry() async {
-    final app = AppScope.of(context);
-    final p = Pal.of(context);
     await showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + SystemInsets.bottomOf(context)),
-        decoration: BoxDecoration(
-          color: p.surf,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('الدولة والعملة', style: ts(19, 600, p.ink)),
-            const SizedBox(height: 8),
-            // كل الدول المدعومة من الجدول (core/countries.dart) — اختيار المستخدم
-            // بيتحفظ ويفضل زي ما هو مهما حصل كشف تلقائي بعد كده.
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final cs in kCountries)
-                    SRow(
-                      icon: 'public',
-                      title: cs.name,
-                      subtitle: '${cs.currencySymbol} · ${cs.vatLabel}',
-                      trailing:
-                          app.store.country == cs.code ? WSym('check', size: 22, color: p.ok) : null,
-                      onTap: () async {
-                        app.store.country = cs.code;
-                        await app.updateStore(app.store);
-                        if (mounted) Navigator.of(context).pop();
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const CountrySheet(),
     );
     if (mounted) setState(() {});
   }
