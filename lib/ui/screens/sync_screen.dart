@@ -111,7 +111,7 @@ class _SyncScreenState extends State<SyncScreen> {
                         const SizedBox(width: 8),
                         Text(
                           c.status == SyncStatus.syncing
-                              ? 'تجري المزامنة الآن…'
+                              ? 'جارٍ تنفيذ المزامنة الآن…'
                               : c.status == SyncStatus.error
                                   ? 'توجد مشكلة'
                                   : 'متصل · ${c.email}',
@@ -119,6 +119,20 @@ class _SyncScreenState extends State<SyncScreen> {
                         ),
                       ],
                     ),
+                    if (c.busy) ...[
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: const LinearProgressIndicator(minHeight: 4),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        c.pending > 0
+                            ? 'جارٍ رفع ${iso('${c.pending}')} تعديل من هذا الجهاز، ثم تنزيل أي تعديل جديد من حسابك.'
+                            : 'جارٍ التأكد من تعديلاتك على هذا الجهاز وتنزيل أي تعديل جديد من حسابك.',
+                        style: ts(12, 500, p.ink2),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     _row(p, 'آخر مزامنة', _when(c.lastSyncAt)),
                     _row(p, 'عمليات مستنية الرفع', '${c.pending}'),
@@ -172,9 +186,27 @@ class _SyncScreenState extends State<SyncScreen> {
             const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: WBtn('زامن الآن',
-                  key: const Key('sync_now'),
-                  onPressed: c.busy ? null : () => c.syncNow()),
+              child: c.busy
+                  ? Container(
+                      key: const Key('sync_now'),
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: p.surf,
+                        borderRadius: BorderRadius.circular(T.rBtn),
+                        border: Border.all(color: T.hair(p.brightness)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const SizedBox(
+                              width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                          const SizedBox(width: 10),
+                          Text('جارٍ المزامنة…', style: ts(16, 600, p.ink)),
+                        ],
+                      ),
+                    )
+                  : WBtn('زامن الآن',
+                      key: const Key('sync_now'), onPressed: () => c.syncNow()),
             ),
             if (c.lastAutoError != null)
               Padding(
@@ -277,7 +309,8 @@ class _SyncScreenState extends State<SyncScreen> {
           item('cloud_upload', 'ما فائدتها',
               'تحفظ نسخة من شغلك على السحابة: الأصناف، العملاء، الفواتير، الدفعات، المصروفات، والورديات، فتفقدها من أي جهاز آخر.'),
           item('lock', 'أين تُحفظ بياناتك',
-              'في حسابك السحابي الخاص المرتبط بالبريد الإلكتروني الذي سجّلت به، ولا يراها أحد غيرك.'),
+              'تُحفظ بياناتك في قاعدة بيانات وارد السحابية، مرتبطة بالحساب الذي سجّلت الدخول به. '
+                  'لا تُحفظ في أي خدمة تخزين خارجية، ولا يراها أحد غيرك.'),
           item('devices', 'كيف تجدها على جهاز آخر',
               'سجّل الدخول على الجهاز الآخر بنفس البريد الإلكتروني وكلمة المرور، ثم اضغط «زامن الآن»، وستظهر كل بياناتك.'),
           item('download', 'كيف تنزّل نسخة منها',
