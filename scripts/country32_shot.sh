@@ -78,8 +78,14 @@ echo "SIZE=$W x $H"
 # الإعدادات: نضغط أيقونة الإعدادات ونتأكد إن الشاشة فتحت بصف معروف فيها
 SETTINGS=0
 for try in 1 2 3; do
+  # الأول: صف «الإعدادات» بالنص، وبعدها أيقونة الإعدادات بالإحداثيات
+  tap_text "الإعدادات" >/dev/null 2>&1
+  sleep 4
+  T=$(texts); echo "AFTER-SETTINGS-TAP: $T"
+  case "$T" in *"الإصدار"*) SETTINGS=1; break;; esac
   adb shell input tap $((W/8)) $((H/12)); sleep 4
-  case "$(texts)" in *"المزامنة السحابية"*) SETTINGS=1; break;; esac
+  T=$(texts); echo "AFTER-GEAR-TAP: $T"
+  case "$T" in *"الإصدار"*) SETTINGS=1; break;; esac
   adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 done
 echo "SETTINGS-OPEN=$SETTINGS"
