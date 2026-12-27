@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app.dart';
@@ -53,6 +55,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       }
       _maybeAutoSync();
       _maybeShowUpdate();
+      _updateTimer?.cancel();
+      _updateTimer = Timer.periodic(const Duration(minutes: 10), (_) => _maybeShowUpdate(attempts: 1));
     });
   }
 
@@ -71,8 +75,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     });
   }
 
+  /// فحص دوري والتطبيق شغال: الملف بيتغيّر في أي وقت، والإشعار لازم يظهر
+  /// من غير ما المستخدم يقفل التطبيق ويفتحه.
+  Timer? _updateTimer;
+
   @override
   void dispose() {
+    _updateTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -121,7 +130,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       for (var i = 0; i < attempts; i++) {
         info = await Updater.check();
         if (info != null && info.isNewer) break;
-        if (i < attempts - 1) await Future<void>.delayed(const Duration(seconds: 4));
+        if (i < attempts - 1) await Future<void>.delayed(Duration(seconds: i == 0 ? 6 : 20));
       }
       final found = info;
       debugPrint('UPDATE> فحص: ${found == null ? 'مفيش رد' : '${found.version} مقابل ${found.installedVersion} newer=${found.isNewer} patch=${found.hasPatch} apk=${found.hasApk}'}');
