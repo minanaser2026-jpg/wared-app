@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.9
-  OLD_TAG: v1.0.9-32
-  OLD_BUILD: 32
-  PREV_VERSION: 1.0.8
-  PREV_TAG: v1.0.8-31
-  PREV_BUILD: 31
-  NEW_VERSION: 1.0.10
-  NEW_BUILD: 33
+  OLD_VERSION: 1.0.10
+  OLD_TAG: v1.0.10-33
+  OLD_BUILD: 33
+  PREV_VERSION: 1.0.9
+  PREV_TAG: v1.0.9-32
+  PREV_BUILD: 32
+  NEW_VERSION: 1.0.11
+  NEW_BUILD: 34
 
 jobs:
   release:
@@ -90,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "اختيار طريقة الدفع إجباري لفاتورة العميل (مدفوعة الآن أو آجل)، تفصيل مبيعات اليوم في الرئيسية (محصّل ومستحق ومتأخر) والضغط على الرقم يفتح الفواتير، سبب الرصيد في قائمة العملاء بكلام واضح، والاسم الجديد «وارد ون» — WARED ONE تحت الأيقونة." \
+              --notes "إشعار التحديث بيظهر لوحده أول ما تفتح التطبيق، وشاشة التحديث بقت مليانة ومظبوطة على الشاشات الصغيرة، وسطر الرئيسية بيتبدّل لما تربط حسابك." \
               out/new/*
           fi
 
@@ -98,12 +98,10 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "فاتورة العميل بقت تطلب منك تختار بنفسك: مدفوعة الآن ولا آجل — مفيش اختيار مبدئي، وزرار الحفظ مقفول لحد ما تختار" \
-            --note "الرئيسية بقت توريك تفصيل مبيعات اليوم: المحصّل والمستحق والمتأخر، والضغط على أي رقم منهم يفتح قائمة الفواتير" \
-            --note "قائمة العملاء بقت تقول سبب الرصيد بكلام واضح بدل صفر جاف" \
-            --note "اسم التطبيق بقى «وارد ون» — WARED ONE تحت الأيقونة، والاسم جوه الواجهة «وارد ون»" \
-            --note "شريط التنقل مبقاش بيغطي زر «فاتورة جديدة» ولا أي محتوى تاني في أي شاشة" \
-            --note "كارت الرئيسية مبقاش فيه رقم «المستحق» مكرر مرتين" \
+            --note "إشعار التحديث بيظهر لوحده أول ما تفتح التطبيق، وبيرجع تاني لو قلت «لاحقًا» بعد نص يوم" \
+            --note "شاشة التحديث بقت مليانة: حالة التحديث، النسخة المثبتة والجديدة، حجم التنزيل، وقايمة اللي اتغيّر في الإصدار الجديد" \
+            --note "شاشة التحديث مظبوطة على الشاشات الصغيرة بشريط التلات أزرار" \
+            --note "سطر الرئيسية بيتبدّل لما تربط حسابك: «تم ربط الحساب، والتزامن مفعّل، والبيانات محدّثة تلقائيًا»" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
