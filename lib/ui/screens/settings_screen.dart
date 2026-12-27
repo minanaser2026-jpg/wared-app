@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../app.dart';
 import '../../core/format.dart';
+import '../../core/countries.dart';
 import '../../core/tax.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -417,18 +418,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Text('الدولة والعملة', style: ts(19, 600, p.ink)),
             const SizedBox(height: 8),
-            for (final cp in [CountryProfile.eg, CountryProfile.sa])
-              SRow(
-                icon: 'public',
-                title: cp.name,
-                subtitle: '${cp.currencySymbol} · ${cp.vatLabel}',
-                trailing: app.store.country == cp.code ? WSym('check', size: 22, color: p.ok) : null,
-                onTap: () async {
-                  app.store.country = cp.code;
-                  await app.updateStore(app.store);
-                  if (mounted) Navigator.of(context).pop();
-                },
+            // كل الدول المدعومة من الجدول (core/countries.dart) — اختيار المستخدم
+            // بيتحفظ ويفضل زي ما هو مهما حصل كشف تلقائي بعد كده.
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final cs in kCountries)
+                    SRow(
+                      icon: 'public',
+                      title: cs.name,
+                      subtitle: '${cs.currencySymbol} · ${cs.vatLabel}',
+                      trailing:
+                          app.store.country == cs.code ? WSym('check', size: 22, color: p.ok) : null,
+                      onTap: () async {
+                        app.store.country = cs.code;
+                        await app.updateStore(app.store);
+                        if (mounted) Navigator.of(context).pop();
+                      },
+                    ),
+                ],
               ),
+            ),
           ],
         ),
       ),

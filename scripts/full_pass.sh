@@ -355,6 +355,11 @@ open_settings
 tap_text "الطابعة"; sleep 3
 shot 38_printer
 step "شاشة الطابعة" "طابعة"
+tap_text "58 مم"; sleep 2
+shot 39_printer_58
+step_now "مقاس الورق 58 مم" "58"
+tap_text "80 مم"; sleep 2
+step_now "مقاس الورق 80 مم" "80"
 tap_text "دوّر على طابعة"; sleep 6
 shot 39_printer_scan
 back; sleep 2
