@@ -1,0 +1,125 @@
+name: notice-proof-test
+
+# إثبات إشعار التحديث بشكل معزول تمامًا: بنبني نسختين للاختبار بس، بيقراوا ملف
+# إصدارات تجريبي منفصل (docs/update-test.json)، فمفيش أي لمسة على ملف الإصدارات
+# الحقيقي اللي على تليفون مينا.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TEST_MANIFEST: https://raw.githubusercontent.com/minanaser2026-jpg/wared-app/main/docs/update-test.json
+  TEST_TAG: v1.0.5-28-test
+
+jobs:
+  notice-proof-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: مفتاح التوقيع المعتمد
+        env:
+          KS_B64: ${{ secrets.WARED_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.WARED_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.WARED_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "NO KEYSTORE SECRET"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
+
+      - name: بناء نسخة الاختبار القديمة (1.0.4 (27) + ملف تجريبي)
+        run: |
+          grep -n '^version:' pubspec.yaml
+          flutter pub get
+          flutter build apk --release --split-per-abi --dart-define=UPDATE_MANIFEST="$TEST_MANIFEST"
+          mkdir -p out/A out/B
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk out/A/old-x86_64.apk
+          ls -l out/A
+
+      - name: بناء نسخة الاختبار الجديدة (1.0.5 (28))
+        run: |
+          sed -i 's/^version: 1\.0\.4+27$/version: 1.0.5+28/' pubspec.yaml
+          grep -n '^version:' pubspec.yaml
+          flutter build apk --release --split-per-abi --dart-define=UPDATE_MANIFEST="$TEST_MANIFEST"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk out/B/new-x86_64.apk
+          python3 tools/mkpatch.py build out/A/old-x86_64.apk out/B/new-x86_64.apk out/B/old-new-x86_64.wrdp
+          python3 tools/mkpatch.py apply out/A/old-x86_64.apk out/B/old-new-x86_64.wrdp /tmp/check.apk
+          echo "expected: $(sha256sum out/B/new-x86_64.apk | cut -d' ' -f1)"
+          ls -l out/B
+
+      - name: نشر نسخة الاختبار
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TEST_TAG" >/dev/null 2>&1; then echo "موجود"; else
+            gh release create "$TEST_TAG" --title "نسخة اختبار — إثبات إشعار التحديث" \
+              --notes "نسخة اختبار داخلية، مش لمينا." out/B/*
+          fi
+
+      - name: ملف إصدارات تجريبي
+        run: |
+          python3 tools/make_update_manifest.py --version 1.0.5 --build 28 \
+            --tag "$TEST_TAG" --repo "${{ github.repository }}" --out docs/update-test.json \
+            --note "إشعار تحديث جديد يظهر عند فتح التطبيق، وفيه حجم التحديث وما الجديد فيه" \
+            --note "زر «لاحقًا» يخفي الإشعار لنفس الإصدار، والفحص اليدوي من الإعدادات شغال" \
+            --note "التحديث الذاتي بيتوقف تلقائيًا لو التطبيق متثبّت من جوجل بلاي" \
+            --apk x86_64=out/B/new-x86_64.apk \
+            --patch "1.0.4:x86_64=out/B/old-new-x86_64.wrdp"
+          git config user.name "wared-ci"
+          git config user.email "ci@wared.local"
+          git add docs/update-test.json
+          if git diff --cached --quiet; then echo "زي ما هو"; else
+            git commit -m "chore(test): ملف إصدارات تجريبي لإثبات إشعار التحديث [skip ci]"
+            git checkout -- . || true
+            git -c rebase.autoStash=true pull --rebase origin main || true
+            git push
+          fi
+
+      - name: انتظار الملف التجريبي
+        run: |
+          for i in $(seq 1 30); do
+            V=$(curl -s "$TEST_MANIFEST" | python3 -c "import json,sys; print(json.load(sys.stdin).get('version'))" 2>/dev/null)
+            echo "test manifest version=$V"
+            if [ "$V" = "1.0.5" ]; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: إثبات الإشعار على المحاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/notice_proof.sh "$GITHUB_WORKSPACE/out/A/old-x86_64.apk" "1.0.5"
+
+      - name: الصور
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-notice-proof-test
+          path: screenshots/
+          if-no-files-found: warn
