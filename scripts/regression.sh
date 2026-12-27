@@ -8,18 +8,21 @@ N=0
 RES=screenshots/regression.txt
 : > "$RES"
 shot() { N=$((N+1)); local f="screenshots/rg_$(printf %02d "$N")_$1.png"; for i in 1 2 3; do adb exec-out screencap -p > "$f" 2>/dev/null; [ -s "$f" ] && { echo "SHOT $1"; return 0; }; sleep 2; done; }
-dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; for _i in $(seq 1 8); do OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1); adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0; echo "DUMP-RETRY $_i: $OUT" >&2; sleep 2; done; return 1; }
-texts() { dump >/dev/null; python3 - <<'PY'
-import xml.etree.ElementTree as ET
-BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
-try: t = ET.parse('/tmp/ui.xml')
-except Exception: print('NO-DUMP'); raise SystemExit
-v=[]
-for n in t.iter('node'):
-    s=((n.get('text') or '').strip() or (n.get('content-desc') or '').strip()).translate(BIDI).strip()
-    if s: v.append(s)
-print(' | '.join(v))
-PY
+dump() {
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  local _i OUT
+  for _i in $(seq 1 6); do
+    OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
+    adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+    # شجرة فاضية (روت بس) مش دامب صالح — بنعيد
+    if grep -q 'text="[^"]' /tmp/ui.xml 2>/dev/null || grep -q 'content-desc="[^"]' /tmp/ui.xml 2>/dev/null; then
+      return 0
+    fi
+    echo "DUMP-RETRY $_i: $OUT" >&2
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+    sleep 2
+  done
+  return 1
 }
 center_of() { python3 - "$1" <<'PY'
 import sys, re, xml.etree.ElementTree as ET

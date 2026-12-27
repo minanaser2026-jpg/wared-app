@@ -15,14 +15,19 @@ shot() { N=$((N+1)); local f="screenshots/b31_$(printf %02d "$N")_$1.png"; for i
 
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-  for _i in $(seq 1 8); do
+  local _i OUT
+  for _i in $(seq 1 6); do
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
     adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
-    grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0
+    # شجرة فاضية (روت بس) مش دامب صالح — بنعيد
+    if grep -q 'text="[^"]' /tmp/ui.xml 2>/dev/null || grep -q 'content-desc="[^"]' /tmp/ui.xml 2>/dev/null; then
+      return 0
+    fi
     echo "DUMP-RETRY $_i: $OUT" >&2
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     sleep 2
   done
-  echo "DUMP-FAIL"; return 1
+  return 1
 }
 
 texts() {
