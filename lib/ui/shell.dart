@@ -7,6 +7,7 @@ import 'screens/home_screen.dart';
 import 'screens/invoices_screen.dart';
 import 'screens/items_screen.dart';
 import 'screens/reports_screen.dart';
+import 'screens/new_invoice_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/store_setup_screen.dart';
 import 'screens/update_screen.dart';
@@ -65,6 +66,13 @@ class _ShellState extends State<Shell> {
     } catch (_) {
       // أي فشل في الفحص ميوقفش فتح التطبيق
     }
+  }
+
+  /// زر + في النص: فاتورة جديدة على طول (مش تاب).
+  Future<void> _newInvoice() async {
+    await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
+    _invoicesKey.currentState?.reload();
   }
 
   void go(int i) {
@@ -133,8 +141,8 @@ class _ShellState extends State<Shell> {
       },
       child: Scaffold(
         extendBody: true,
-        body: IndexedStack(index: _i == 2 ? 0 : _i, children: pages),
-        bottomNavigationBar: NavBar(index: _i, onTap: go),
+        body: IndexedStack(index: _i, children: pages),
+        bottomNavigationBar: NavBar(index: _i, onTap: go, onAdd: _newInvoice),
       ),
     );
   }
@@ -143,7 +151,8 @@ class _ShellState extends State<Shell> {
 class NavBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
-  const NavBar({super.key, required this.index, required this.onTap});
+  final VoidCallback? onAdd;
+  const NavBar({super.key, required this.index, required this.onTap, this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +188,7 @@ class NavBar extends StatelessWidget {
                   offset: const Offset(0, -8),
                   child: GestureDetector(
                     key: const Key('nav_tab_2'),
-                    onTap: () => onTap(2),
+                    onTap: onAdd ?? () => onTap(2),
                     child: Container(
                       width: 48,
                       height: 48,
