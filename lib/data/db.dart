@@ -194,7 +194,7 @@ class Db {
     try {
       await db.execute("ALTER TABLE sync_state ADD COLUMN last_op_id TEXT NOT NULL DEFAULT ''");
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees']) {
       for (final col in [
         "updated_at TEXT NOT NULL DEFAULT ''",
         "device_id TEXT NOT NULL DEFAULT ''",
@@ -223,7 +223,7 @@ class Db {
       final dev = st.isEmpty ? '' : (st.first['device_id'] as String? ?? '');
       if (dev.isNotEmpty) prefix = dev;
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees']) {
       try {
         await db.execute('ALTER TABLE $t ADD COLUMN uid TEXT');
       } catch (_) {
@@ -248,7 +248,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 7,
+        version: 6,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -280,11 +280,6 @@ class Db {
           }
           if (oldVersion < 6) {
             await _ensurePrinterColumns(db);
-          }
-          if (oldVersion < 7) {
-            // فواتير الشراء بقت بتتزامن — فمحتاجة نفس أعمدة المزامنة والهوية.
-            await _ensureSyncColumns(db);
-            await _ensureUidColumns(db);
           }
           if (oldVersion < 2) {
             await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));

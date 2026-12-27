@@ -6,18 +6,6 @@ import 'models.dart';
 import 'remote.dart';
 import 'snapshot.dart';
 
-/// إعدادات فايرستور: بنقفل الكاش المحلي (offline persistence) عن قصد.
-/// طابورنا المحلي (outbox) هو اللي بيحفظ التعديلات، ولما النت يقطع لازم
-/// المزامنة تفشل وتقول للمستخدم بصراحة — مش تنجح من الكاش وتقول «تمت»
-/// وهي ما رفعتش حاجة.
-void configureFirestore() {
-  try {
-    FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
-  } catch (_) {
-    // الإعدادات اتظبطت قبل كده — مش مشكلة
-  }
-}
-
 /// مزامنة على Firestore: كل عملية مستند مستقل في `stores/{storeId}/sync_ops/{opId}`.
 ///
 /// الـidempotency مجانية هنا: نفس الـopId = نفس المستند، فإعادة الإرسال

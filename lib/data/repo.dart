@@ -163,33 +163,14 @@ class Repo {
 
   Future<void> adjustStock(int itemId, double delta, String reason, {String note = ''}) async {
     await db.rawUpdate('UPDATE items SET stock = stock + ? WHERE id = ?', [delta, itemId]);
-    final at = DateTime.now().toIso8601String();
     await db.insert('stock_moves', {
       'store_id': store.id,
       'item_id': itemId,
       'delta': delta,
       'reason': reason,
-      'at': at,
+      'at': DateTime.now().toIso8601String(),
       'note': note,
     });
-    final s = sync;
-    if (s != null) {
-      final itemUid = await uidFor('items', itemId);
-      await s.record(
-        deviceId: s.deviceId,
-        kind: 'op',
-        tbl: 'stock_moves',
-        rowId: '$itemUid-$at',
-        payload: {
-          'handler': 'stock.move',
-          'item_uid': itemUid,
-          'item_id': itemId,
-          'delta': delta,
-          'reason': reason,
-          'note': note,
-        },
-      );
-    }
   }
 
   Future<List<Customer>> customers({String query = '', String filter = 'all'}) async {
@@ -571,36 +552,6 @@ class Repo {
         });
       }
     }
-    final s = sync;
-    if (s != null) {
-      final uid = await uidFor('purchases', id);
-      final payloadLines = <Map<String, dynamic>>[];
-      for (final l in lines) {
-        payloadLines.add({
-          'item_uid': l.itemId == null ? null : await uidFor('items', l.itemId!),
-          'name': l.name,
-          'qty': l.qty,
-          'unit_cost': l.unitCost,
-        });
-      }
-      await s.record(
-        deviceId: s.deviceId,
-        kind: 'op',
-        tbl: 'purchases',
-        rowId: uid,
-        payload: {
-          'handler': 'purchase.save',
-          'uid': uid,
-          'supplier': pu.supplier,
-          'at': pu.at.toIso8601String(),
-          'total': total,
-          'paid': pu.paid,
-          'method': pu.method,
-          'note': pu.note,
-          'lines': payloadLines,
-        },
-      );
-    }
     await _audit('سجّل فاتورة شراء', 'purchase', id,
         '${lines.length} صنف · ${(total / 100).toStringAsFixed(2)}');
     return id;
@@ -619,25 +570,6 @@ class Repo {
 
   Future<int> saveExpense(Expense e) async {
     final id = await db.insert('expenses', e.toMap());
-    final s = sync;
-    if (s != null) {
-      final uid = await uidFor('expenses', id);
-      await s.record(
-        deviceId: s.deviceId,
-        kind: 'op',
-        tbl: 'expenses',
-        rowId: uid,
-        payload: {
-          'handler': 'expense.save',
-          'uid': uid,
-          'category': e.category,
-          'amount': e.amount,
-          'paid_at': e.paidAt.toIso8601String(),
-          'method': e.method,
-          'note': e.note,
-        },
-      );
-    }
     await _audit('سجّل مصروفًا', 'expense', id, e.category);
     return id;
   }
@@ -659,51 +591,15 @@ class Repo {
   Future<Shift> startShift({int openingCash = 0, String cashier = ''}) async {
     final s = Shift(storeId: store.id, openedAt: clock(), openingCash: openingCash, cashier: cashier);
     final id = await db.insert('shifts', s.toMap());
-    final sy = sync;
-    if (sy != null) {
-      final uid = await uidFor('shifts', id);
-      await sy.record(
-        deviceId: sy.deviceId,
-        kind: 'op',
-        tbl: 'shifts',
-        rowId: uid,
-        payload: {
-          'handler': 'shift.start',
-          'uid': uid,
-          'opened_at': s.openedAt.toIso8601String(),
-          'opening_cash': openingCash,
-          'cashier': cashier,
-          'note': s.note,
-        },
-      );
-    }
     return Shift.fromMap({...s.toMap(), 'id': id});
   }
 
   Future<void> closeShift(Shift s, int counted) async {
-    final closedAt = clock().toIso8601String();
     await db.update('shifts', {
-      'closed_at': closedAt,
+      'closed_at': clock().toIso8601String(),
       'counted_cash': counted,
       'expected_cash': s.expectedCash,
     }, where: 'id = ?', whereArgs: [s.id]);
-    final sy = sync;
-    if (sy != null) {
-      final uid = await uidFor('shifts', s.id);
-      await sy.record(
-        deviceId: sy.deviceId,
-        kind: 'op',
-        tbl: 'shifts',
-        rowId: uid,
-        payload: {
-          'handler': 'shift.close',
-          'uid': uid,
-          'closed_at': closedAt,
-          'counted_cash': counted,
-          'expected_cash': s.expectedCash,
-        },
-      );
-    }
   }
 
   Future<void> deleteAllData() async {

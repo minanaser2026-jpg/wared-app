@@ -50,9 +50,8 @@ class AppState extends ChangeNotifier {
       remote: NotConfiguredRemote(),
       outbox: Outbox(db),
       hlc: Hlc((state['last_hlc'] as num?)?.toInt() ?? 0),
-      handlers: const {},
+      handlers: defaultHandlers(),
     );
-    engine.handlers = defaultHandlers(engine);
     engine.deviceId = state['device_id'] as String;
     engine.series = (state['device_series'] as String?) ?? 'A';
     return engine;

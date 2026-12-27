@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
-import '../../core/format.dart';
 import '../../sync/sync_controller.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -30,9 +29,6 @@ class _SyncScreenState extends State<SyncScreen> {
     super.initState();
     final c = AppScope.of(context).sync;
     _email.text = c.email ?? '';
-    // نتيجة آخر مزامنة بتخص الضغطة اللي قبلها بس: أول ما الشاشة تتفتح تاني
-    // بنعرض الحالة العادية مش شاشة «تمت المزامنة» القديمة.
-    c.clearOutcome();
     _listen(c);
     c.refresh();
   }
@@ -75,8 +71,6 @@ class _SyncScreenState extends State<SyncScreen> {
     // قبل تسجيل الدخول: شاشة الدخول (تصميم ٢ المعتمد) — مفيش كارت مزامنة
     // لأنه مفيش حاجة تتزامن قبل الحساب.
     if (c.email == null) return _signIn(context, p, c);
-    // بعد «زامن الآن»: تأكيد واضح بدل ما المستخدم يحس إن مفيش حاجة حصلت.
-    if (c.outcome != null) return _result(context, p, c);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -172,78 +166,6 @@ class _SyncScreenState extends State<SyncScreen> {
                   key: const Key('sync_signout'), primary: false, onPressed: c.signOut),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  // ---------- شاشة النتيجة بعد «زامن الآن» ----------
-
-  /// سطر واحد قصير: قد إيه تعديلات اترفعت واتنزلت.
-  String _countsLine(SyncController c) {
-    final up = c.pushed;
-    final down = c.pulled;
-    if (up == 0 && down == 0) return 'بياناتك محدّثة بالفعل، ولا يوجد جديد.';
-    return 'تم رفع ${iso(up)} وتنزيل ${iso(down)} من التعديلات.';
-  }
-
-  Widget _result(BuildContext context, Pal p, SyncController c) {
-    final ok = c.outcome == SyncOutcome.success;
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
-                width: 92,
-                height: 92,
-                decoration: BoxDecoration(
-                    color: ok ? p.okSoft : p.badSoft, borderRadius: BorderRadius.circular(32)),
-                child: Center(
-                  child: WSym(ok ? 'check' : 'error',
-                      size: 46, color: ok ? p.ok : p.bad, weight: 500),
-                ),
-              ),
-              const SizedBox(height: 22),
-              Text(ok ? 'تمت المزامنة بنجاح' : 'لم تكتمل المزامنة',
-                  key: const Key('sync_result_title'),
-                  textAlign: TextAlign.center,
-                  style: ts(24, 700, p.ink, spacing: -0.5)),
-              const SizedBox(height: 10),
-              Text(
-                ok ? _countsLine(c) : (c.failureMessage ?? ''),
-                key: const Key('sync_result_line'),
-                textAlign: TextAlign.center,
-                style: ts(14, 500, ok ? p.ink2 : p.ink, height: 1.7),
-              ),
-              if (!ok) ...[
-                const SizedBox(height: 8),
-                Text(c.failureHint ?? '',
-                    key: const Key('sync_result_hint'),
-                    textAlign: TextAlign.center,
-                    style: ts(13, 500, p.ink2, height: 1.7)),
-                const SizedBox(height: 14),
-                WNote(
-                  icon: 'lock',
-                  text: 'شغلك كله محفوظ على التليفون، ولم يضِع منه شيء.',
-                ),
-              ],
-              const Spacer(),
-              if (!ok) ...[
-                WBtn('حاول مرة أخرى',
-                    key: const Key('sync_retry'),
-                    icon: 'refresh',
-                    onPressed: c.busy ? null : () => c.syncNow()),
-                const SizedBox(height: 10),
-              ],
-              WBtn('رجوع للرئيسية',
-                  key: const Key('sync_back_home'),
-                  primary: ok,
-                  onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst)),
-            ],
-          ),
         ),
       ),
     );

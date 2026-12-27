@@ -22,9 +22,7 @@ class SyncEngine {
   final Hlc hlc;
 
   /// معالجات العمليات الـappend-only، مسجّلة بالاسم: 'invoice.issue' مثلاً.
-  /// مش final لأن المعالجات نفسها بتاخد المحرك (عشان تسجّل عملية محلية وقت
-  /// الحل، زي تغيير رقم فاتورة بسبب تعارض).
-  Map<String, Future<void> Function(Database db, SyncOp op)> handlers;
+  final Map<String, Future<void> Function(Database db, SyncOp op)> handlers;
 
   String _lastOpId = '';
 
