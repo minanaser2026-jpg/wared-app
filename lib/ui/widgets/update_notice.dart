@@ -44,16 +44,11 @@ Future<void> showUpdateNotice(
               const SizedBox(height: 18),
               Row(
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: p.accSoft,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: WSym('system_update_alt', size: 26, color: p.acc),
-                  ),
+                  // شكل أيقونة الإشعار — بيتغيّر وقت البناء للمقارنة بس:
+                  //   NOTICE_ICON=app   شعار التطبيق نفسه (زي جوجل بلاي)
+                  //   NOTICE_ICON=refresh  علامة تحديث دائرية هادية
+                  //   (الافتراضي) أيقونة التنزيل الحالية
+                  _noticeIcon(p),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -123,4 +118,34 @@ String formatSize(int bytes) {
   final mb = bytes / (1024 * 1024);
   if (mb >= 1) return '${mb.toStringAsFixed(1)} ميجابايت';
   return '${(bytes / 1024).round()} كيلوبايت';
+}
+
+/// أيقونة الإشعار حسب المتغيّر اللي وقت البناء.
+Widget _noticeIcon(Pal p) {
+  const variant = String.fromEnvironment('NOTICE_ICON', defaultValue: 'arrow');
+  if (variant == 'app') {
+    return const BrandMark(size: 52);
+  }
+  if (variant == 'refresh') {
+    return Container(
+      width: 52,
+      height: 52,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: p.accSoft,
+        shape: BoxShape.circle,
+      ),
+      child: WSym('autorenew', size: 27, color: p.acc),
+    );
+  }
+  return Container(
+    width: 52,
+    height: 52,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: p.accSoft,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: WSym('system_update_alt', size: 26, color: p.acc),
+  );
 }

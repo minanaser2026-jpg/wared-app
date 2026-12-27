@@ -13,6 +13,10 @@ on:
         description: 'ثواني بين الضغطات'
         required: false
         default: '5'
+      notice_icon:
+        description: 'شكل أيقونة الإشعار: arrow | app | refresh'
+        required: false
+        default: 'arrow'
 
 permissions:
   contents: read
@@ -46,6 +50,7 @@ jobs:
           grep -n '^version:' pubspec.yaml
           flutter pub get
           flutter build apk --release --target-platform android-x64 \
+            --dart-define=NOTICE_ICON=${{ inputs.notice_icon }} \
             --dart-define=UPDATE_MANIFEST=https://raw.githubusercontent.com/${{ github.repository }}/main/docs/update-test.json
           mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk out/x86_64.apk
       - name: Enable KVM
