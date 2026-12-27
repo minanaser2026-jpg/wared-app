@@ -1,6 +1,7 @@
 name: regression
 
-# قائمة الانحدار اللي لازم تكون خضراء قبل إعلان أي نسخة.
+# قائمة الانحدار (٨ بنود) — بتتقسّم على محاكيين متوازيين عشان متطولش.
+# أ: بنود ١ و٤ و٥ و٧ و٨ — ب: بنود ٢ و٣.
 on:
   workflow_dispatch:
 
@@ -8,9 +9,9 @@ permissions:
   contents: read
 
 jobs:
-  regression:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -35,39 +36,35 @@ jobs:
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
 
-      - name: بناء نسخة الانحدار (بملف إصدارات أحدث لفحص إشعار التحديث)
+      - name: بناء نسختين (عادية + بملف إصدارات اختباري لفحص إشعار التحديث)
         run: |
           grep -n '^version:' pubspec.yaml
           flutter pub get
+          flutter build apk --release --target-platform android-x64
+          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk out/a.apk
           flutter build apk --release --target-platform android-x64 \
             --dart-define=UPDATE_MANIFEST="https://raw.githubusercontent.com/${{ github.repository }}/main/docs/update-test.json"
-          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk out/x86_64.apk && ls -l out
+          cp build/app/outputs/flutter-apk/app-release.apk out/b.apk
+          ls -l out
 
       - name: فحص التوقيع (نفس المفتاح المنشور)
         run: |
           set +e
           EXPECT="ed9ef113aa10e04ef9b4c173a5539dbf63f8b654c835825149b844e19dbd52d3"
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | tail -1)
-          if [ -n "$APKSIGNER" ]; then
-            echo "using $APKSIGNER"
-            OUT=$("$APKSIGNER" verify --print-certs out/x86_64.apk 2>&1 | grep -i "SHA-256 digest" | head -1)
+          for f in out/a.apk out/b.apk; do
+            OUT=$("$APKSIGNER" verify --print-certs "$f" 2>&1 | grep -i "SHA-256 digest" | head -1)
             NORM=$(echo "$OUT" | tr -d ':' | tr 'A-F' 'a-f' | grep -o '[0-9a-f]\{64\}' | head -1)
-          fi
-          if [ -z "$NORM" ]; then
-            echo "apksigner unavailable — keytool fallback"
-            OUT=$(unzip -p out/x86_64.apk "META-INF/*.RSA" | keytool -printcert 2>/dev/null | grep -i "SHA256:" | head -1)
-            NORM=$(echo "$OUT" | tr -d ':' | tr 'A-F' 'a-f' | grep -o '[0-9a-f]\{64\}' | head -1)
-          fi
-          echo "CERT-SHA256=$NORM"
-          echo "EXPECTED =$EXPECT"
-          if [ "$NORM" = "$EXPECT" ]; then echo "SIGNING-KEY-OK"; else echo "SIGNING-KEY-MISMATCH"; exit 1; fi
+            echo "$f CERT-SHA256=$NORM"
+            if [ "$NORM" != "$EXPECT" ]; then echo "SIGNING-KEY-MISMATCH $f"; exit 1; fi
+          done
+          echo "SIGNING-KEY-OK"
 
       - name: فحص الصياغة (مفيش كلمات تقنية في نصوص المستخدم)
         run: |
           set +e
           python3 - <<'PY'
           import re, pathlib
-          # بنفحص النصوص اللي بتظهر للمستخدم بس (نصوص فيها حروف عربي)
           tech = re.compile(r"(API|Firebase|Firestore|HTTP|JSON|debug|endpoint|payload|timeout|token|SDK|URL)")
           lit = re.compile(r"'([^']*)'|\"([^\"]*)\"")
           arabic = re.compile(r"[\u0600-\u06FF]")
@@ -91,13 +88,27 @@ jobs:
           print("WORDING-OK")
           PY
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wared-regression-apks
+          path: out/*.apk
+
+  part-a:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wared-regression-apks
+          path: out
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: قائمة الانحدار على المحاكي
+      - name: بنود ١ و٤ و٥ و٧ و٨ على المحاكي
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -106,12 +117,44 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash scripts/regression.sh "$GITHUB_WORKSPACE/out/x86_64.apk" "https://raw.githubusercontent.com/${{ github.repository }}/main/docs/update-test.json"
-
+          script: bash scripts/regression_a.sh "$GITHUB_WORKSPACE/out/a.apk"
       - name: الصور والنتيجة
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wared-regression
+          name: wared-regression-a
+          path: screenshots/
+          if-no-files-found: warn
+
+  part-b:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wared-regression-apks
+          path: out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: بنود ٢ و٣ على المحاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/regression_b.sh "$GITHUB_WORKSPACE/out/b.apk" "https://raw.githubusercontent.com/${{ github.repository }}/main/docs/update-test.json"
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-regression-b
           path: screenshots/
           if-no-files-found: warn
