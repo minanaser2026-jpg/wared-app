@@ -45,11 +45,22 @@ jobs:
 
       - name: فحص التوقيع (نفس المفتاح المنشور)
         run: |
-          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          CERTS=$("$APKSIGNER" verify --print-certs out/x86_64.apk | grep -i "SHA-256 digest" | head -1)
-          echo "$CERTS"
+          set +e
           EXPECT="ed9ef113aa10e04ef9b4c173a5539dbf63f8b654c825149b844e19dbd52d3"
-          echo "$CERTS" | tr 'A-F' 'a-f' | grep -q "$EXPECT" && echo "SIGNING-KEY-OK" || { echo "SIGNING-KEY-MISMATCH"; exit 1; }
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | tail -1)
+          if [ -n "$APKSIGNER" ]; then
+            echo "using $APKSIGNER"
+            OUT=$("$APKSIGNER" verify --print-certs out/x86_64.apk 2>&1 | grep -i "SHA-256 digest" | head -1)
+            NORM=$(echo "$OUT" | tr -d ':' | tr 'A-F' 'a-f' | grep -o '[0-9a-f]\{64\}' | head -1)
+          fi
+          if [ -z "$NORM" ]; then
+            echo "apksigner unavailable — keytool fallback"
+            OUT=$(unzip -p out/x86_64.apk "META-INF/*.RSA" | keytool -printcert 2>/dev/null | grep -i "SHA256:" | head -1)
+            NORM=$(echo "$OUT" | tr -d ':' | tr 'A-F' 'a-f' | grep -o '[0-9a-f]\{64\}' | head -1)
+          fi
+          echo "CERT-SHA256=$NORM"
+          echo "EXPECTED =$EXPECT"
+          if [ "$NORM" = "$EXPECT" ]; then echo "SIGNING-KEY-OK"; else echo "SIGNING-KEY-MISMATCH"; exit 1; fi
 
       - name: فحص الصياغة (مفيش كلمات تقنية في نصوص المستخدم)
         run: |
