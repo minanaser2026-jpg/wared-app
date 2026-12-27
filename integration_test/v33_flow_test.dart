@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:path/path.dart' as p;
+import 'package:wared/main.dart' as app;
 import 'flow_helpers.dart' as fh;
 
 /// إثبات 1.0.10 (33) على محاكي حقيقي — تحريك بالـwidgets مش بالـuiautomator:
@@ -27,21 +30,60 @@ void main() {
     }
   }
 
+
+  /// الحقول في التطبيق بتستخدم hint مش label، فبنكتب بالمكان مش بالاسم.
+  Future<bool> fillIdx(WidgetTester t, int i, String value, {String? step}) async {
+    final fld = find.byType(TextField);
+    if (fld.evaluate().length <= i) {
+      f.failures.add('${step ?? ''}: مفيش حقل رقم $i');
+      return false;
+    }
+    await t.enterText(fld.at(i), value);
+    await t.pump(const Duration(milliseconds: 200));
+    return true;
+  }
+
   testWidgets('التلاتة الجداد في 33', (t) async {
     try {
       await binding.convertFlutterSurfaceToImage();
       await t.pump();
     } catch (_) {}
 
-    await f.boot(t);
+    // تشغيل نضيف + بيانات المحل (الحقول بالترتيب: الاسم، الهاتف، العنوان)
+    try {
+      final dir = await getDatabasesPath();
+      await deleteDatabase(p.join(dir, 'wared.db'));
+    } catch (e) {
+      f.failures.add('مسح قاعدة البيانات: $e');
+    }
+    app.main();
+    for (var i = 0; i < 12; i++) {
+      if (find.byType(TextField).evaluate().isNotEmpty) break;
+      final nxt = find.text('التالي');
+      if (nxt.evaluate().isNotEmpty) {
+        await t.tap(nxt.first, warnIfMissed: false);
+      } else {
+        final start = find.text('ابدأ الآن');
+        if (start.evaluate().isNotEmpty) await t.tap(start.first, warnIfMissed: false);
+      }
+      for (var k = 0; k < 6; k++) {
+        await t.pump(const Duration(milliseconds: 150));
+      }
+    }
     f.dump(t, 'after-boot');
+    await fillIdx(t, 0, 'بقالة النور', step: 'اسم المحل');
+    await fillIdx(t, 1, '01000000000', step: 'الهاتف');
+    await fillIdx(t, 2, 'شارع الجمهورية، المنيا', step: 'العنوان');
+    await f.tap(t, ['ابدأ', 'حفظ البيانات'], step: 'حفظ بيانات المحل');
+    await f.waitFor(t, find.text('فاتورة جديدة'), seconds: 25);
+    f.dump(t, 'home-first');
 
     // ١) صنف
     await f.tap(t, ['الأصناف'], step: 'تاب الأصناف');
     await f.tapKey(t, 'btn_new_item', step: 'إضافة صنف', fallback: ['إضافة صنف', 'صنف جديد']);
-    await f.fill(t, 'اسم الصنف', 'أرز مصري');
-    await f.fill(t, 'سعر البيع', '500');
-    await f.fill(t, 'الكمية الحالية', '20');
+    await fillIdx(t, 0, 'أرز مصري', step: 'اسم الصنف');
+    await fillIdx(t, 1, '500', step: 'سعر البيع');
+    await fillIdx(t, 2, '20', step: 'الكمية');
     await f.tapKey(t, 'btn_save_item', step: 'حفظ الصنف', fallback: ['حفظ الصنف']);
 
     // ٢) فاتورة جديدة على عميل مسجّل
@@ -53,13 +95,12 @@ void main() {
     await f.tap(t, ['أرز مصري'], step: 'اختيار الصنف');
 
     // العميل: من صف «عميل نقدي» → «عميل جديد»
-    await f.tap(t, ['عميل نقدي'], step: 'فتح اختيار العميل');
-    if (find.text('عميل جديد').evaluate().isNotEmpty) {
-      await f.tap(t, ['عميل جديد'], step: 'عميل جديد');
-      await f.fillFirst(t, 'أحمد فتحي', step: 'اسم العميل');
-      await f.tap(t, ['حفظ العميل'], step: 'حفظ العميل');
-    }
-    await f.waitFor(t, find.text('أحمد فتحي'), seconds: 10);
+    await f.tap(t, ['عميل نقدي', 'اضغط لتغيير العميل أو إضافته'], step: 'فتح اختيار العميل');
+    f.dump(t, 'customer-picker');
+    await f.tap(t, ['عميل جديد'], step: 'عميل جديد');
+    await fillIdx(t, 0, 'أحمد فتحي', step: 'اسم العميل');
+    await f.tap(t, ['حفظ العميل'], step: 'حفظ العميل');
+    await f.waitFor(t, find.text('أحمد فتحي'), seconds: 15);
     f.dump(t, 'editor-with-customer');
 
     // ٣) المراجعة: مفيش اختيار مبدئي

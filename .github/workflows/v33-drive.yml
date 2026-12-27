@@ -48,7 +48,18 @@ jobs:
             adb shell settings put secure system_navigation_keys_enabled 1 || true
             sleep 3
             adb shell wm size; adb shell wm density
-            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/v33_flow_test.dart -d emulator-5554 --timeout 900 || echo "DRIVE-FAILED"
+            run_drive() {
+              flutter drive --driver=test_driver/integration_test.dart --target=integration_test/v33_flow_test.dart -d emulator-5554 --timeout 900
+            }
+            if ! run_drive; then
+              echo "RETRY> المحاولة الأولى فشلت — بنعيد مرة واحدة"
+              adb devices
+              adb shell am force-stop com.wared.app || true
+              adb shell pm uninstall com.wared.app || true
+              sleep 5
+              run_drive || echo "DRIVE-FAILED"
+            fi
+            adb exec-out screencap -p > screenshots/zz_backup_screen.png || true
             ls -l screenshots || true
       - name: الصور والسجل
         if: always()
