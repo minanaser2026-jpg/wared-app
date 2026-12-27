@@ -171,9 +171,10 @@ shot home
 echo "AFTER-STORE: $(texts)"
 
 echo "=== الإعدادات ← تحديث التطبيق"
-tap_text "الإعدادات"
-sleep 2
+tap_frac 10 9
+sleep 3
 shot settings
+echo "SETTINGS-SCREEN: $(texts)"
 tap_text "تحديث التطبيق"
 sleep 3
 shot update_checking
@@ -218,9 +219,9 @@ fi
 echo "=== شعار المحل بعد التحديث"
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 sleep 10
-tap_text "الإعدادات"
-sleep 2
-tap_text "بيانات المحل" || tap_text "بقالة النور"
+tap_frac 10 9
+sleep 3
+tap_text "بيانات المحل" || tap_text "Nour" || tap_text "بقالة النور"
 sleep 2
 shot store_setup
 tap_text "شعار المحل"
