@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# صورة واحدة لشاشة الإيصال من نسخة الريليز المنشورة نفسها (1.0.1 (23)).
-# التطبيق مش مبني بـWALK، فمفيش بيانات مزروعة: بنمشي عليه بالإيد من أول تشغيل
-# لحد شاشة الإيصال، وبعدين صورة واحدة.
+# صورة إيصال حقيقية من نسخة الريليز المنشورة نفسها: بنثبّت الـAPK، بنجهّز محل
+# بالإيد من أول تشغيل، بنعمل فاتورة بيع، وبعدها صورة واحدة لشاشة الإيصال.
+#   الاستخدام: receipt_from_release.sh [path/to/app-x86_64-release.apk]
 set +e
 mkdir -p screenshots
 N=0
@@ -43,6 +43,29 @@ raise SystemExit(1)
 PY
 }
 
+# لمسة على خانة الكتابة رقم N (خانات الإدخال بتظهر EditText)
+tap_edit() {
+  dump
+  python3 - "$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+idx = int(sys.argv[1])
+try: t = ET.parse('/tmp/ui.xml')
+except Exception: raise SystemExit(1)
+def box(n):
+    m = re.findall(r'\d+', n.get('bounds') or '')
+    return tuple(map(int, m)) if len(m) == 4 else None
+edits = []
+for n in t.iter('node'):
+    cls = n.get('class') or ''
+    if 'EditText' in cls and box(n):
+        edits.append(box(n))
+if idx >= len(edits):
+    print('NO-EDIT', len(edits)); raise SystemExit(1)
+b = edits[idx]
+print(f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}')
+PY
+}
+
 texts() {
   dump
   python3 - <<'PY'
@@ -64,89 +87,90 @@ tap_text() {
     dump
     c=$(center_of "$label")
     if [ -n "$c" ]; then echo "TAP «$label» $c"; adb shell input tap $c; sleep 2; return 0; fi
-    echo "MISS «$label» ($i)"
     sleep 2
   done
-  echo "FAIL «$label»"
-  echo "SCREEN-NOW: $(texts)"
+  echo "FAIL «$label» — SCREEN: $(texts)"
   return 1
 }
 
-# كتابة نص في الحقل اللي في التركيز: عربي لو لوحة ADBKeyboard اشتغلت، وإلا لاتيني
-type_text() {
-  local s="$1"
-  adb shell am broadcast -a ADB_INPUT_TEXT --es msg "$s" >/dev/null 2>&1
+fill() {  # fill <index> <latin text>
+  local idx="$1" s="$2" c
+  c=$(tap_edit "$idx")
+  if [ -z "$c" ] || [ "${c#NO-EDIT}" != "$c" ]; then echo "NO-FIELD $idx"; return 1; fi
+  echo "TAP field$idx $c"
+  adb shell input tap $c
   sleep 1
-  local now
-  now=$(texts)
-  case "$now" in
-    *"$s"*) echo "TYPE-OK «$s»"; return 0 ;;
-  esac
-  echo "TYPE-FALLBACK لاتيني"
-  return 1
+  adb shell input text "$s"
+  sleep 1
+  echo "FIELD$idx -> $(texts | head -c 200)"
 }
 
 echo "=== انتظار المحاكي"
 adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
-adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
-# تفعيل إمكانية الوصول بيخلّي فلاتر تفتح شجرة العناصر، فـuiautomator يشوف النصوص
 adb shell settings put secure accessibility_enabled 1 >/dev/null 2>&1
 
-echo "=== تثبيت لوحة مفاتيح تقبل العربي (اختياري)"
-curl -sL -o /tmp/ADBKeyboard.apk https://github.com/senzhk/ADBKeyBoard/raw/master/ADBKeyboard.apk 2>/dev/null
-if [ -s /tmp/ADBKeyboard.apk ]; then
-  adb install -r /tmp/ADBKeyboard.apk >/dev/null 2>&1 && \
-  adb shell ime enable com.android.adbkeyboard/.AdbIME >/dev/null 2>&1 && \
-  adb shell ime set com.android.adbkeyboard/.AdbIME >/dev/null 2>&1 && echo "ADBKeyboard جاهزة"
-fi
-
-echo "=== تثبيت نسخة الريليز المنشورة"
-APK=build/app/outputs/flutter-apk/app-x86_64-release.apk
-ls -la "$APK" || { echo "APK MISSING: $APK"; ls -R build | head -20; }
+APK="${1:-build/app/outputs/flutter-apk/app-x86_64-release.apk}"
+echo "=== تثبيت النسخة: $APK"
+ls -la "$APK" || { echo "APK MISSING: $APK"; exit 1; }
 adb install -r "$APK" 2>&1 | tail -2
+adb shell dumpsys package com.wared.app | tr -d '\r' | grep -m2 -E "versionName|versionCode"
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
 sleep 12
 echo "SCREEN0: $(texts)"
+shot launch
 
 echo "=== تخطي التعريف"
 tap_text "تخطي" || tap_text "ابدأ الآن"
+sleep 2
+echo "SCREEN1: $(texts)"
 
 echo "=== بيانات المحل"
-tap_text "اسم المحل"
-type_text "بقالة النور" || adb shell input text "Nour"
-tap_text "رقم الهاتف"
-type_text "01000000000" || adb shell input text "01000000000"
-tap_text "العنوان"
-type_text "شارع الجمهورية، المنيا" || adb shell input text "Minya"
-shot "store"
+shot store_empty
+fill 0 "Nour"
+fill 1 "01000000000"
+fill 2 "Minya"
+shot store_filled
+echo "STORE: $(texts)"
 tap_text "ابدأ"
-sleep 3
-echo "SCREEN1: $(texts)"
+sleep 4
+echo "SCREEN2: $(texts)"
+shot home
 
 echo "=== فاتورة بيع"
 tap_text "فاتورة جديدة"
-sleep 2
+sleep 3
+shot invoice_empty
 tap_text "إضافة صنف"
-sleep 2
+sleep 3
+shot item_sheet
+echo "ITEM-SHEET: $(texts)"
 tap_text "اسم الصنف"
-type_text "أرز مصري" || adb shell input text "Rice"
+adb shell input text "Rice"
+sleep 1
 tap_text "سعر البيع"
-type_text "25" || adb shell input text "25"
-shot "item_sheet"
+adb shell input text "25"
+sleep 1
+shot item_filled
 tap_text "حفظ الصنف"
-sleep 2
+sleep 3
+echo "AFTER-ITEM: $(texts)"
+shot item_saved
+
 tap_text "أرز مصري" || tap_text "Rice"
 sleep 2
-shot "invoice_with_item"
+shot invoice_with_item
 tap_text "مراجعة الفاتورة"
-sleep 2
+sleep 3
+shot review
+echo "REVIEW: $(texts)"
 tap_text "حفظ الفاتورة"
-sleep 3
+sleep 4
+echo "AFTER-SAVE: $(texts)"
 tap_text "عرض الفاتورة"
-sleep 3
-echo "SCREEN2: $(texts)"
-shot "receipt_final"
+sleep 4
+echo "RECEIPT-SCREEN: $(texts)"
+shot receipt_final
 echo "=== الصور: $(ls screenshots/receipt_*.png 2>/dev/null | wc -l)"
-ls -la screenshots | tail -6
+ls -la screenshots | tail -8
