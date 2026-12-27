@@ -1,0 +1,45 @@
+name: sync31-proof
+
+# إثبات شاشة المزامنة على 1.0.8 (31) على المحاكي:
+#   مسجّل دخول → مفيش «سجل الدخول أولاً» ولا «توجد مشكلة»،
+#   خيار المزامنة التلقائية وزر تنزيل نسخة من البيانات موجودين،
+#   والمزامنة تفضل متصلة بعد إعادة فتح التطبيق.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: تنزيل ملف النسخة المنشورة 1.0.8 (31)
+        run: |
+          mkdir -p out
+          curl -sSL -o out/a.apk "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.8-31/wared-1.0.8-31-x86_64.apk"
+          ls -l out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: إثبات المزامنة على المحاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/sync31_proof.sh "$GITHUB_WORKSPACE/out/a.apk"
+      - name: الصور والنتيجة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-sync31-proof
+          path: screenshots/
+          if-no-files-found: warn
