@@ -17,15 +17,29 @@ class ReviewInvoiceScreen extends StatefulWidget {
 }
 
 class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
-  String method = 'cash';
+  /// فاتورة العميل: لازم يختار بنفسه مدفوعة الآن ولا آجل — مفيش اختيار مبدئي،
+  /// عشان ما تتسجلش فاتورة غير مدفوعة على إنها محصّلة من غير ما يقصد.
+  /// الفاتورة النقدية (من غير عميل) بتبدأ «مدفوعة الآن» زي الأول.
+  String? method;
   bool saving = false;
   String? error;
 
   static const methods = {
-    'cash': ('نقدي', 'payments'),
-    'card': ('بطاقة', 'credit_card'),
-    'credit': ('آجل', 'schedule'),
+    'cash': ('مدفوعة الآن', 'payments'),
+    'card': ('بطاقة — مدفوعة الآن', 'credit_card'),
+    'credit': ('آجل — غير مدفوعة', 'schedule'),
   };
+
+  bool get _isWalkIn =>
+      (widget.draft.customerId ?? 0) == 0 || widget.draft.customerName == 'عميل نقدي';
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isWalkIn) method = 'cash';
+  }
+
+  bool get _canSave => !saving && method != null;
 
   @override
   Widget build(BuildContext context) {
@@ -123,10 +137,10 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
                           const SizedBox(height: 14),
                           const WDivider(),
                           SRow(
-                            icon: methods[method]!.$2,
+                            icon: method == null ? 'help' : methods[method]!.$2,
                             iconKind: PillKind.ne,
                             title: 'طريقة الدفع',
-                            subtitle: methods[method]!.$1,
+                            subtitle: method == null ? 'اختر: مدفوعة الآن أم آجل' : methods[method]!.$1,
                             showChevron: true,
                             onTap: _pickMethod,
                           ),
@@ -147,9 +161,12 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: WBtn(saving ? 'جارٍ الحفظ…' : 'حفظ الفاتورة',
+                    child: WBtn(
+                        saving
+                            ? 'جارٍ الحفظ…'
+                            : (method == null ? 'اختر طريقة الدفع أولًا' : 'حفظ الفاتورة'),
                         key: const Key('btn_save_invoice'),
-                        onPressed: saving ? null : _save),
+                        onPressed: _canSave ? _save : null),
                   ),
                 ],
               ),
@@ -204,6 +221,10 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
   }
 
   Future<void> _save() async {
+    if (method == null) {
+      setState(() => error = 'اختر طريقة الدفع: مدفوعة الآن أم آجل.');
+      return;
+    }
     setState(() {
       saving = true;
       error = null;
@@ -214,7 +235,7 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
         lines: widget.draft.lines,
         customerId: widget.draft.customerId,
         customerName: widget.draft.customerName,
-        paymentMethod: method,
+        paymentMethod: method!,
         // الخصم لازم يفضل مع الفاتورة لما تتحفظ (كان بيضيع هنا)
         discount: widget.draft.discount,
         discountType: widget.draft.discountType,

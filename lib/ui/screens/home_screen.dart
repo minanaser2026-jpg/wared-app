@@ -6,6 +6,7 @@ import '../../theme/tokens.dart';
 import '../nav_metrics.dart';
 import '../widgets.dart';
 import 'expense_sheet.dart';
+import 'invoices_screen.dart';
 import 'new_invoice_screen.dart';
 import 'new_item_screen.dart';
 import 'settings_screen.dart';
@@ -19,6 +20,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int sales = 0, yesterday = 0, count = 0, due = 0, low = 0;
+  /// تفصيل رقم المبيعات: المحصّل النهارده، المستحق من فواتير النهارده، والمتأخر من أيام فاتت.
+  int collected = 0, dueNow = 0, overdue = 0;
   bool loading = true;
 
   @override
@@ -34,6 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final c = await r.countToday();
     final d = await r.totalDue();
     final l = await r.lowStockCount();
+    final col = await r.collectedToday();
+    final dn = await r.dueToday();
+    final od = await r.overdue();
     if (!mounted) return;
     setState(() {
       sales = s;
@@ -41,6 +47,9 @@ class _HomeScreenState extends State<HomeScreen> {
       count = c;
       due = d;
       low = l;
+      collected = col;
+      dueNow = dn;
+      overdue = od;
       loading = false;
     });
   }
@@ -195,6 +204,19 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 14),
           Container(height: 1, color: T.heroLine),
           const SizedBox(height: 12),
+          // تفصيل الرقم: منين جت المبيعات وفين الباقي
+          Row(
+            children: [
+              _heroSplit('محصّل', iso(moneyMinor(collected)), onTap: () => _openInvoices('paid')),
+              Container(width: 1, height: 34, color: T.heroLine),
+              _heroSplit('مستحق', iso(moneyMinor(dueNow)), onTap: () => _openInvoices('due')),
+              Container(width: 1, height: 34, color: T.heroLine),
+              _heroSplit('متأخر', iso(moneyMinor(overdue)), onTap: () => _openInvoices('due')),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(height: 1, color: T.heroLine),
+          const SizedBox(height: 12),
           Row(
             children: [
               _heroStat('عدد الفواتير', iso('$count')),
@@ -207,6 +229,29 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  /// رقم صغير تحت رقم المبيعات، والضغط عليه يفتح الفواتير اللي وراه.
+  Widget _heroSplit(String label, String value, {required VoidCallback onTap}) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          children: [
+            Text(value, style: ts(13.5, 700, Colors.white), textDirection: TextDirection.ltr),
+            const SizedBox(height: 3),
+            Text(label, style: ts(11, 500, T.heroDim)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openInvoices(String filter) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => InvoicesScreen(onNavigate: widget.onNavigate, initialFilter: filter)));
+    _load();
   }
 
   Widget _heroStat(String label, String value) {

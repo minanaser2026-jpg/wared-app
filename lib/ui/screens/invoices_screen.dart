@@ -12,7 +12,10 @@ import '../../services/system_insets.dart';
 
 class InvoicesScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
-  const InvoicesScreen({super.key, required this.onNavigate});
+
+  /// الفلتر اللي القائمة تبدأ بيه (من كروت الرئيسية: مدفوعة / آجلة).
+  final String initialFilter;
+  const InvoicesScreen({super.key, required this.onNavigate, this.initialFilter = 'all'});
   @override
   State<InvoicesScreen> createState() => InvoicesScreenState();
 }
@@ -35,6 +38,8 @@ class InvoicesScreenState extends State<InvoicesScreen> {
   @override
   void initState() {
     super.initState();
+    final i = keys.indexOf(widget.initialFilter);
+    if (i >= 0) filter = i;
     _load();
     _scroll.addListener(() {
       if (!_scroll.hasClients) return;

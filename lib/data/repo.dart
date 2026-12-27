@@ -506,6 +506,46 @@ class Repo {
     return (r.first['s'] as num).toInt();
   }
 
+  /// المحصّل اليوم: المدفوع من فواتير النهارده.
+  Future<int> collectedToday() async {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day);
+    final r = await db.rawQuery(
+        "SELECT COALESCE(SUM(paid),0) s FROM invoices WHERE issued_at >= ? AND status != 'returned'",
+        [from.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  /// المستحق من فواتير النهارده اللي لسه ما اتحصّلتش.
+  Future<int> dueToday() async {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day);
+    final r = await db.rawQuery(
+        "SELECT COALESCE(SUM(total - paid),0) s FROM invoices WHERE issued_at >= ? AND status = 'due'",
+        [from.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  /// المتأخر: مستحقات فواتير آجلة من أيام قبل النهارده.
+  Future<int> overdue() async {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day);
+    final r = await db.rawQuery(
+        "SELECT COALESCE(SUM(total - paid),0) s FROM invoices WHERE issued_at < ? AND status = 'due'",
+        [from.toIso8601String()]);
+    return (r.first['s'] as num).toInt();
+  }
+
+  /// آخر فاتورة للعميل (عشان قائمة العملاء تقول سبب «مسدد» مش صفر جاف).
+  Future<Invoice?> lastInvoice(int customerId) async {
+    final rows = await db.query('invoices',
+        where: "customer_id = ? AND status != 'returned'",
+        whereArgs: [customerId],
+        orderBy: 'issued_at DESC',
+        limit: 1);
+    return rows.isEmpty ? null : Invoice.fromMap(rows.first);
+  }
+
   Future<int> countToday() async {
     final now = DateTime.now();
     final from = DateTime(now.year, now.month, now.day);

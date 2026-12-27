@@ -18,6 +18,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
   String q = '';
   List<Customer> list = [];
   Map<int, int> balances = {};
+  /// سبب الحالة: آخر فاتورة للعميل (عشان «مسدد» ما تبقاش صفر جاف من غير تفسير).
+  Map<int, String> reasons = {};
   bool loading = true;
   static const labels = ['الكل', 'عليهم مستحقات', 'مسددون'];
   static const keys = ['all', 'due', 'settled'];
@@ -30,15 +32,27 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   Future<void> _load() async {
     final r = AppScope.of(context).repo;
+    final cur = AppScope.of(context).profile.currencySymbol;
     final l = await r.customers(query: q, filter: keys[filter]);
     final b = <int, int>{};
+    final why = <int, String>{};
     for (final c in l) {
-      b[c.id] = await r.balance(c.id);
+      final bal = await r.balance(c.id);
+      b[c.id] = bal;
+      if (bal > 0) {
+        why[c.id] = 'عليه ${iso(moneyMinor(bal))} $cur لم تُحصّل بعد';
+      } else {
+        final last = await r.lastInvoice(c.id);
+        why[c.id] = last == null
+            ? 'مفيش فواتير بعد'
+            : 'آخر فاتورة ${iso('${last.seq}')} محصّلة بالكامل';
+      }
     }
     if (!mounted) return;
     setState(() {
       list = l;
       balances = b;
+      reasons = why;
       loading = false;
     });
   }
@@ -111,9 +125,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           SRow(
                             leading: WAvatar(list[i].name),
                             title: list[i].name,
-                            subtitle: list[i].phone.isEmpty
-                                ? 'بلا رقم'
-                                : iso(phoneFmt(list[i].phone, app.store.country)),
+                            subtitle: reasons[list[i].id] ??
+                                (list[i].phone.isEmpty
+                                    ? 'بلا رقم'
+                                    : iso(phoneFmt(list[i].phone, app.store.country))),
                             trailing: Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               mainAxisSize: MainAxisSize.min,
