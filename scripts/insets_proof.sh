@@ -16,7 +16,7 @@ dump() {
     sleep 5
   fi
   local _i OUT
-  for _i in $(seq 1 6); do
+  for _i in $(seq 1 3); do
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
     adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
     # شجرة فاضية (روت بس) مش دامب صالح — بنعيد
@@ -27,7 +27,7 @@ dump() {
     fi
     echo "DUMP-RETRY $_i: $OUT" >&2
     adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
-    sleep 2
+    sleep 1
   done
   return 1
 }

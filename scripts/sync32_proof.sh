@@ -206,6 +206,9 @@ go_home
 open_sync || echo "SYNC-REOPEN-FAIL"
 sleep 2
 for i in 1 2 3; do swipe_up; done
+# نبطّئ شبكة المحاكي شوية عشان الحالة الشغالة تبان في صورة، مش بس في شجرة الفحص
+adb emu network delay gprs >/dev/null 2>&1
+sleep 1
 tap_text "زامن الآن" >/dev/null 2>&1
 B=$(texts)
 echo "BUSY: $B"
@@ -220,8 +223,9 @@ case "$B" in
   *"جارٍ رفع"*|*"جارٍ التأكد"*) rec "الحالة الشغّالة بتقول اللي بيحصل دلوقتي" "PASS" ;;
   *) rec "الحالة الشغّالة بتقول اللي بيحصل دلوقتي" "UNPROVEN — $B" ;;
 esac
+adb emu network delay none >/dev/null 2>&1
 tap_text "رجوع" >/dev/null 2>&1
-wait_text "تمت المزامنة بنجاح" 12 >/dev/null 2>&1
+wait_text "تمت المزامنة بنجاح" 20 >/dev/null 2>&1
 T=$(texts); shot 06_sync_done; echo "SYNCDONE: $T"
 case "$T" in
   *"تمت المزامنة بنجاح"*) rec "المزامنة اليدوية بتطلع شاشة نجاح" "PASS" ;;
