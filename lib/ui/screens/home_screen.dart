@@ -222,8 +222,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _heroStat('عدد الفواتير', iso('$count')),
               Container(width: 1, height: 30, color: T.heroLine),
               _heroStat('متوسط الفاتورة', iso(moneyMinor(avg))),
-              Container(width: 1, height: 30, color: T.heroLine),
-              _heroStat(AppScope.of(context).profile.dueShortLabel, iso(moneyMinor(due))),
             ],
           ),
         ],

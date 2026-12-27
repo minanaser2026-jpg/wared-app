@@ -197,7 +197,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         _onBack();
       },
       child: Scaffold(
-        extendBody: true,
+        // الجسم بيقف فوق شريط التنقل: مفيش أي محتوى بيتغطى بالشريط في أي وضع تمرير.
+        extendBody: false,
         body: NavHeightScope(
           height: _navH,
           child: Builder(builder: (ctx) {

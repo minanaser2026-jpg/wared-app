@@ -27,10 +27,9 @@ class NavHeightScope extends InheritedWidget {
   /// ولو الهامش طلع أقل من الشريط (يعني آخر عنصر هيتقطع) بنرمي خطأ واضح
   /// في وضع التطوير بدل ما المستخدم هو اللي يكتشفها.
   static double bottomPadding(BuildContext context) {
-    final h = of(context);
-    final pad = h + 16;
-    assert(pad >= h, 'هامش آخر عنصر ($pad) أقل من ارتفاع شريط التنقل المقيس ($h)');
-    return pad;
+    // الجسم بقى بيقف فوق الشريط (extendBody: false)، فالمحتوى مش بيتغطى أصلًا
+    // ومحتاجين بس مساحة تنفّس بعد آخر عنصر.
+    return 16 + MediaQuery.viewPaddingOf(context).bottom;
   }
 
   @override
