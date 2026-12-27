@@ -113,9 +113,18 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                WSym('smartphone', size: 16, color: p.ok),
+                // حالة الربط حقيقية من المزامنة نفسها، مش تخمين.
+                WSym(app.sync.email == null ? 'smartphone' : 'cloud_done',
+                    size: 16, color: app.sync.email == null ? p.ok : p.acc),
                 const SizedBox(width: 6),
-                Text('البيانات محفوظة على هذا الجهاز · تعمل بلا إنترنت', style: ts(11.5, 600, p.ok)),
+                Flexible(
+                  child: Text(
+                    app.sync.email == null
+                        ? 'البيانات محفوظة على هذا الجهاز · تعمل بلا إنترنت'
+                        : 'تم ربط الحساب، والتزامن مفعّل، والبيانات محدّثة تلقائيًا',
+                    style: ts(11.5, 600, app.sync.email == null ? p.ok : p.acc),
+                  ),
+                ),
               ],
             ),
           ),
