@@ -152,7 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: 'notifications',
                       key: const Key('settings_notifications'),
                       title: 'الإشعارات',
-                      subtitle: 'تذكير يومي وإشعارات السحابة',
+                      subtitle: 'التذكيرات اليومية والإشعارات',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
@@ -162,7 +162,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: 'cloud_sync',
                       key: const Key('settings_sync'),
                       title: 'المزامنة السحابية',
-                      subtitle: 'حساب واحد · نسخة على السحابة بين الأجهزة',
+                      subtitle: 'حساب واحد ونسخة سحابية بين الأجهزة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const SyncScreen())),
@@ -181,7 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SRow(
                       icon: 'history',
                       title: 'سجل التعديلات',
-                      subtitle: 'كل حركة على الفواتير والبيانات',
+                      subtitle: 'سجل التعديلات على الفواتير والبيانات',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const AuditScreen())),
@@ -190,7 +190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SRow(
                       icon: 'lock_clock',
                       title: 'قفل الوردية',
-                      subtitle: 'مطابقة الدرج وإغلاق الوردية',
+                      subtitle: 'مطابقة النقدية وإغلاق الوردية',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const ShiftScreen())),
@@ -227,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: 'shield',
                       key: const Key('settings_privacy'),
                       title: 'سياسة الخصوصية',
-                      subtitle: 'ما يُحفظ على الجهاز وما يُرسل للسحابة',
+                      subtitle: 'ما يُحفظ على الجهاز وما يُرسل إلى السحابة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const PrivacyScreen())),
@@ -258,7 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       iconKind: PillKind.bad,
                       key: const Key('settings_delete'),
                       title: 'حذف الحساب وكل البيانات',
-                      subtitle: 'متطلب جوجل بلاي · حذف الحساب والبيانات نهائيًا',
+                      subtitle: 'حذف الحساب والبيانات نهائيًا',
                       showChevron: true,
                       onTap: _deleteAccount,
                     ),
@@ -304,7 +304,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: 'system_update_alt',
                       key: const Key('settings_update'),
                       title: 'تحديث التطبيق',
-                      subtitle: 'تنزيل الفرق فقط',
+                      subtitle: 'التحقق من وجود تحديثات جديدة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const UpdateScreen())),
@@ -315,7 +315,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       iconKind: PillKind.ne,
                       key: const Key('settings_about'),
                       title: 'عن التطبيق',
-                      subtitle: 'الإصدار وما الجديد والسياسات',
+                      subtitle: 'الإصدار وما الجديد والسياسات والتراخيص',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const AboutScreen())),

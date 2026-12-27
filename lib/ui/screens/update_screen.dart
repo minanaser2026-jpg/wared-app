@@ -133,7 +133,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 20),
                 children: [
-                  const WHeader(title: 'تحديث التطبيق', subtitle: 'تنزيل الفرق فقط'),
+                  const WHeader(title: 'تحديث التطبيق', subtitle: 'التحقق من وجود تحديثات جديدة'),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: WCard(
