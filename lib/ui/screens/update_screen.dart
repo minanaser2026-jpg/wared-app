@@ -34,7 +34,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
   Future<void> _loadVersion() async {
     final pi = await PackageInfo.fromPlatform();
     if (!mounted) return;
-    setState(() => _installed = '${pi.version} (${pi.buildNumber})');
+    setState(() => _installed = pi.version);
   }
 
   Future<void> _check() async {

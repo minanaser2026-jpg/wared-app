@@ -37,7 +37,7 @@ class _AboutScreenState extends State<AboutScreen> {
     try {
       final info = await PackageInfo.fromPlatform();
       version = info.version;
-      buildNo = info.buildNumber;
+      buildNo = '';
       final raw = await rootBundle.loadString('assets/changelog.json');
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final entries = (data['entries'] as List?) ?? const [];
@@ -65,7 +65,7 @@ class _AboutScreenState extends State<AboutScreen> {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final year = DateTime.now().year;
-    final vline = [if (version != null) version, if (buildNo != null) '($buildNo)'].join(' ');
+    final vline = [if (version != null) version, if (buildNo != null && buildNo!.isNotEmpty) '($buildNo)'].join(' ');
 
     return Scaffold(
       body: SafeArea(

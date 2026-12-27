@@ -6,7 +6,7 @@
       --apk arm64=/path/wared-1.0.2-24-arm64.apk \
       --apk armv7=/path/wared-1.0.2-24-armv7.apk \
       --apk x86_64=/path/wared-1.0.2-24-x86_64.apk \
-      --patch 23:arm64=/path/patch-arm64.wrdp \
+      --patch 1.0.1:arm64=/path/patch-arm64.wrdp \
       --patch 23:x86_64=/path/patch-x86_64.wrdp
 """
 import argparse
@@ -46,10 +46,10 @@ def main():
     patches = {}
     for item in a.patch:
         key, path = item.split("=", 1)
-        old_build, abi = key.split(":", 1)
-        name = f"wared-{old_build}-{a.build}-{abi}.wrdp"
+        old_version, abi = key.split(":", 1)
+        name = f"wared-{old_version}-{a.version}-{abi}.wrdp"
         d = info(path)
-        patches.setdefault(old_build, {})[abi] = {
+        patches.setdefault(old_version, {})[abi] = {
             "url": f"{base}/{name}",
             "sha256": d["sha256"],
             "size": d["size"],

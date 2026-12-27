@@ -32,6 +32,20 @@ class Updater {
     }
   }
 
+  /// مقارنة أرقام الإصدارات: 1.0.10 أحدث من 1.0.9.
+  static int compareVersions(String a, String b) {
+    List<int> parts(String v) =>
+        v.split('.').map((e) => int.tryParse(e.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0).toList();
+    final pa = parts(a);
+    final pb = parts(b);
+    for (var i = 0; i < 3; i++) {
+      final x = i < pa.length ? pa[i] : 0;
+      final y = i < pb.length ? pb[i] : 0;
+      if (x != y) return x.compareTo(y);
+    }
+    return 0;
+  }
+
   /// تحويل اسم المعمارية من أندرويد للاسم المستخدم في ملف الإصدارات.
   static String? mapAbi(String? raw) {
     switch (raw) {
@@ -58,9 +72,8 @@ class Updater {
       if (r.statusCode != 200) return null;
       final map = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       final info = await PackageInfo.fromPlatform();
-      final mine = int.tryParse(info.buildNumber) ?? 0;
       final abi = await abiKey();
-      return UpdateInfo.fromJson(map, installedBuild: mine, abi: abi);
+      return UpdateInfo.fromJson(map, installedVersion: info.version, abi: abi);
     } catch (_) {
       return null;
     }
@@ -217,7 +230,7 @@ class Updater {
 class UpdateInfo {
   final int build;
   final String version;
-  final int installedBuild;
+  final String installedVersion;
   final String? abi;
   final String? apkUrl;
   final String? apkSha256;
@@ -229,7 +242,7 @@ class UpdateInfo {
   UpdateInfo({
     required this.build,
     required this.version,
-    required this.installedBuild,
+    required this.installedVersion,
     required this.abi,
     this.apkUrl,
     this.apkSha256,
@@ -239,23 +252,23 @@ class UpdateInfo {
     this.patchSize,
   });
 
-  bool get isNewer => build > installedBuild;
+  bool get isNewer => Updater.compareVersions(version, installedVersion) > 0;
   bool get hasPatch => patchUrl != null && patchSha256 != null;
 
   static UpdateInfo fromJson(
     Map<String, dynamic> m, {
-    required int installedBuild,
+    required String installedVersion,
     String? abi,
   }) {
     final apks = (m['apks'] as Map?)?.cast<String, dynamic>() ?? {};
     final apk = (abi == null ? null : apks[abi] as Map?)?.cast<String, dynamic>();
     final patches = (m['patches'] as Map?)?.cast<String, dynamic>() ?? {};
-    final fromMine = (patches['$installedBuild'] as Map?)?.cast<String, dynamic>();
+    final fromMine = (patches[installedVersion] as Map?)?.cast<String, dynamic>();
     final patch = (abi == null ? null : fromMine?[abi] as Map?)?.cast<String, dynamic>();
     return UpdateInfo(
       build: (m['build'] as num?)?.toInt() ?? 0,
       version: (m['version'] ?? '') as String,
-      installedBuild: installedBuild,
+      installedVersion: installedVersion,
       abi: abi,
       apkUrl: apk?['url'] as String?,
       apkSha256: apk?['sha256'] as String?,

@@ -133,6 +133,7 @@ code_now() {
 }
 
 APK_OLD="$1"
+TARGET_VERSION="${2:-1.0.3}"
 echo "=== انتظار المحاكي"
 adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
@@ -208,8 +209,8 @@ AFTER_VER=$(version_now)
 AFTER_CODE=$(code_now)
 echo "AFTER: $AFTER_VER ($AFTER_CODE)"
 
-if [ "$AFTER_VER" = "1.0.2" ] && [ "$AFTER_CODE" = "24" ]; then
-  echo "UPDATE-OK 1.0.2 (24)"
+if [ "$AFTER_VER" = "$TARGET_VERSION" ]; then
+  echo "UPDATE-OK $AFTER_VER ($AFTER_CODE)"
 else
   echo "UPDATE-FAILED — الإصدار لسه $AFTER_VER ($AFTER_CODE)"
 fi
@@ -234,4 +235,4 @@ shot logo_after_pick
 
 echo "=== الصور: $(ls screenshots/update_*.png 2>/dev/null | wc -l)"
 ls -la screenshots | tail -8
-if [ "$AFTER_VER" = "1.0.2" ] && [ "$AFTER_CODE" = "24" ]; then exit 0; else exit 1; fi
+if [ "$AFTER_VER" = "$TARGET_VERSION" ]; then exit 0; else exit 1; fi
