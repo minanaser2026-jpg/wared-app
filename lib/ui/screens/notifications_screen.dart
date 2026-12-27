@@ -63,7 +63,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                     if (!n.permissionGranted) ...[
                       const SizedBox(height: 6),
-                      Text('لو رفضت الإذن، افتح إعدادات الجهاز ← التطبيقات ← وارد ← الإشعارات واسمح بيها.',
+                      Text('لو رفضت الإذن، افتح إعدادات الجهاز ← التطبيقات ← وارد ون ← الإشعارات واسمح بيها.',
                           style: ts(12, 500, p.ink2)),
                     ],
                     if (n.lastError != null) ...[
@@ -110,7 +110,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   icon: 'notifications',
                   key: const Key('btn_test_notification'),
                   onPressed: () => Notifications.instance.show(
-                      'وارد', 'هذا إشعار تجريبي من التطبيق — إذا ظهر فالإشعارات تعمل.')),
+                      'وارد ون', 'هذا إشعار تجريبي من التطبيق — إذا ظهر فالإشعارات تعمل.')),
             ),
             const SizedBox(height: 12),
             Padding(

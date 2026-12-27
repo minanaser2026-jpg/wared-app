@@ -20,9 +20,9 @@ class Notifications {
 
   final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
   static const String channelId = 'wared_default';
-  static const String channelName = 'إشعارات وارد';
+  static const String channelName = 'إشعارات وارد ون';
   static const String reminderChannelId = 'wared_reminders';
-  static const String reminderChannelName = 'تذكيرات وارد';
+  static const String reminderChannelName = 'تذكيرات وارد ون';
 
   bool ready = false;
   bool permissionGranted = false;
@@ -65,7 +65,7 @@ class Notifications {
         FirebaseMessaging.onMessage.listen((m) {
           final n = m.notification;
           if (n != null) {
-            show(n.title ?? 'وارد', n.body ?? '', id: m.messageId.hashCode);
+            show(n.title ?? 'وارد ون', n.body ?? '', id: m.messageId.hashCode);
           }
         });
         FirebaseMessaging.instance.onTokenRefresh.listen((t) => token = t);
@@ -132,8 +132,8 @@ class Notifications {
     if (!ready) return;
     await _local.periodicallyShow(
       7,
-      'تذكير وارد',
-      'افتح وارد وسجّل فواتير اليوم قبل إغلاق المحل',
+      'تذكير وارد ون',
+      'افتح وارد ون وسجّل فواتير اليوم قبل إغلاق المحل',
       RepeatInterval.daily,
       const NotificationDetails(
         android: AndroidNotificationDetails(

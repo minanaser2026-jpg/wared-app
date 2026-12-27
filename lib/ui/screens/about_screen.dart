@@ -74,7 +74,7 @@ class _AboutScreenState extends State<AboutScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [
-            const WHeader(title: 'عن التطبيق', subtitle: 'وارد · فواتير ومخزون للمحلات الصغيرة'),
+            const WHeader(title: 'عن التطبيق', subtitle: 'وارد ون · فواتير ومخزون للمحلات الصغيرة'),
             // قراءة المقاسات وقت الفحص بس (نسخة تُبنى بعلامة INSETS_DEBUG).
             if (const bool.fromEnvironment('INSETS_DEBUG'))
               Padding(
@@ -117,7 +117,7 @@ class _AboutScreenState extends State<AboutScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('وارد', style: ts(22, 700, p.ink)),
+                              Text('وارد ون', style: ts(22, 700, p.ink)),
                               const SizedBox(height: 2),
                               Text(
                                 vline.isEmpty ? 'الإصدار غير متاح' : 'الإصدار $vline',
@@ -241,7 +241,7 @@ class _AboutScreenState extends State<AboutScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Text(
-                '© $year وارد. جميع الحقوق محفوظة.',
+                '© $year وارد ون. جميع الحقوق محفوظة.',
                 textAlign: TextAlign.center,
                 style: ts(12, 500, p.ink3),
               ),

@@ -912,7 +912,7 @@ class Wordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'وارد',
+      'وارد ون',
       style: TextStyle(
         fontFamily: 'NotoArabic',
         fontSize: size,

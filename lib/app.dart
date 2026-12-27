@@ -214,7 +214,7 @@ class WaredApp extends StatelessWidget {
         animation: state,
         builder: (context, _) => MaterialApp(
           scaffoldMessengerKey: appMessengerKey,
-          title: 'وارد',
+          title: 'وارد ون',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),

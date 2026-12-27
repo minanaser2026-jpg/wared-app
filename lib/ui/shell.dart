@@ -148,7 +148,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         final p = Pal.of(ctx);
         return AlertDialog(
           backgroundColor: p.surf,
-          title: Text('تحب تقفل وارد؟', style: ts(16, 700, p.ink)),
+          title: Text('تحب تقفل وارد ون؟', style: ts(16, 700, p.ink)),
           content: Text('شغلك كله محفوظ على التليفون.',
               style: ts(13, 500, p.ink2)),
           actions: [

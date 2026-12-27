@@ -21,7 +21,7 @@ class SupportScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 30),
           children: [
-            const WHeader(title: 'الدعم والمساعدة', subtitle: 'وارد · مساعدة في أي مشكلة'),
+            const WHeader(title: 'الدعم والمساعدة', subtitle: 'وارد ون · مساعدة في أي مشكلة'),
             Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 12 + SystemInsets.scrollBottom(context, extra: 0)),
               child: WCard(
@@ -104,7 +104,7 @@ class SupportScreen extends StatelessWidget {
                       showChevron: true,
                       onTap: () => showLicensePage(
                         context: context,
-                        applicationName: 'وارد',
+                        applicationName: 'وارد ون',
                         applicationVersion: '1.0.1',
                       ),
                     ),
