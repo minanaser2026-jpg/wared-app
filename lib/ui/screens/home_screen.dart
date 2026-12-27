@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import '../../app.dart';
-import '../../services/updater.dart';
 import '../../core/format.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -13,7 +10,6 @@ import 'invoices_screen.dart';
 import 'new_invoice_screen.dart';
 import 'new_item_screen.dart';
 import 'settings_screen.dart';
-import 'update_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
@@ -27,8 +23,6 @@ class _HomeScreenState extends State<HomeScreen> {
   /// تفصيل رقم المبيعات: المحصّل النهارده، المستحق من فواتير النهارده، والمتأخر من أيام فاتت.
   int collected = 0, dueNow = 0, overdue = 0;
   bool loading = true;
-  /// إصدار أحدث معروف — بيعرض سطر ثابت في الرئيسية عشان التحديث ما يضيعش.
-  UpdateInfo? upd;
 
   @override
   void initState() {
@@ -58,22 +52,6 @@ class _HomeScreenState extends State<HomeScreen> {
       overdue = od;
       loading = false;
     });
-    // فحص التحديث في الخلفية: لو فيه أحدث، السطر يظهر لوحده.
-    unawaited(() async {
-      try {
-        final u = await Updater.check();
-        if (!mounted) return;
-        if (u != null && u.isNewer && (u.hasPatch || u.hasApk)) {
-          setState(() => upd = u);
-        }
-      } catch (_) {}
-    }());
-  }
-
-  void _openUpdate() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const UpdateScreen()))
-        .then((_) => _load());
   }
 
   String get _greeting {
@@ -180,44 +158,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          if (upd != null) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GestureDetector(
-                onTap: _openUpdate,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  key: const Key('row_update_available'),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  decoration: BoxDecoration(
-                    color: p.accSoft,
-                    borderRadius: BorderRadius.circular(T.rCard),
-                    border: Border.all(color: p.acc.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      WSym('system_update_alt', size: 22, color: p.acc),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('يتوفر إصدار جديد ${upd!.version}',
-                                style: ts(14, 700, p.ink)),
-                            const SizedBox(height: 3),
-                            Text('اضغط للتحديث — بياناتك ومحلك زي ما هما',
-                                style: ts(11.5, 500, p.ink3)),
-                          ],
-                        ),
-                      ),
-                      Text('تحديث', style: ts(13.5, 700, p.acc)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
           Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _alerts(p)),
           const SizedBox(height: 14),
         ],
