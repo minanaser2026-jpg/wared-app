@@ -172,9 +172,15 @@ echo "AFTER-STORE: $(texts)"
 
 echo "=== الإعدادات ← تحديث التطبيق"
 tap_frac 10 9
-sleep 3
+sleep 4
 shot settings
 echo "SETTINGS-SCREEN: $(texts)"
+# صف «تحديث التطبيق» تحت، فلازم ننزل في القائمة
+swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 2; }
+swipe_up
+swipe_up
+shot settings_scrolled
+echo "SETTINGS-SCROLLED: $(texts)"
 tap_text "تحديث التطبيق"
 sleep 3
 shot update_checking
