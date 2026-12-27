@@ -7,6 +7,7 @@ import '../../data/repo.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import 'new_item_screen.dart';
 import 'review_invoice_screen.dart';
 
 class NewInvoiceScreen extends StatefulWidget {
@@ -471,6 +472,15 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
     });
   }
 
+  /// صنف جديد من غير ما تسيب الفاتورة: بنفتح شاشة الصنف، وأول ما ترجع
+  /// الشيت بيعيد التحميل فالصنف الجديد يبان ويتضاف للفاتورة على طول.
+  Future<void> _createItem() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewItemScreen()));
+    if (!mounted) return;
+    setState(() => loading = true);
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -513,7 +523,19 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
               child: loading
                   ? const Center(child: CircularProgressIndicator())
                   : items.isEmpty
-                      ? const WEmpty(icon: 'inventory', title: 'لا أصناف', body: 'أضف أصنافك أولًا من شاشة الأصناف')
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const WEmpty(icon: 'inventory', title: 'لا أصناف',
+                                  body: 'أضف صنفك الأول من هنا، وهتلاقيه في الشيت على طول'),
+                              const SizedBox(height: 16),
+                              WBtn('صنف جديد', key: const Key('btn_new_item_in_sheet'), icon: 'add',
+                                  onPressed: _createItem),
+                            ],
+                          ),
+                        )
                       : ListView.separated(
                           controller: controller,
                           padding: const EdgeInsets.symmetric(horizontal: 20),

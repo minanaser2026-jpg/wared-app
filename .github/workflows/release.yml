@@ -8,11 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.6
-  OLD_TAG: v1.0.6-29
-  OLD_BUILD: 29
-  NEW_VERSION: 1.0.8
-  NEW_BUILD: 31
+  OLD_VERSION: 1.0.8
+  OLD_TAG: v1.0.8-31
+  OLD_BUILD: 31
+  PREV_VERSION: 1.0.6
+  PREV_TAG: v1.0.6-29
+  PREV_BUILD: 29
+  NEW_VERSION: 1.0.9
+  NEW_BUILD: 32
 
 jobs:
   release:
@@ -56,21 +59,27 @@ jobs:
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 "SHA-256 digest" || true
           done
 
-      - name: تنزيل النسخة السابقة وبناء الفروق
+      - name: تنزيل النسخ السابقة وبناء الفروق
         run: |
           set -e
           mkdir -p out/old
-          for abi in arm64 armv7 x86_64; do
-            curl -sL -o "out/old/wared-$OLD_VERSION-$abi.apk" \
-              "https://github.com/${{ github.repository }}/releases/download/$OLD_TAG/wared-$OLD_VERSION-$OLD_BUILD-$abi.apk" || true
+          # فرق من آخر نسخة منشورة، وفرق كمان من النسخة اللي المستخدم ممكن يكون لسه عليها.
+          for pair in "$OLD_VERSION:$OLD_TAG:$OLD_BUILD" "$PREV_VERSION:$PREV_TAG:$PREV_BUILD"; do
+            OV=$(echo "$pair" | cut -d: -f1); OT=$(echo "$pair" | cut -d: -f2); OB=$(echo "$pair" | cut -d: -f3)
+            for abi in arm64 armv7 x86_64; do
+              curl -sL -o "out/old/wared-$OV-$abi.apk" \
+                "https://github.com/${{ github.repository }}/releases/download/$OT/wared-$OV-$OB-$abi.apk" || true
+            done
           done
           ls -l out/old || true
-          for abi in arm64 armv7 x86_64; do
-            OLD="out/old/wared-$OLD_VERSION-$abi.apk"
-            if [ ! -s "$OLD" ]; then echo "MISSING OLD $abi"; exit 1; fi
-            python3 tools/mkpatch.py build "$OLD" "out/new/wared-$NEW_VERSION-$NEW_BUILD-$abi.apk" "out/new/wared-$OLD_VERSION-$NEW_VERSION-$abi.wrdp"
-            python3 tools/mkpatch.py apply "$OLD" "out/new/wared-$OLD_VERSION-$NEW_VERSION-$abi.wrdp" "/tmp/check-$abi.apk"
-            echo "expected: $(sha256sum "out/new/wared-$NEW_VERSION-$NEW_BUILD-$abi.apk" | cut -d' ' -f1)"
+          for pair in "$OLD_VERSION" "$PREV_VERSION"; do
+            for abi in arm64 armv7 x86_64; do
+              OLD="out/old/wared-$pair-$abi.apk"
+              if [ ! -s "$OLD" ]; then echo "MISSING OLD $abi"; exit 1; fi
+              python3 tools/mkpatch.py build "$OLD" "out/new/wared-$NEW_VERSION-$NEW_BUILD-$abi.apk" "out/new/wared-$pair-$NEW_VERSION-$abi.wrdp"
+              python3 tools/mkpatch.py apply "$OLD" "out/new/wared-$pair-$NEW_VERSION-$abi.wrdp" "/tmp/check-$pair-$abi.apk"
+              echo "$pair $abi expected: $(sha256sum "out/new/wared-$NEW_VERSION-$NEW_BUILD-$abi.apk" | cut -d' ' -f1)"
+            done
           done
           ls -l out/new
 
@@ -81,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد $NEW_VERSION ($NEW_BUILD)" \
-              --notes "مزامنة تلقائية بمفتاح، شرح المزامنة وتصدير نسخة من البيانات، إشعار صغير بعد كل مزامنة، إصلاح نقل الدفعات والمشتريات والمصاريف والورديات، أرقام فواتير بلا تكرار، خصم على الفاتورة، كشف الدولة تلقائيًا، وإصلاح آخر بطاقة في التقارير." \
+              --notes "إشعار المزامنة مرة واحدة بس لما يكون فيه تعديلات فعلية، وزر صنف جديد جوه شيت اختيار الصنف في الفاتورة." \
               out/new/*
           fi
 
@@ -89,21 +98,17 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "مزامنة تلقائية تعمل عند فتح التطبيق وبعد كل حفظ وعند رجوع الإنترنت، مع مفتاح لإيقافها" \
-            --note "شرح واضح للمزامنة داخل الشاشة، وزر لتنزيل نسخة من بيانات المحل في ملف واحد" \
-            --note "إشعار صغير بعد كل مزامنة تلقائية يقول إنها تمت وما الذي رُفع أو نُزّل" \
-            --note "دفعات العملاء وفواتير الشراء والمصروفات والورديات تنتقل بين أجهزة المحل" \
-            --note "أرقام الفواتير لا تتكرر بين جهازين" \
-            --note "خصم على الفاتورة بنسبة أو بمبلغ، ويظهر في الإجمالي والإيصال" \
-            --note "التطبيق يضبط الدولة والعملة والضريبة تلقائيًا من جهاز المستخدم أول تشغيل" \
-            --note "إصلاح آخر بطاقة في شاشة التقارير كانت تنزل تحت شريط التنقل" \
-            --note "المزامنة تفضل متصلة بعد تحديث التطبيق من غير ما تحتاج تسجيل دخول تاني" \
+            --note "إشعار المزامنة بقى يظهر مرة واحدة بس لما يكون فيه تعديلات اتحركت فعلًا، ويسكت خالص لما مفيش جديد" \
+            --note "زر «صنف جديد» جوه شاشة اختيار الصنف في الفاتورة: تضيف الصنف من غير ما تسيب الفاتورة" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
             --patch "$OLD_VERSION:arm64=out/new/wared-$OLD_VERSION-$NEW_VERSION-arm64.wrdp" \
             --patch "$OLD_VERSION:armv7=out/new/wared-$OLD_VERSION-$NEW_VERSION-armv7.wrdp" \
-            --patch "$OLD_VERSION:x86_64=out/new/wared-$OLD_VERSION-$NEW_VERSION-x86_64.wrdp"
+            --patch "$OLD_VERSION:x86_64=out/new/wared-$OLD_VERSION-$NEW_VERSION-x86_64.wrdp" \
+            --patch "$PREV_VERSION:arm64=out/new/wared-$PREV_VERSION-$NEW_VERSION-arm64.wrdp" \
+            --patch "$PREV_VERSION:armv7=out/new/wared-$PREV_VERSION-$NEW_VERSION-armv7.wrdp" \
+            --patch "$PREV_VERSION:x86_64=out/new/wared-$PREV_VERSION-$NEW_VERSION-x86_64.wrdp"
           git config user.name "wared-ci"
           git config user.email "ci@wared.local"
           git add docs/update-staged.json

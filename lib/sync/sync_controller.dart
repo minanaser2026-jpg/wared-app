@@ -11,6 +11,7 @@ import 'engine.dart';
 import 'firestore_remote.dart';
 import 'remote.dart';
 import 'sync_service.dart';
+import 'toast_gate.dart';
 
 /// حالة المزامنة كما تظهر للمستخدم — كل حقل هنا حقيقي من المحرك أو من Firebase.
 enum SyncStatus { signedOut, ready, syncing, error }
@@ -50,6 +51,9 @@ class SyncController extends ChangeNotifier {
 
   /// بيتنادى بعد كل مزامنة تلقائية ناجحة (رفع/تنزيل) عشان يظهر إشعار صغير.
   void Function(int pushed, int pulled)? onAutoSynced;
+
+  /// بوابة الإشعار الصغير: إشعار واحد بس لما يكون فيه حركة فعلية.
+  final SyncToastGate _toastGate = SyncToastGate();
 
   bool _autoRunning = false;
   Timer? _afterSave;
@@ -131,14 +135,19 @@ class SyncController extends ChangeNotifier {
       final svc = SyncService(engine: engine, db: engine.db, storeId: engine.deviceId);
       final run = await svc.runOnce();
       pushed = run.sync.pushed;
-      pulled = run.sync.pulled;
+      // «نُزّل» = التعديلات اللي اتطبّقت فعلًا، مش كل اللي اتقرأ من السحابة.
+      pulled = run.sync.applied;
       lastSyncAt = DateTime.now();
       lastAutoError = null;
       final left = await engine.outbox.pendingCount();
-      debugPrint('AUTO-SYNC ok pushed=${run.sync.pushed} pulled=${run.sync.pulled} pending=$left');
+      debugPrint('AUTO-SYNC ok pushed=${run.sync.pushed} applied=${run.sync.applied} '
+          'pulledRaw=${run.sync.pulled} pending=$left');
       await _refreshPending();
       notifyListeners();
-      onAutoSynced?.call(run.sync.pushed, run.sync.pulled);
+      // إشعار صغير بس لو المزامنة حرّكت حاجة فعلًا — مفيش حاجة = صامت خالص.
+      if (_toastGate.shouldNotify(run.sync.pushed, run.sync.applied)) {
+        onAutoSynced?.call(run.sync.pushed, run.sync.applied);
+      }
     } catch (e) {
       debugPrint('AUTO-SYNC failed: $e');
       lastAutoError = _plainFailure(e);
@@ -375,7 +384,8 @@ class SyncController extends ChangeNotifier {
       final svc = SyncService(engine: engine, db: engine.db, storeId: engine.deviceId);
       final run = await svc.runOnce();
       pushed = run.sync.pushed;
-      pulled = run.sync.pulled;
+      // التعديلات اللي نزلت فعلًا على الجهاز (مش كل اللي اتقرأ).
+      pulled = run.sync.applied;
       lastSyncAt = DateTime.now();
       status = SyncStatus.ready;
       outcome = SyncOutcome.success;
