@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'flow_helpers.dart';
+import 'flow_helpers.dart' as fh;
 
 /// إثبات 1.0.10 (33) على محاكي حقيقي — تحريك بالـwidgets مش بالـuiautomator:
 ///   أ) فاتورة عميل: مفيش اختيار مبدئي، الحفظ مقفول، وبعد «آجل» تتسجل مستحقة.
@@ -10,7 +10,7 @@ import 'flow_helpers.dart';
 /// كل نقطة بتتصور من الجهاز نفسه (takeScreenshot) والصور بتتحفظ في screenshots/.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final f = Flow('v33');
+  final f = fh.Flow('v33');
   var shot = 0;
 
   Future<void> snap(WidgetTester t, String name) async {
