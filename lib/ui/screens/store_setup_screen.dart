@@ -65,53 +65,70 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Center(
-                      child: InkWell(
-                        key: const Key('btn_store_logo'),
-                        onTap: _pickLogo,
-                        borderRadius: BorderRadius.circular(28),
-                        child: Container(
-                          width: 88,
-                          height: 88,
-                          decoration: BoxDecoration(
-                            color: p.surf2,
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: T.hair(p.brightness)),
+                    child: WCard(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                      child: Row(
+                        children: [
+                          InkWell(
+                            key: const Key('btn_store_logo'),
+                            onTap: _pickLogo,
+                            borderRadius: BorderRadius.circular(18),
+                            child: Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: p.surf2,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: T.hair(p.brightness)),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: (logoPath != null && File(logoPath!).existsSync())
+                                  ? Image.file(File(logoPath!),
+                                      width: 64, height: 64, fit: BoxFit.cover)
+                                  : Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        WSym('add_photo_alternate', size: 24, color: p.ink3),
+                                        const SizedBox(height: 2),
+                                        Text('الشعار', style: ts(10, 600, p.ink3)),
+                                      ],
+                                    ),
+                            ),
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: (logoPath != null && File(logoPath!).existsSync())
-                              ? Image.file(File(logoPath!),
-                                  width: 88, height: 88, fit: BoxFit.cover)
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    WSym('add_photo_alternate', size: 34, color: p.ink3),
-                                    const SizedBox(height: 6),
-                                    Text('شعار المحل', style: ts(11, 600, p.ink3)),
-                                  ],
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('اسم المحل', style: ts(12, 600, p.ink3)),
+                                TextField(
+                                  controller: name,
+                                  onChanged: (_) => setState(() {}),
+                                  style: ts(16, 700, p.ink),
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.only(top: 4, bottom: 2),
+                                    border: InputBorder.none,
+                                    hintText: 'اكتب اسم المحل',
+                                  ),
                                 ),
-                        ),
+                                const SizedBox(height: 2),
+                                Text('يظهر على الفواتير والإيصالات',
+                                    style: ts(11, 500, p.ink3)),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: WCard(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                       child: Column(
                         children: [
-                          TextField(
-                            controller: name,
-                            onChanged: (_) => setState(() {}),
-                            style: ts(15, 600, p.ink),
-                            decoration: InputDecoration(
-                              labelText: 'اسم المحل',
-                              labelStyle: ts(12, 600, p.ink3),
-                              border: InputBorder.none,
-                            ),
-                          ),
-                          const WDivider(),
                           TextField(
                             controller: phone,
                             keyboardType: TextInputType.phone,
