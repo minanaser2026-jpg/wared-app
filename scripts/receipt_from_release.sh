@@ -183,6 +183,11 @@ sleep 4
 echo "AFTER-SAVE: $(texts)"
 tap_text "عرض الفاتورة"
 sleep 4
+echo "INVOICE-SCREEN: $(texts)"
+shot invoice_detail
+echo "=== شاشة الإيصال"
+tap_text "الإيصال"
+sleep 4
 echo "RECEIPT-SCREEN: $(texts)"
 shot receipt_final
 echo "=== الصور: $(ls screenshots/receipt_*.png 2>/dev/null | wc -l)"
