@@ -20,7 +20,9 @@ dump() {
   for _i in $(seq 1 6); do
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
     adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
-    if grep -q 'text="[^"]' /tmp/ui.xml 2>/dev/null || grep -q 'content-desc="[^"]' /tmp/ui.xml 2>/dev/null; then
+    local n
+    n=$(grep -o 'text="[^"]' /tmp/ui.xml 2>/dev/null | wc -l)
+    if [ "$n" -ge 4 ]; then
       return 0
     fi
     echo "DUMP-RETRY $_i: $OUT" >&2
@@ -101,7 +103,7 @@ fill() { fill_at "$(tap_edit_i "$1")" "$2"; }
 fill_last() { fill_at "$(tap_edit_last)" "$1"; }
 clear_type() { local c="$1" s="$2"; [ -z "$c" ] && return 1; [ "${c#NO-EDIT}" != "$c" ] && return 1; adb shell input tap $c; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; sleep 1; for i in $(seq 1 14); do adb shell input keyevent KEYCODE_DEL >/dev/null 2>&1; done; sleep 1; adb shell input text "$s"; sleep 1; kbd_hide; }
 swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
-go_home() { local i; for i in 1 2 3; do tap_text "الرئيسية" && return 0; adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; done; }
+go_home() { local i; for i in 1 2 3; do tap_text "الرئيسية" >/dev/null 2>&1 && { sleep 2; return 0; }; adb shell am start -n com.wared.app/.MainActivity >/dev/null 2>&1; sleep 4; done; return 1; }
 gear() { local size w h; size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}'); w=${size%x*}; h=${size#*x}; adb shell input tap $((w/8)) $((h/12)); sleep 3; }
 open_customers() {
   local i k T

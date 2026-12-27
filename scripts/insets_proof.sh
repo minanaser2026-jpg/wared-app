@@ -20,7 +20,9 @@ dump() {
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
     adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
     # شجرة فاضية (روت بس) مش دامب صالح — بنعيد
-    if grep -q 'text="[^"]' /tmp/ui.xml 2>/dev/null || grep -q 'content-desc="[^"]' /tmp/ui.xml 2>/dev/null; then
+    local n
+    n=$(grep -o 'text="[^"]' /tmp/ui.xml 2>/dev/null | wc -l)
+    if [ "$n" -ge 4 ]; then
       return 0
     fi
     echo "DUMP-RETRY $_i: $OUT" >&2
@@ -136,13 +138,14 @@ sleep 6
 echo "MODE=$MODE REQ=${W}x${H}@$DPI SIZE=$(adb shell wm size | tr -d '\r') DENSITY=$(adb shell wm density | tr -d '\r')"
 wait_text() { local l="$1" n="${2:-12}" i; for i in $(seq 1 "$n"); do has "$(texts)" "$l" && return 0; sleep 2; done; return 1; }
 
-# الرجوع للرئيسية بالنص، وبضغطة رجوع كخطة بديلة
+# الرجوع للرئيسية: بالنص، ولو مش لاقيها بنعيد فتح التطبيق نفسه.
+# ممنوع ضغط «رجوع» هنا: على الرئيسية بيقفل التطبيق ويفضل الفحص بيقيس شاشة الأندرويد.
 go_home() {
   local i
-  for i in 1 2 3 4; do
+  for i in 1 2 3; do
     tap_text "الرئيسية" >/dev/null 2>&1 && { sleep 2; return 0; }
-    adb shell input keyevent 4 >/dev/null 2>&1
-    sleep 2
+    adb shell am start -n com.wared.app/.MainActivity >/dev/null 2>&1
+    sleep 4
   done
   return 1
 }
