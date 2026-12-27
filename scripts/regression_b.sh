@@ -10,6 +10,11 @@ RES=screenshots/regression_b.txt
 shot() { N=$((N+1)); local f="screenshots/rgb_$(printf %02d "$N")_$1.png"; for i in 1 2 3; do adb exec-out screencap -p > "$f" 2>/dev/null; [ -s "$f" ] && { echo "SHOT $1"; return 0; }; sleep 2; done; }
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  if [ "$(adb get-state 2>/dev/null | tr -d '\r')" != "device" ]; then
+    echo "DEVICE-GONE: waiting" >&2
+    timeout 90 adb wait-for-device >/dev/null 2>&1
+    sleep 5
+  fi
   local _i OUT
   for _i in $(seq 1 4); do
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
@@ -138,7 +143,11 @@ fill 0 "rg$(date +%s)@example.com"; fill 1 "Wared2026qa"
 tap_text "إنشاء حساب"; sleep 18
 tap_text "زامن الآن"; sleep 12
 T=$(texts)
-if has "$T" "سجل الدخول أولاً"; then rec "المزامنة: مش بتطلب تسجيل دخول وهي مسجّلة" "FAIL — $T"; else rec "المزامنة: مش بتطلب تسجيل دخول وهي مسجّلة" "PASS"; fi
+case "$T" in
+  *"زامن الآن"*|*"متصل"*|*"إنشاء حساب"*)
+    if has "$T" "سجل الدخول أولاً"; then rec "المزامنة: مش بتطلب تسجيل دخول وهي مسجّلة" "FAIL — $T"; else rec "المزامنة: مش بتطلب تسجيل دخول وهي مسجّلة" "PASS"; fi ;;
+  *) rec "المزامنة: مش بتطلب تسجيل دخول وهي مسجّلة" "UNPROVEN — لم تُفتح شاشة المزامنة: $T" ;;
+esac
 shot sync_state
 
 echo "=== ٣) إشعار التحديث عند الفتح وبعد الرجوع من الخلفية"

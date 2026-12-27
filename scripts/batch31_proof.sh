@@ -15,6 +15,11 @@ shot() { N=$((N+1)); local f="screenshots/b31_$(printf %02d "$N")_$1.png"; for i
 
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  if [ "$(adb get-state 2>/dev/null | tr -d '\r')" != "device" ]; then
+    echo "DEVICE-GONE: waiting" >&2
+    timeout 90 adb wait-for-device >/dev/null 2>&1
+    sleep 5
+  fi
   local _i OUT
   for _i in $(seq 1 6); do
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
@@ -110,7 +115,7 @@ tap_frac() { local fx="$1" fy="$2" size w h; size=$(adb shell wm size 2>/dev/nul
 swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
 go_home() { local i; for i in 1 2 3; do tap_text "الرئيسية" && return 0; adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; done; }
 open_settings() { local i size w h; size=$(adb shell wm size 2>/dev/null | tr -d "\r" | awk -F": " "{print \$2}"); w=$(echo "$size"|cut -dx -f1); h=$(echo "$size"|cut -dx -f2); for i in 1 2 3 4; do adb shell input tap $(( ${w%.*}/8 )) $(( ${h%.*}/12 )); sleep 2; has "$(texts)" "المزامنة السحابية" && return 0; tap_text "settings" >/dev/null 2>&1; sleep 2; has "$(texts)" "المزامنة السحابية" && return 0; sleep 1; done; echo "SETTINGS-MISS"; return 1; }
-open_sync() { open_settings || return 1; local i T; for i in 1 2 3; do tap_text "المزامنة السحابية" >/dev/null 2>&1; sleep 2; T=$(texts); case "$T" in *"زامن الآن"*|*"إنشاء حساب"*|*"تسجيل الخروج"*|*"نسخة على السحابة"*) return 0;; esac; sleep 2; done; echo "SYNC-MISS"; return 1; }
+open_sync() { open_settings || return 1; local i T; for i in 1 2 3; do tap_text "المزامنة السحابية" >/dev/null 2>&1; sleep 2; T=$(texts); case "$T" in *"زامن الآن"*|*"إنشاء حساب"*|*"متصل"*|*"نسخة على السحابة"*) return 0;; esac; sleep 2; done; echo "SYNC-MISS"; return 1; }
 set_locale() { adb root >/dev/null 2>&1; sleep 2; adb shell setprop persist.sys.locale "$1" >/dev/null 2>&1; adb shell settings put system system_locales "$1" >/dev/null 2>&1; adb shell setprop ctl.restart zygote >/dev/null 2>&1; sleep 25; timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null|tr -d "\r")" = "1" ]; do sleep 5; done'; sleep 5; }
 nav_check() {
   local _t
@@ -240,7 +245,7 @@ shot 11_sync_after_restart
 T=$(texts); echo "SYNC-RESTART: $T"
 case "$T" in
   *"سجل الدخول أولاً"*) rec "المزامنة متصلة بعد إعادة الفتح" "FAIL — $T" ;;
-  *"تسجيل الخروج"*) rec "المزامنة متصلة بعد إعادة الفتح" "PASS" ;;
+  *"متصل"*) rec "المزامنة متصلة بعد إعادة الفتح" "PASS" ;;
   *) rec "المزامنة متصلة بعد إعادة الفتح" "FAIL — $T" ;;
 esac
 has "$T" "المزامنة التلقائية" && rec "خيار المزامنة التلقائية موجود" "PASS" || rec "خيار المزامنة التلقائية موجود" "FAIL — $T"

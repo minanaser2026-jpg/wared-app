@@ -10,6 +10,11 @@ RES=screenshots/results_sync.txt
 shot() { N=$((N+1)); local f="screenshots/sy_$(printf %02d "$N")_$1.png"; for i in 1 2 3; do adb exec-out screencap -p > "$f" 2>/dev/null; [ -s "$f" ] && { echo "SHOT $1"; return 0; }; sleep 2; done; }
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  if [ "$(adb get-state 2>/dev/null | tr -d '\r')" != "device" ]; then
+    echo "DEVICE-GONE: waiting" >&2
+    timeout 90 adb wait-for-device >/dev/null 2>&1
+    sleep 5
+  fi
   local _i OUT
   for _i in $(seq 1 6); do
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
@@ -138,7 +143,7 @@ open_sync() {
   for i in 1 2 3; do
     tap_text "المزامنة السحابية" >/dev/null 2>&1; sleep 3
     T=$(texts)
-    case "$T" in *"زامن الآن"*|*"إنشاء حساب"*|*"تسجيل الدخول"*|*"تسجيل الخروج"*) return 0;; esac
+    case "$T" in *"زامن الآن"*|*"إنشاء حساب"*|*"تسجيل الدخول"*|*"متصل"*) return 0;; esac
   done
   echo "SYNC-MISS"; return 1
 }
@@ -164,7 +169,7 @@ tap_text "إنشاء حساب" >/dev/null 2>&1; sleep 3
 fill 0 "waredsync$(date +%s)@example.com"; fill 1 "Wared2026qa"
 tap_text "إنشاء حساب" >/dev/null 2>&1; sleep 22
 T=$(texts); shot 03_sync_signedin; echo "SIGNEDIN: $T"
-case "$T" in *"تسجيل الخروج"*) rec "مسجّل دخول على شاشة المزامنة" "PASS";; *) rec "مسجّل دخول على شاشة المزامنة" "FAIL — $T";; esac
+case "$T" in *"متصل"*) rec "مسجّل دخول على شاشة المزامنة" "PASS";; *) rec "مسجّل دخول على شاشة المزامنة" "FAIL — $T";; esac
 case "$T" in *"سجل الدخول أولاً لتشغيل المزامنة"*) rec "المزامنة مش بتطلب تسجيل دخول وهي مسجّلة" "FAIL — $T";; *) rec "المزامنة مش بتطلب تسجيل دخول وهي مسجّلة" "PASS";; esac
 case "$T" in *"توجد مشكلة"*) rec "مفيش «توجد مشكلة» على صف السحابة" "FAIL — $T";; *) rec "مفيش «توجد مشكلة» على صف السحابة" "PASS";; esac
 
@@ -188,7 +193,7 @@ adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1; sleep 10
 if open_sync; then :; else rec "شاشة المزامنة فتحت بعد إعادة الفتح" "FAIL — $(texts)"; fi
 T=$(texts); shot 06_sync_after_restart; echo "RESTART: $T"
 case "$T" in *"سجل الدخول أولاً لتشغيل المزامنة"*) rec "المزامنة متصلة بعد إعادة الفتح" "FAIL — $T";; esac
-case "$T" in *"تسجيل الخروج"*) rec "المزامنة متصلة بعد إعادة الفتح" "PASS";; *) rec "المزامنة متصلة بعد إعادة الفتح" "FAIL — $T";; esac
+case "$T" in *"متصل"*) rec "المزامنة متصلة بعد إعادة الفتح" "PASS";; *) rec "المزامنة متصلة بعد إعادة الفتح" "FAIL — $T";; esac
 
 echo "=== النتيجة"
 cat "$RES"

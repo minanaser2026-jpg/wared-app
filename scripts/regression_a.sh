@@ -10,6 +10,11 @@ RES=screenshots/regression_a.txt
 shot() { N=$((N+1)); local f="screenshots/rga_$(printf %02d "$N")_$1.png"; for i in 1 2 3; do adb exec-out screencap -p > "$f" 2>/dev/null; [ -s "$f" ] && { echo "SHOT $1"; return 0; }; sleep 2; done; }
 dump() {
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  if [ "$(adb get-state 2>/dev/null | tr -d '\r')" != "device" ]; then
+    echo "DEVICE-GONE: waiting" >&2
+    timeout 90 adb wait-for-device >/dev/null 2>&1
+    sleep 5
+  fi
   local _i OUT
   for _i in $(seq 1 4); do
     OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1)
@@ -170,7 +175,7 @@ has "$T" "Nour Store" && rec "اسم المحل بيتحدّث على الرئي
 
 echo "=== ٨) مكوّنات البناء موجودة (خط الشعار وخط الأيقونات والأصول)"
 APKDIR=$(dirname "$APK")
-if unzip -l "$APK" 2>/dev/null | grep -qi "MSymbols"; then rec "خط الأيقونات موجود في البناء" "PASS"; else rec "خط الأيقونات موجود في البناء" "FAIL"; fi
+if unzip -l "$APK" 2>/dev/null | grep -qi "MaterialSymbols"; then rec "خط الأيقونات موجود في البناء" "PASS"; else rec "خط الأيقونات موجود في البناء" "FAIL"; fi
 if unzip -l "$APK" 2>/dev/null | grep -qi "Rubik"; then rec "خط الكتابة (Rubik) موجود في البناء" "PASS"; else rec "خط الكتابة (Rubik) موجود في البناء" "FAIL"; fi
 if unzip -l "$APK" 2>/dev/null | grep -qi "flutter_assets/assets"; then rec "أصول التطبيق موجودة في البناء" "PASS"; else rec "أصول التطبيق موجودة في البناء" "FAIL"; fi
 
