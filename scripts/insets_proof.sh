@@ -132,28 +132,16 @@ sleep 4
 shot home_after_setup
 echo "HOME-SCREEN: $(texts)"
 
-echo "=== الإعدادات (آخر الكارت)"
+echo "=== الإعدادات: الشيتات الأولى (من غير تمرير)"
 adb shell input tap 108 216
 sleep 3
-swipe_up; swipe_up; swipe_up
-shot settings_bottom
-echo "SETTINGS-BOTTOM: $(texts)"
-
-echo "=== شيت الضريبة"
-swipe_up; swipe_up
-tap_text "الضريبة"
-sleep 3
-shot tax_sheet
-echo "TAX-SHEET: $(texts)"
-adb shell input keyevent 4
-sleep 2
-
+shot settings_top
 echo "=== شيت العملة (آخر صف)"
 tap_text "الدولة والعملة"
 sleep 3
 shot country_sheet
 echo "COUNTRY-SHEET: $(texts)"
-adb shell input keyevent 4
+adb shell input tap 540 300
 sleep 2
 
 echo "=== شيت الوضع الليلي"
@@ -161,21 +149,23 @@ tap_text "الوضع الليلي"
 sleep 3
 shot theme_sheet
 echo "THEME-SHEET: $(texts)"
-adb shell input keyevent 4
+adb shell input tap 540 300
 sleep 2
 
-echo "=== عن التطبيق (آخر الصفحة)"
-swipe_up; swipe_up
-tap_text "عن التطبيق"
+echo "=== شيت الضريبة"
+tap_text "الضريبة"
 sleep 3
-for _i in 1 2 3 4 5; do swipe_up; done
-shot about_bottom
-echo "ABOUT-BOTTOM: $(texts)"
-adb shell input keyevent 4
+shot tax_sheet
+echo "TAX-SHEET: $(texts)"
+adb shell input tap 540 300
 sleep 2
 
-echo "=== الموظفون (شيت الإضافة)"
-swipe_up; swipe_up
+echo "=== آخر الإعدادات"
+swipe_up; swipe_up; swipe_up
+shot settings_bottom
+echo "SETTINGS-BOTTOM: $(texts)"
+
+echo "=== الموظفون"
 tap_text "الموظفون والصلاحيات"
 sleep 3
 shot employees
@@ -183,15 +173,13 @@ echo "EMPLOYEES: $(texts)"
 adb shell input keyevent 4
 sleep 2
 
-echo "=== المصاريف (شيت الإضافة)"
-adb shell input keyevent 4
-sleep 2
-tap_text "المصاريف" || true
+echo "=== عن التطبيق (آخر الصفحة)"
+swipe_up; swipe_up
+tap_text "عن التطبيق"
 sleep 3
-shot expenses
-echo "EXPENSES: $(texts)"
-adb shell input keyevent 4
-sleep 2
+for _i in 1 2 3 4 5 6; do swipe_up; done
+shot about_bottom
+echo "ABOUT-BOTTOM: $(texts)"
 
 echo "=== شريط الإيماءة: نفس شاشة الإعدادات"
 set_navbar 2
