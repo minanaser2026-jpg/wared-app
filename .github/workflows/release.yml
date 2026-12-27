@@ -88,7 +88,7 @@ jobs:
       - name: ملف الإصدارات
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
-            --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update.json \
+            --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
             --note "إشعار تحديث جديد يظهر عند فتح التطبيق، وفيه حجم التحديث وما الجديد فيه" \
             --note "زر «لاحقًا» يخفي الإشعار لنفس الإصدار، والفحص اليدوي من الإعدادات شغال" \
             --note "التحديث الذاتي بيتوقف تلقائيًا لو التطبيق متثبّت من جوجل بلاي" \
@@ -100,9 +100,9 @@ jobs:
             --patch "$OLD_VERSION:x86_64=out/new/wared-$OLD_VERSION-$NEW_VERSION-x86_64.wrdp"
           git config user.name "wared-ci"
           git config user.email "ci@wared.local"
-          git add docs/update.json
+          git add docs/update-staged.json
           if git diff --cached --quiet; then echo "زي ما هو"; else
-            git commit -m "chore(update): ملف الإصدارات $NEW_VERSION ($NEW_BUILD) [skip ci]"
+            git commit -m "chore(update): ملف إصدارات مرحلي $NEW_VERSION ($NEW_BUILD) [skip ci]"
             git checkout -- . || true
             git -c rebase.autoStash=true pull --rebase origin main || true
             git push
@@ -110,7 +110,7 @@ jobs:
 
       - name: انتظار الملف العام
         run: |
-          URL=https://raw.githubusercontent.com/${{ github.repository }}/main/docs/update.json
+          URL=https://raw.githubusercontent.com/${{ github.repository }}/main/docs/update-staged.json
           for i in $(seq 1 30); do
             B=$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin).get('version'))" 2>/dev/null)
             echo "manifest version=$B"
