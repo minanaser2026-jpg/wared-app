@@ -115,6 +115,9 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
+    // متابعة حالة التطبيق هنا كمان: أي تغيير في بيانات المحل لازم يعيد بناء
+    // الشل وكل تاباته (الرئيسية أولهم) على طول.
+    AppScope.watch(context);
     final pages = [
       HomeScreen(onNavigate: go),
       InvoicesScreen(key: _invoicesKey, onNavigate: go),
