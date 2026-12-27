@@ -1,0 +1,45 @@
+{
+  "version": "1.0.5",
+  "build": 28,
+  "notes": [
+    "إشعار تحديث جديد يظهر عند فتح التطبيق، وفيه حجم التحديث وما الجديد فيه",
+    "زر «لاحقًا» يخفي الإشعار لنفس الإصدار، والفحص اليدوي من الإعدادات شغال",
+    "التحديث الذاتي بيتوقف تلقائيًا لو التطبيق متثبّت من جوجل بلاي"
+  ],
+  "apks": {
+    "arm64": {
+      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.5-28/wared-1.0.5-28-arm64.apk",
+      "sha256": "b8755df7da07b73cdf6059a13a89e2f5232291e933e533d06b951fd7f78707c1",
+      "size": 37086403
+    },
+    "armv7": {
+      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.5-28/wared-1.0.5-28-armv7.apk",
+      "sha256": "1a7a74c0225cbca9db763d862c7a24c1ef56ef485a5c4c7c8b6f7ec6c0527918",
+      "size": 35443711
+    },
+    "x86_64": {
+      "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.5-28/wared-1.0.5-28-x86_64.apk",
+      "sha256": "ac9798bb2eb86c99ceed3b5f218eae45c0101f7117bba996c183cec986093b64",
+      "size": 38453223
+    }
+  },
+  "patches": {
+    "1.0.3": {
+      "arm64": {
+        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.5-28/wared-1.0.3-1.0.5-arm64.wrdp",
+        "sha256": "ab29bcb2fddcd36912881bc4771f69b2c13ccf3174213514bfa45a5a4d026e65",
+        "size": 14042868
+      },
+      "armv7": {
+        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.5-28/wared-1.0.3-1.0.5-armv7.wrdp",
+        "sha256": "ef4ce43d75345a7c3bfaf67b58695de466b4b36af5cf85da68bb332557252701",
+        "size": 15089933
+      },
+      "x86_64": {
+        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.5-28/wared-1.0.3-1.0.5-x86_64.wrdp",
+        "sha256": "20c96a3b988931811809dca195431c5be790b1104faf9ea79edb0a5fac32fb82",
+        "size": 14415897
+      }
+    }
+  }
+}
