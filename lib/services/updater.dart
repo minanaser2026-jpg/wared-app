@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -127,11 +128,18 @@ class Updater {
         'cache-control': 'no-cache, no-store, max-age=0',
         'pragma': 'no-cache',
       }).timeout(const Duration(seconds: 20));
+      // سجل التشخيص: الرابط، الحالة، الهيدرز اللي بترجع من الكاش، والقرار.
+      debugPrint('UPDATE> GET $url');
+      debugPrint('UPDATE> HTTP ${r.statusCode} age=${r.headers['age']} '
+          'cache=${r.headers['cache-control']} etag=${r.headers['etag']} bytes=${r.bodyBytes.length}');
       if (r.statusCode != 200) return null;
       final map = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       final info = await PackageInfo.fromPlatform();
       final abi = await abiKey();
-      return UpdateInfo.fromJson(map, installedVersion: info.version, abi: abi);
+      final parsed = UpdateInfo.fromJson(map, installedVersion: info.version, abi: abi);
+      debugPrint('UPDATE> manifest=${parsed.version} (${parsed.build}) installed=${info.version} '
+          'abi=$abi newer=${parsed.isNewer} patch=${parsed.hasPatch} apk=${parsed.hasApk}');
+      return parsed;
     } catch (_) {
       return null;
     }
