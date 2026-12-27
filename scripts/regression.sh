@@ -8,7 +8,7 @@ N=0
 RES=screenshots/regression.txt
 : > "$RES"
 shot() { N=$((N+1)); local f="screenshots/rg_$(printf %02d "$N")_$1.png"; for i in 1 2 3; do adb exec-out screencap -p > "$f" 2>/dev/null; [ -s "$f" ] && { echo "SHOT $1"; return 0; }; sleep 2; done; }
-dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; for _i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0; sleep 1; done; return 1; }
+dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; for _i in $(seq 1 8); do OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r' | tail -1); adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0; echo "DUMP-RETRY $_i: $OUT" >&2; sleep 2; done; return 1; }
 texts() { dump >/dev/null; python3 - <<'PY'
 import xml.etree.ElementTree as ET
 BIDI = dict.fromkeys(map(ord, '\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff'), None)
@@ -98,13 +98,19 @@ adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null|tr -d "\r")" = "1" ]; do sleep 5; done'
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adb shell settings put secure accessibility_enabled 1 >/dev/null 2>&1
+adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
+adb shell svc power stayon true >/dev/null 2>&1
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+adb shell wm dismiss-keyguard >/dev/null 2>&1
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
 adb shell am force-stop com.android.systemui >/dev/null 2>&1
 sleep 5
 
 adb install -r -d "$APK" 2>&1 | tail -1
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1
-sleep 14
+sleep 10
+wait_text() { local l="$1" n="${2:-12}" i; for i in $(seq 1 "$n"); do has "$(texts)" "$l" && return 0; sleep 2; done; return 1; }
+wait_text "ابدأ" 15 || wait_text "تخطي" 5
 tap_text "تخطي" || tap_text "ابدأ الآن"; sleep 2
 fill 0 "Nour"; fill 1 "01000000000"; fill 2 "Minya"
 tap_text "ابدأ"; sleep 5
