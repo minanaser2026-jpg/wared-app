@@ -124,9 +124,13 @@ sleep 12
 tap_text "تخطي" || tap_text "ابدأ الآن"
 sleep 2
 fill 0 "Nour"; fill 1 "01000000000"; fill 2 "Minya"
+swipe_up
+shot store_setup_new
+echo "STORE-SCREEN: $(texts)"
 tap_text "ابدأ"
 sleep 4
-shot home_3button
+shot home_after_setup
+echo "HOME-SCREEN: $(texts)"
 
 echo "=== الإعدادات (آخر الكارت)"
 adb shell input tap 108 216
