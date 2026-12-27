@@ -118,17 +118,34 @@ class _ReportsScreenState extends State<ReportsScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: WCard(
+              // مفتاح بيتغير مع الفترة: الكارت بيتبني من جديد مع كل تبديل،
+              // فمفيش أي أثر من الفترة اللي قبلها بيفضل مرسوم فوق النص.
+              key: ValueKey('sales_chart_$period'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text('مبيعات آخر 7 أيام', style: ts(16, 600, p.ink)),
-                      const Spacer(),
-                      if (series.isNotEmpty)
-                        Text(
-                            'أعلى يوم ${iso(moneyMinor(series.map((e) => e.sales).reduce((a, b) => a > b ? a : b)))}',
-                            style: ts(11.5, 600, p.ink3)),
+                      Expanded(
+                        child: Text(
+                            period == 0
+                                ? 'مبيعات اليوم'
+                                : period == 1
+                                    ? 'مبيعات آخر 7 أيام'
+                                    : 'مبيعات الشهر',
+                            style: ts(16, 600, p.ink),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                      // «أعلى يوم» بيظهر بس لما يكون فيه مبيعات فعلًا، ومش بيزحم العنوان.
+                      if (series.any((e) => e.sales > 0))
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Text(
+                              'أعلى يوم ${iso(moneyMinor(series.map((e) => e.sales).reduce((a, b) => a > b ? a : b)))}',
+                              style: ts(11.5, 600, p.ink3),
+                              maxLines: 1),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 16),
