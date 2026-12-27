@@ -69,6 +69,19 @@ tap_text() {
   return 1
 }
 
+
+# لمسة على نسبة من الشاشة (منتقي الصور ملهوش نصوص، فبنلمس مكان الصورة نفسه)
+tap_frac() {
+  local fx="$1" fy="$2"
+  local size w h
+  size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}')
+  w=$(echo "$size" | cut -dx -f1); h=$(echo "$size" | cut -dx -f2)
+  local x=$(( ${w%.*} * fx / 100 )) y=$(( ${h%.*} * fy / 100 ))
+  echo "TAP frac($fx,$fy) -> $x $y"
+  adb shell input tap "$x" "$y"
+  sleep 2
+}
+
 echo "=== انتظار المحاكي"
 adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
@@ -101,7 +114,10 @@ shot "picker_open"
 echo "SCREEN-PICKER: $(texts)"
 
 echo "=== اختيار الصورة من المنتقي"
-tap_text "logo_source" || tap_text "Pictures" || tap_text "الصور"
+# الصورة الأولى في «Recent»: حوالي ١٧٪ عرض و٦٥٪ ارتفاع
+tap_frac 17 65
+sleep 3
+tap_text "Add" || tap_text "Done" || tap_text "إضافة" || true
 sleep 3
 shot "after_pick"
 echo "SCREEN-AFTER: $(texts)"

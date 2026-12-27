@@ -82,8 +82,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                WIconBtn('settings', key: const Key('btn_settings'), onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+                Semantics(
+                  label: 'الإعدادات',
+                  button: true,
+                  child: WIconBtn('settings', key: const Key('btn_settings'), onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+                ),
                 if (low > 0) ...[
                   const SizedBox(width: 8),
                   WIconBtn('inventory', onPressed: () => widget.onNavigate(3), badge: true),

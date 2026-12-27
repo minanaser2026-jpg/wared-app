@@ -22,6 +22,7 @@ import 'store_setup_screen.dart';
 import 'subscription_screen.dart';
 import 'tax_report_screen.dart';
 import 'about_screen.dart';
+import 'update_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -302,6 +303,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'system_update_alt',
+                      key: const Key('settings_update'),
+                      title: 'تحديث التطبيق',
+                      subtitle: 'تنزيل الفرق فقط',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const UpdateScreen())),
                     ),
                     const WDivider(),
                     SRow(

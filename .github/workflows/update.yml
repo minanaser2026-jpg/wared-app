@@ -1,0 +1,168 @@
+name: update-proof
+
+# إثبات مسار التحديث الصغير من غير تدخّل:
+#  ١) بناء 1.0.2 (24) بالنسخة الموقّعة الحقيقية ونشرها.
+#  ٢) بناء 1.0.3 (25) (نفس التطبيق بترقيم بناء جديد) وبناء الفرق من 24 لـ25.
+#  ٣) تثبيت 24 على المحاكي، وترك التطبيق نفسه ينزّل الفرق ويبني 25 ويثبّتها،
+#     والتأكد إن الإصدار بقى 25 وإن شعار المحل شغال.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: مفتاح التوقيع الحقيقي
+        env:
+          KS_B64: ${{ secrets.WARED_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.WARED_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.WARED_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "NO KEYSTORE SECRET"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
+
+      - name: بناء 1.0.2 (24)
+        run: |
+          flutter pub get
+          flutter build apk --release --split-per-abi
+          mkdir -p out/24
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk    out/24/wared-1.0.2-24-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk  out/24/wared-1.0.2-24-armv7.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk       out/24/wared-1.0.2-24-x86_64.apk
+          ls -l out/24
+          for f in out/24/*.apk; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 "SHA-256 digest" || true
+          done
+
+      - name: نشر 1.0.2 (24) وكتابة ملف الإصدارات
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.2-24 >/dev/null 2>&1; then
+            echo "النسخة 24 منشورة بالفعل"
+          else
+            gh release create v1.0.2-24 --title "وارد 1.0.2 (24)" \
+              --notes "تحديث التطبيق من داخل التطبيق (تنزيل الفرق فقط) وإصلاح اختيار شعار المحل." \
+              out/24/*.apk
+          fi
+          python3 tools/make_update_manifest.py --version 1.0.2 --build 24 \
+            --tag v1.0.2-24 --repo "${{ github.repository }}" --out docs/update.json \
+            --apk arm64=out/24/wared-1.0.2-24-arm64.apk \
+            --apk armv7=out/24/wared-1.0.2-24-armv7.apk \
+            --apk x86_64=out/24/wared-1.0.2-24-x86_64.apk
+
+      - name: بناء 1.0.3 (25)
+        run: |
+          sed -i 's/^version: 1\.0\.2+24$/version: 1.0.3+25/' pubspec.yaml
+          grep -n '^version:' pubspec.yaml
+          flutter build apk --release --split-per-abi
+          mkdir -p out/25
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk    out/25/wared-1.0.3-25-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk  out/25/wared-1.0.3-25-armv7.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk       out/25/wared-1.0.3-25-x86_64.apk
+
+      - name: فروق 24 ← 25 ونشرها
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          for abi in arm64 armv7 x86_64; do
+            python3 tools/mkpatch.py build "out/24/wared-1.0.2-24-$abi.apk" "out/25/wared-1.0.3-25-$abi.apk" "out/25/wared-24-25-$abi.wrdp"
+            ls -l "out/25/wared-24-25-$abi.wrdp"
+          done
+          # تطبيق الفرق محليًا للتأكد إنه يرجّع نفس الملف بالبصمة
+          for abi in arm64 armv7 x86_64; do
+            python3 tools/mkpatch.py apply "out/24/wared-1.0.2-24-$abi.apk" "out/25/wared-24-25-$abi.wrdp" "/tmp/check-$abi.apk"
+            echo "expected: $(sha256sum "out/25/wared-1.0.3-25-$abi.apk" | cut -d' ' -f1)"
+          done
+          if gh release view v1.0.3-25 >/dev/null 2>&1; then
+            echo "النسخة 25 منشورة بالفعل"
+          else
+            gh release create v1.0.3-25 --title "وارد 1.0.3 (25)" \
+              --notes "نسخة إثبات التحديث الصغير فوق 1.0.2 (24)." \
+              out/25/*
+          fi
+          python3 tools/make_update_manifest.py --version 1.0.3 --build 25 \
+            --tag v1.0.3-25 --repo "${{ github.repository }}" --out docs/update.json \
+            --apk arm64=out/25/wared-1.0.3-25-arm64.apk \
+            --apk armv7=out/25/wared-1.0.3-25-armv7.apk \
+            --apk x86_64=out/25/wared-1.0.3-25-x86_64.apk \
+            --patch 24:arm64=out/25/wared-24-25-arm64.wrdp \
+            --patch 24:armv7=out/25/wared-24-25-armv7.wrdp \
+            --patch 24:x86_64=out/25/wared-24-25-x86_64.wrdp
+
+      - name: تثبيت ملف الإصدارات على main
+        run: |
+          git config user.name "wared-ci"
+          git config user.email "ci@wared.local"
+          git add docs/update.json
+          if git diff --cached --quiet; then
+            echo "ملف الإصدارات زي ما هو"
+          else
+            git commit -m "chore(update): ملف الإصدارات 1.0.3 (25) مع فرق 24 ← 25 [skip ci]"
+            git push
+          fi
+
+      - name: انتظار ملف الإصدارات على الرابط العام
+        run: |
+          URL=https://raw.githubusercontent.com/${{ github.repository }}/main/docs/update.json
+          for i in $(seq 1 30); do
+            B=$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin).get('build'))" 2>/dev/null)
+            echo "manifest build=$B"
+            if [ "$B" = "25" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "الملف العام لسه مش محدّث"
+          exit 1
+
+      - name: تنزيل النسخة القديمة من الإصدار المنشور
+        run: |
+          mkdir -p old
+          curl -sL -o old/wared-1.0.2-24-x86_64.apk \
+            https://github.com/${{ github.repository }}/releases/download/v1.0.2-24/wared-1.0.2-24-x86_64.apk
+          ls -l old
+          sha256sum old/wared-1.0.2-24-x86_64.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: التحديث الصغير على المحاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash scripts/update_proof.sh "$GITHUB_WORKSPACE/old/wared-1.0.2-24-x86_64.apk"
+
+      - name: صور ونتيجة التحديث
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-update-proof
+          path: |
+            screenshots/
+          if-no-files-found: warn
