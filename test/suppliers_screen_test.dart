@@ -17,7 +17,18 @@ void main() {
     });
 
     await tester.runAsync(() async {
-      await tester.pumpWidget(WaredApp(state: state, home: const SuppliersScreen()));
+      // الشاشة لوحدها جوه AppScope: بناء التطبيق كله في الاختبار بيشغّل
+      // خدمات مش موجودة في بيئة الاختبار (تحديث، فايربيز، شبكة).
+      await tester.pumpWidget(AppScope(
+        state: state,
+        child: MaterialApp(
+          theme: ThemeData(fontFamily: 'Rubik'),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: SuppliersScreen(),
+          ),
+        ),
+      ));
       await Future<void>.delayed(const Duration(milliseconds: 400));
     });
     await tester.pump();
