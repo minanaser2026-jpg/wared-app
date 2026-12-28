@@ -52,7 +52,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Rubik","Noto Sa
 .stamp .scheck svg{width:12px;height:12px}
 .verifrow{display:flex;align-items:center;gap:12px;padding:2px 18px 14px}
 .qrbox{text-align:center;flex:0 0 auto}
-.qrbox svg,.qrbox img{width:72px;height:72px;display:block;background:#fff;border-radius:0;shape-rendering:crispEdges}
+.qrbox svg,.qrbox img{display:block;background:#fff;border-radius:0;shape-rendering:crispEdges}
 .qrbox small{display:block;font-size:8.5px;color:var(--ink3);margin-top:3px}
 .verifnote{margin-inline-start:auto;text-align:left;font-size:10.5px;color:var(--ink3);max-width:132px;line-height:1.6}
 .verifnote{margin-inline-start:auto;text-align:left;font-size:10.5px;color:var(--ink3);max-width:132px;line-height:1.6}
@@ -2509,7 +2509,13 @@ var qrcode = function() {
     try{
       var qr=qrcode(0,'M');qr.addData(location.href);qr.make();
       var box=document.getElementById('qr');
-      if(box) box.innerHTML=qr.createSvgTag({cellSize:4,margin:4,scalable:true});
+      if(box){
+        var n=qr.getModuleCount();
+        box.innerHTML=qr.createSvgTag({cellSize:1,margin:4,scalable:true});
+        var el=box.querySelector('svg');
+        if(el){ var px=n+8; el.setAttribute('width',px); el.setAttribute('height',px);
+          el.style.width=px+'px'; el.style.height=px+'px'; }
+      }
     }catch(e){}
   }
   render();drawQr();window.addEventListener('hashchange',function(){render();drawQr();});
