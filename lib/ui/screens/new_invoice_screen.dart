@@ -403,7 +403,8 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
       discountType: discountType,
       discountValue: discountValue,
     );
-    await app.repo.saveInvoiceDraft(d, id: widget.draftRow?.id);
+    final savedId = await app.repo.saveInvoiceDraft(d, id: widget.draftRow?.id);
+    debugPrint('DRAFT> saved id=$savedId lines=${d.lines.length} total=${d.gross}');
     if (!mounted) return;
     messenger.showSnackBar(const SnackBar(
         content: Text('اتحفظت كمسودة — هتلاقيها فوق في قايمة الفواتير')));

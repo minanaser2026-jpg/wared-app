@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
+import '../../data/repo.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../nav_metrics.dart';
@@ -26,6 +27,8 @@ class InvoicesScreenState extends State<InvoicesScreen> {
   String query = '';
   bool loading = true;
   List<Invoice> list = [];
+  /// الفواتير اللي لسه ما اتعملتش — المستخدم حفظها وكمّلها بعدين.
+  List<InvoiceDraftRow> drafts = [];
   int todaySales = 0, todayCount = 0;
   static const labels = ['الكل', 'مدفوعة', 'آجلة', 'مرتجعة'];
   static const keys = ['all', 'paid', 'due', 'returned'];
@@ -63,11 +66,14 @@ class InvoicesScreenState extends State<InvoicesScreen> {
   Future<void> _load() async {
     final r = AppScope.of(context).repo;
     final l = await r.invoices(filter: keys[filter], query: query);
+    final dr = await r.invoiceDrafts();
+    debugPrint('DRAFT> list count=${dr.length} filter=${keys[filter]} query=$query');
     final s = await r.salesToday();
     final c = await r.countToday();
     if (!mounted) return;
     setState(() {
       list = l;
+      drafts = dr;
       todaySales = s;
       todayCount = c;
       loading = false;
@@ -141,6 +147,54 @@ class InvoicesScreenState extends State<InvoicesScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          // المسودات: فوق القايمة عشان تبان أول ما يفتح الفواتير.
+          if (drafts.isNotEmpty && query.isEmpty && filter == 0) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WCard(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text('مسودات محفوظة', style: ts(14.5, 700, p.ink)),
+                        const Spacer(),
+                        WPill('${iso('${drafts.length}')} مسودة', kind: PillKind.warn),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    for (var i = 0; i < drafts.length; i++) ...[
+                      if (i > 0) const WDivider(),
+                      SRow(
+                        icon: 'bookmark',
+                        iconKind: PillKind.warn,
+                        title: drafts[i].customerName,
+                        subtitle:
+                            '${iso('${drafts[i].lines.length}')} أصناف · ${arTime(drafts[i].updatedAt)}',
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Money(drafts[i].gross, currency: cur, size: 15),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: () => _deleteDraft(drafts[i]),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: WSym('delete_outline', size: 20, color: p.ink3),
+                              ),
+                            ),
+                          ],
+                        ),
+                        onTap: () => _resumeDraft(drafts[i]),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (loading)
             const Padding(padding: EdgeInsets.all(30), child: LinearProgressIndicator(minHeight: 2))
           else if (list.isEmpty)
@@ -234,6 +288,29 @@ class InvoicesScreenState extends State<InvoicesScreen> {
         ),
       ),
     );
+  }
+
+  /// بنفتح المسودة في شاشة الفاتورة بنفس أصنافها وخصمها.
+  Future<void> _resumeDraft(InvoiceDraftRow d) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => NewInvoiceScreen(draftRow: d)));
+    _load();
+  }
+
+  Future<void> _deleteDraft(InvoiceDraftRow d) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف المسودة؟'),
+        content: const Text('المسودة دي هتتشال، والأصناف اللي فيها مش هتتحفظ.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('رجوع')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await AppScope.of(context).repo.deleteInvoiceDraft(d.id);
+    _load();
   }
 
   Future<void> _newInvoice() async {
