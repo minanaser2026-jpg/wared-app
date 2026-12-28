@@ -1,0 +1,74 @@
+name: size-check
+
+# بناء للمقاس بس: بيقيس الـAPK لكل معمارية والفرق من نسخة سابقة، ومش بينشر حاجة.
+on:
+  workflow_dispatch:
+    inputs:
+      base_tag:
+        description: 'التاج اللي نقيس منه الفرق (مثال v1.0.13-36)'
+        required: true
+        default: 'v1.0.13-36'
+      base_version:
+        description: 'نسخة الأساس (مثال 1.0.13)'
+        required: true
+        default: '1.0.13'
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - name: مفتاح التوقيع
+        env:
+          KS_B64: ${{ secrets.WARED_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.WARED_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.WARED_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/wared-release.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wared\nstoreFile=%s\n' "$KS_PW" "$KEY_PW" "$RUNNER_TEMP/wared-release.jks" > android/key.properties
+      - name: بناء وقياس
+        run: |
+          set -e
+          grep -n '^version:' pubspec.yaml
+          flutter pub get
+          flutter build apk --release --split-per-abi
+          mkdir -p out/new out/old
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk   out/new/arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk out/new/armv7.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk      out/new/x86_64.apk
+          BASE_TAG="${{ inputs.base_tag }}"; BASE_VER="${{ inputs.base_version }}"
+          for abi in arm64 armv7 x86_64; do
+            curl -sL -o "out/old/$abi.apk" "https://github.com/${{ github.repository }}/releases/download/$BASE_TAG/wared-$BASE_VER-${BASE_TAG#v*-}-$abi.apk" || true
+          done
+          echo "== الأحجام =="
+          for abi in arm64 armv7 x86_64; do
+            N=$(stat -c%s "out/new/$abi.apk")
+            O=$(stat -c%s "out/old/$abi.apk" 2>/dev/null || echo 0)
+            echo "$abi new=$N base=$O delta=$((N-O))"
+          done
+          for abi in arm64 armv7 x86_64; do
+            if [ -s "out/old/$abi.apk" ]; then
+              python3 tools/mkpatch.py build "out/old/$abi.apk" "out/new/$abi.apk" "out/new/patch-$abi.wrdp" || true
+              echo "patch $abi $(stat -c%s out/new/patch-$abi.wrdp 2>/dev/null || echo FAILED)"
+            fi
+          done
+      - name: الملفات
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-check
+          path: out/new/
+          if-no-files-found: warn
