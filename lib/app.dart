@@ -141,6 +141,13 @@ class AppState extends ChangeNotifier {
     repo = Repo(db!, store);
     notifyListeners();
   }
+
+  /// بعد استرجاع نسخة احتياطية: نقرا بيانات المحل من القاعدة تاني ونبلّغ الشاشات.
+  Future<void> reloadAfterRestore() async {
+    store = await Repo.loadStore(db!);
+    repo = Repo(db!, store);
+    notifyListeners();
+  }
 }
 
 /// ماسنجر عام: إشعار صغير غير معطّل لأي شاشة، بيظهر لما المزامنة التلقائية تخلص.

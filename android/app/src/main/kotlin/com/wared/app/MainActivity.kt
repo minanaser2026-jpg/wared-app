@@ -1,5 +1,6 @@
 package com.wared.app
 
+import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -8,7 +9,10 @@ import android.net.Uri
 import android.os.Environment
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.provider.Settings
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,8 +29,36 @@ class MainActivity : FlutterActivity() {
     private val insetsChannelName = "wared/insets"
     private val exportsChannelName = "wared/exports"
 
+    /** نتيجة اختيار ملف النسخة الاحتياطية من ملفات الجهاز. */
+    private var pickResult: MethodChannel.Result? = null
+    private var pickLauncher: ActivityResultLauncher<Intent>? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        pickLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            val pending = pickResult
+            pickResult = null
+            if (pending == null) return@registerForActivityResult
+            if (res.resultCode != Activity.RESULT_OK) {
+                pending.success(null)
+                return@registerForActivityResult
+            }
+            val uri = res.data?.data
+            if (uri == null) {
+                pending.success(null)
+                return@registerForActivityResult
+            }
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                if (bytes.size > 64 * 1024 * 1024) {
+                    pending.error("too_large", "الملف أكبر من المسموح", null)
+                    return@registerForActivityResult
+                }
+                pending.success(mapOf("name" to displayNameOf(uri), "bytes" to bytes))
+            } catch (e: Exception) {
+                pending.error("read_failed", e.message, null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -81,6 +113,27 @@ class MainActivity : FlutterActivity() {
                             result.success(saveToDownloads(name, mime, bytes))
                         } catch (e: Exception) {
                             result.error("save_failed", e.message, null)
+                        }
+                    }
+                    "pickFile" -> {
+                        if (pickResult != null) {
+                            result.error("busy", "فيه اختيار ملف شغال بالفعل", null)
+                        } else {
+                            pickResult = result
+                            try {
+                                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = "*/*"
+                                }
+                                pickLauncher?.launch(intent)
+                                    ?: run {
+                                        pickResult = null
+                                        result.error("no_picker", "مش قادر أفتح ملفات الجهاز", null)
+                                    }
+                            } catch (e: Exception) {
+                                pickResult = null
+                                result.error("no_picker", e.message, null)
+                            }
                         }
                     }
                     else -> result.notImplemented()
@@ -192,6 +245,24 @@ class MainActivity : FlutterActivity() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         startActivity(intent)
+    }
+
+    /** اسم الملف اللي المستخدم اختاره، زي ما بيبان في «الملفات». */
+    private fun displayNameOf(uri: Uri): String {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c ->
+                    if (c.moveToFirst()) {
+                        val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (i >= 0) {
+                            val n = c.getString(i)
+                            if (!n.isNullOrBlank()) return n
+                        }
+                    }
+                }
+        } catch (_: Exception) {
+        }
+        return uri.lastPathSegment ?: "backup.json"
     }
 
     /**

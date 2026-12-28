@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app.dart';
 import '../../core/format.dart';
 import '../../data/backup.dart';
+import '../../services/exports.dart';
 import '../../sync/sync_controller.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -28,6 +30,8 @@ class _SyncScreenState extends State<SyncScreen> {
   bool _create = false;
   bool _exporting = false;
   String? _exportMsg;
+  bool _restoring = false;
+  String? _restoreMsg;
 
   SyncController? _listening;
 
@@ -237,6 +241,23 @@ class _SyncScreenState extends State<SyncScreen> {
                     textAlign: TextAlign.center,
                     style: ts(12.5, 600, p.ink2, height: 1.6)),
               ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: WBtn('استرجاع نسخة احتياطية',
+                  key: const Key('sync_restore'),
+                  icon: 'restore',
+                  primary: false,
+                  onPressed: _restoring ? null : _restore),
+            ),
+            if (_restoreMsg != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Text(_restoreMsg!,
+                    key: const Key('sync_restore_msg'),
+                    textAlign: TextAlign.center,
+                    style: ts(12.5, 600, p.ink2, height: 1.6)),
+              ),
             const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -353,6 +374,91 @@ class _SyncScreenState extends State<SyncScreen> {
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+
+  /// استرجاع نسخة: المستخدم بيختار الملف، بنتحقق منه، بنوريه هيرجع إيه،
+  /// وبعد موافقته بنرجّع البيانات من غير ما نمسح اللي موجود.
+  Future<void> _restore() async {
+    final app = AppScope.of(context);
+    setState(() {
+      _restoring = true;
+      _restoreMsg = null;
+    });
+    try {
+      final picked = await Exports.pickFile();
+      if (picked == null) return; // المستخدم قفل نافذة الملفات
+      ParsedBackup backup;
+      try {
+        backup = parseBackupJson(utf8.decode(picked.bytes, allowMalformed: true));
+      } on BackupFormatException catch (e) {
+        if (mounted) setState(() => _restoreMsg = e.message);
+        return;
+      }
+      if (!mounted) return;
+      final agreed = await _confirmRestore(backup);
+      if (agreed != true) return;
+      final db = app.db;
+      if (db == null) throw 'قاعدة البيانات غير جاهزة';
+      final counts = await LocalBackupService(db).restore(backup);
+      await app.reloadAfterRestore();
+      if (mounted) {
+        setState(() => _restoreMsg = 'تم استرجاع بياناتك: '
+            '${iso(counts['invoices'] ?? 0)} فاتورة، '
+            '${iso(counts['items'] ?? 0)} صنف، '
+            '${iso(counts['customers'] ?? 0)} عميل.');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _restoreMsg = 'تعذّر استرجاع النسخة. تأكد إن الملف ملف نسخة من وارد ون.');
+      }
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  /// تأكيد قبل الاسترجاع: المستخدم يشوف إيه اللي هيرجع قبل ما يوافق.
+  Future<bool?> _confirmRestore(ParsedBackup backup) {
+    final p = Pal.of(context);
+    final when = backup.exportedAt == null ? '' : ' بتاريخ ${_dateOf(backup.exportedAt!)}';
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('استرجاع نسخة من بياناتك', style: ts(17, 700, p.ink)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('النسخة$when فيها:', style: ts(13.5, 500, p.ink2, height: 1.7)),
+            const SizedBox(height: 8),
+            Text('${iso(backup.countOf('invoices'))} فاتورة، '
+                '${iso(backup.countOf('items'))} صنف، '
+                '${iso(backup.countOf('customers'))} عميل',
+                style: ts(14, 700, p.ink)),
+            const SizedBox(height: 10),
+            Text('هيتم استبدال بيانات المحل الحالية ببيانات النسخة. لو محتاج تحتفظ '
+                    'باللي على الجهاز، نزّل نسخة منه الأول.',
+                style: ts(12.5, 500, p.ink2, height: 1.7)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const Key('restore_cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('إلغاء', style: ts(14, 600, p.ink2)),
+          ),
+          TextButton(
+            key: const Key('restore_confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('استرجاع', style: ts(14, 700, p.acc)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _dateOf(DateTime d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${d.day}/${d.month}/${d.year} ${two(d.hour)}:${two(d.minute)}';
   }
 
   String _sizeOf(File f) {
