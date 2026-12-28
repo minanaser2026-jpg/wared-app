@@ -35,7 +35,7 @@ TESTPID=$!
 
 # بنستنى علامة الحفظ في لوج التطبيق، وبعدها بنصوّر الشاشة
 MARK=""
-for i in $(seq 1 60); do
+for i in $(seq 1 130); do
   MARK=$(adb logcat -d 2>/dev/null | grep -m1 'SUPPLIER-SAVED-ON-DEVICE' | tr -d '\r')
   [ -n "$MARK" ] && break
   sleep 5
