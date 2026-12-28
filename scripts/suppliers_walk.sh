@@ -172,7 +172,9 @@ shot home
 echo "=== الإعدادات ← الموردين"
 tap_frac 10 9
 sleep 3
-tap_text "الموردين" || { swipe_up; tap_text "الموردين"; }
+# صف الموردين في الإعدادات بيبان مع عنوانه ووصفه في عقدة واحدة، وصف الصف
+# فيه «أرصدتهم» وهو مش موجود في أي صف تاني — بنضغط عليه بيه.
+tap_text "أرصدتهم" || { swipe_up; tap_text "أرصدتهم"; }
 sleep 3
 shot suppliers_empty
 echo "SUPPLIERS-EMPTY: $(texts)"
@@ -203,7 +205,9 @@ adb shell am force-stop com.wared.app >/dev/null 2>&1; sleep 3
 adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1; sleep 12
 tap_frac 10 9
 sleep 3
-tap_text "الموردين" || { swipe_up; tap_text "الموردين"; }
+# صف الموردين في الإعدادات بيبان مع عنوانه ووصفه في عقدة واحدة، وصف الصف
+# فيه «أرصدتهم» وهو مش موجود في أي صف تاني — بنضغط عليه بيه.
+tap_text "أرصدتهم" || { swipe_up; tap_text "أرصدتهم"; }
 sleep 3
 shot suppliers_relaunch
 SUP2="$(texts)"
