@@ -165,6 +165,10 @@ if [ -n "$PAGE" ]; then
   adb shell am start -a android.intent.action.VIEW -d "$PAGE" >/dev/null 2>&1
   sleep 6
   tap_text "Use without an account" || true
+  sleep 3
+  tap_text "No thanks" || true
+  sleep 2
+  tap_text "Continue" || true
   sleep 8
   shot 06_page
   echo "PAGE-TEXTS: $(texts)"
