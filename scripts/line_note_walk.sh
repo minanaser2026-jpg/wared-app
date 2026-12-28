@@ -133,7 +133,9 @@ tap_text "زيت عافية 1 لتر"
 sleep 3
 shot 04_line_sheet
 echo "SHEET-TEXTS: $(texts)"
-tap_text "ملاحظة على السطر"
+# حقل الملاحظة مالوش نص في شجرة العناصر (اللي بيبان هو اللي مكتوب جواه بس)،
+# فبندوس مكانه بالإحداثيات: تحت صف الكمية والسعر وفوق زر «حفظ».
+adb shell input tap 360 940
 sleep 1
 adb shell input text "2 kilo"
 sleep 1
