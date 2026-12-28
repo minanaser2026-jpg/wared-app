@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../app.dart';
+import '../../services/exports.dart';
 import '../../core/format.dart';
 import '../../main.dart' show kWalkMode;
 import '../../services/escpos.dart';
@@ -416,9 +417,14 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')],
             subject: 'إيصال ${inv!.number}', text: 'إيصال ${inv!.number} من ${AppScope.of(context).store.name}');
       } else {
-        final dir = await getApplicationDocumentsDirectory();
-        final saved = await f.copy('${dir.path}/wared-receipt-${inv!.number}.pdf');
-        messenger.showSnackBar(SnackBar(content: Text('اتحفظ: ${saved.path}')));
+        // في مجلد عام يشوفه من «الملفات» أو واتساب أو الطباعة.
+        final bytes = await f.readAsBytes();
+        final where = await Exports.saveToDownloads(
+          name: 'wared-receipt-${inv!.number}.pdf',
+          mime: 'application/pdf',
+          bytes: bytes,
+        );
+        messenger.showSnackBar(SnackBar(content: Text('اتحفظ في: $where')));
       }
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('تعذّر حفظ نسخة الإيصال · $e')));

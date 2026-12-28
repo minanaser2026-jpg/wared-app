@@ -1,10 +1,13 @@
 package com.wared.app
 
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Environment
 import android.os.Build
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -13,12 +16,14 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
 
     private val channelName = "wared/installer"
     private val insetsChannelName = "wared/insets"
+    private val exportsChannelName = "wared/exports"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -58,6 +63,25 @@ class MainActivity : FlutterActivity() {
                             startActivity(i)
                         }
                         result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // حفظ الملفات في مجلد عام يشوفه المستخدم (Downloads/WARED ONE).
+        // API 29+: MediaStore.Downloads. أقل من كده: مجلد Downloads العام.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, exportsChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "saveToDownloads" -> {
+                        try {
+                            val name = call.argument<String>("name") ?: "file"
+                            val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                            val bytes = call.argument<ByteArray>("bytes") ?: ByteArray(0)
+                            result.success(saveToDownloads(name, mime, bytes))
+                        } catch (e: Exception) {
+                            result.error("save_failed", e.message, null)
+                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -168,5 +192,37 @@ class MainActivity : FlutterActivity() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         startActivity(intent)
+    }
+
+    /**
+     * بيحفظ ملف في مجلد عام اسمه WARED ONE جوه التنزيلات، ويرجّع المسار الظاهر
+     * للمستخدم (Download/WARED ONE/<الاسم>) عشان يلاقيه في الملفات وواتساب والطباعة.
+     */
+    private fun saveToDownloads(name: String, mime: String, bytes: ByteArray): String {
+        val folder = "WARED ONE"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + folder)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val resolver = applicationContext.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("مش قادر أعمل ملف في التنزيلات")
+            resolver.openOutputStream(uri)?.use { it.write(bytes) }
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            return "Download/$folder/$name"
+        }
+        val dir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            folder
+        )
+        if (!dir.exists()) dir.mkdirs()
+        val out = File(dir, name)
+        FileOutputStream(out).use { it.write(bytes) }
+        return "Download/$folder/$name"
     }
 }

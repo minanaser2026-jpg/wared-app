@@ -336,8 +336,15 @@ class _SyncScreenState extends State<SyncScreen> {
         subject: 'نسخة من بيانات ${app.store.name}',
         text: 'نسخة من بيانات محلك من تطبيق وارد ون.',
       );
+      // نسخة كمان في مجلد عام يشوفه من «الملفات».
+      String? where;
+      try {
+        where = await svc.savePublicCopy(f);
+      } catch (_) {}
       if (mounted) {
-        setState(() => _exportMsg = 'تم تجهيز نسخة من بياناتك في ملف واحد (${_sizeOf(f)}).');
+        setState(() => _exportMsg = where == null
+            ? 'تم تجهيز نسخة من بياناتك في ملف واحد (${_sizeOf(f)}).'
+            : 'تم تجهيز نسخة من بياناتك (${_sizeOf(f)}) ومحفوظة في: $where');
       }
     } catch (e) {
       if (mounted) {

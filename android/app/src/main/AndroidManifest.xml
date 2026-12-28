@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- مسح الباركود بالكاميرا (مسح فقط، مفيش تصوير أو تخزين) -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- حفظ ملفات التطبيق في مجلد التنزيلات العام على أندرويد 9 وأقدم بس -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- تحديث التطبيق من داخل التطبيق نفسه (خارج جوجل بلاي) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>

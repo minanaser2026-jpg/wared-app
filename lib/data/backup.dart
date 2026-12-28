@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../services/exports.dart';
+
 /// نسخة احتياطية من بيانات المحل في ملف واحد يقدر المستخدم يحفظه أو يبعته لنفسه.
 ///
 /// التصدير بيقرا كل الجداول المحلية ويكتب ملف JSON مقروء، وفيه رأس واضح
@@ -65,17 +67,27 @@ class LocalBackupService implements BackupService {
     return out;
   }
 
+  /// بينسخ ملف النسخة في مجلد عام يشوفه المستخدم (Download/WARED ONE)
+  /// ويرجّع المسار الظاهر له.
+  Future<String> savePublicCopy(File f, {String? name}) async {
+    return Exports.saveToDownloads(
+      name: name ?? f.uri.pathSegments.last,
+      mime: 'application/json',
+      bytes: await f.readAsBytes(),
+    );
+  }
+
   /// بيكتب ملف النسخة في مجلد التطبيق ويرجّع مساره.
   Future<File> exportFile({required String storeName, DateTime? now}) async {
     final tables = await exportTables(kBackupTables);
     final at = now ?? DateTime.now();
     final json = buildBackupJson(tables: tables, storeName: storeName, exportedAt: at);
-    final dir = await getApplicationDocumentsDirectory();
     final stamp = '${at.year}'
         '${at.month.toString().padLeft(2, '0')}'
         '${at.day.toString().padLeft(2, '0')}-'
         '${at.hour.toString().padLeft(2, '0')}'
         '${at.minute.toString().padLeft(2, '0')}';
+    final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/wared-backup-$stamp.json');
     await file.writeAsString(json, flush: true);
     return file;
