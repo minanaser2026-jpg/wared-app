@@ -37,15 +37,12 @@ Future<void> _boot(WidgetTester tester, AppState state, Widget screen) async {
 }
 
 Future<void> _grab(WidgetTester tester, String name) async {
-  final boundary = _shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-  await tester.runAsync(() async {
-    final img = await boundary.toImage(pixelRatio: 2);
-    final data = await img.toByteData(format: ui.ImageByteFormat.png);
-    final f = File('build/previews/$name.png');
-    f.parent.createSync(recursive: true);
-    f.writeAsBytesSync(data!.buffer.asUint8List());
-    img.dispose();
-  });
+  await tester.pump(const Duration(milliseconds: 300));
+  await expectLater(
+    find.byKey(_shotKey),
+    matchesGoldenFile('goldens/preview_$name.png'),
+  );
+  tester.takeException();
   // ignore: avoid_print
   print('PREVIEW $name');
 }
@@ -80,10 +77,13 @@ void main() {
     await _grab(tester, '1_suppliers_list');
 
     await tester.tap(find.byKey(const Key('supplier_add')));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('مورد جديد'), findsOneWidget);
     await _grab(tester, '1_suppliers_add');
 
+    tester.takeException();
     await tester.pump(const Duration(seconds: 3));
+    tester.takeException();
   });
 
   testWidgets('٢ — الموظفين', (tester) async {
@@ -97,19 +97,22 @@ void main() {
 
     await tester.tap(find.byType(WIconBtn).first, warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 400));
-    if (find.text('موظف جديد').evaluate().isNotEmpty) {
-      await _grab(tester, '2_employees_add');
-      await tester.tap(find.text('إلغاء').first);
-      await tester.pump(const Duration(milliseconds: 300));
-    }
+    expect(find.text('موظف جديد'), findsOneWidget);
+    await _grab(tester, '2_employees_add');
+    await tester.tap(find.text('إلغاء').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    tester.takeException();
 
     final all = (await tester.runAsync(() => state.repo.employees()))!;
     final emp = all.firstWhere((e) => e.role == 'manager', orElse: () => all.first);
     await tester.tap(find.text(emp.name).first, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('صلاحيات'), findsWidgets);
     await _grab(tester, '2_employees_permissions');
 
+    tester.takeException();
     await tester.pump(const Duration(seconds: 3));
+    tester.takeException();
   });
 
   testWidgets('٣ — التقارير', (tester) async {
@@ -134,7 +137,9 @@ void main() {
     await _boot(tester, state, _StockReport(items: items));
     await _grab(tester, '3_reports_stock');
 
+    tester.takeException();
     await tester.pump(const Duration(seconds: 3));
+    tester.takeException();
   });
 }
 

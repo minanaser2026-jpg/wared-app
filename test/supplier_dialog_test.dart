@@ -49,6 +49,8 @@ void main() {
     expect(rows.length, 1, reason: 'المورد لازم يتسجل في قاعدة البيانات');
     expect(rows.single.name, 'مورد الأرز');
     expect(rows.single.phone, '01001112223');
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 400)));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('مورد الأرز'), findsOneWidget,
         reason: 'المورد لازم يظهر في القائمة بعد الحفظ');
     expect(find.text('لا موردين بعد'), findsNothing);

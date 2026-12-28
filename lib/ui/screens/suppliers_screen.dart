@@ -142,6 +142,9 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surf,
+        // على الشاشات الصغيرة الكيبورد بيغطي آخر حقل، فالمحتوى بيتزحلق
+        // عشان الرصيد الافتتاحي يبقى ممكن توصله.
+        scrollable: true,
         title: Text(supplier == null ? 'مورد جديد' : 'تعديل المورد',
             style: ts(17, 700, p.ink)),
         content: Column(

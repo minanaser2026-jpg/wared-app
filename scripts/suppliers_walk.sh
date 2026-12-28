@@ -202,14 +202,17 @@ fill_keep 2 "01001112223"
 # الرصيد الافتتاحي اختياري — الكيبورد بيغطيه، فبنقفله الأول
 adb shell input keyevent 4 >/dev/null 2>&1
 sleep 2
+echo "DIALOG-FIELDS: $(texts)"
 shot supplier_dialog
+adb logcat -c >/dev/null 2>&1
 tap_text "حفظ"
-sleep 3
+sleep 4
+echo "SAVE-LOGCAT: $(adb logcat -d -t 400 2>/dev/null | grep -iE 'flutter|sqlite|exception|fatal' | tail -12 | tr '\n' '|')"
 shot supplier_saved
 SUP="$(texts)"
 echo "SUPPLIERS-SCREEN: $SUP"
 # فحص مباشر لقاعدة البيانات على الجهاز (نسخة الاختبار بتسمح بـrun-as)
-echo "DB-ROWS: $(adb shell run-as com.wared.app sqlite3 databases/wared.db 'select id,name,opening_balance from suppliers' 2>&1 | tr -d '\r' | head -5)"
+echo "DB-ROWS: $(adb shell "run-as com.wared.app sqlite3 databases/wared.db 'select id,name,opening_balance from suppliers;'" 2>&1 | tr -d '\r' | head -5)"
 case "$SUP" in
   *"MawridAlban"*) echo "SUPPLIER-SAVED" ;;
   *) echo "SUPPLIER-MISSING" ;;
