@@ -244,20 +244,8 @@ class _SyncScreenState extends State<SyncScreen> {
             const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: WBtn('استرجاع نسخة احتياطية',
-                  key: const Key('sync_restore'),
-                  icon: 'restore',
-                  primary: false,
-                  onPressed: _restoring ? null : _restore),
+              child: _restoreBlock(p),
             ),
-            if (_restoreMsg != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                child: Text(_restoreMsg!,
-                    key: const Key('sync_restore_msg'),
-                    textAlign: TextAlign.center,
-                    style: ts(12.5, 600, p.ink2, height: 1.6)),
-              ),
             const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -374,6 +362,36 @@ class _SyncScreenState extends State<SyncScreen> {
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+
+  /// زرار الاسترجاع ورسالته. موجود في شاشة الدخول كمان، لأن استرجاع
+  /// نسخة محفوظة على الجهاز مينفعش يكون مربوط بحساب سحابي.
+  Widget _restoreBlock(Pal p, {bool big = true}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (big)
+          WBtn('استرجاع نسخة احتياطية',
+              key: const Key('sync_restore'),
+              icon: 'restore',
+              primary: false,
+              onPressed: _restoring ? null : _restore)
+        else
+          TextButton(
+            key: const Key('sync_restore'),
+            onPressed: _restoring ? null : _restore,
+            child: Text('استرجاع نسخة احتياطية', style: ts(13.5, 600, p.acc)),
+          ),
+        if (_restoreMsg != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_restoreMsg!,
+                key: const Key('sync_restore_msg'),
+                textAlign: TextAlign.center,
+                style: ts(12.5, 600, p.ink2, height: 1.6)),
+          ),
+      ],
+    );
   }
 
   /// استرجاع نسخة: المستخدم بيختار الملف، بنتحقق منه، بنوريه هيرجع إيه،
@@ -649,7 +667,9 @@ class _SyncScreenState extends State<SyncScreen> {
                 _googleButton(p, c),
                 const SizedBox(height: 16),
                 _createToggle(p),
-                const SizedBox(height: 30),
+                const SizedBox(height: 18),
+                _restoreBlock(p, big: false),
+                const SizedBox(height: 14),
                 _legalLinks(p),
                 const SizedBox(height: 24),
               ],

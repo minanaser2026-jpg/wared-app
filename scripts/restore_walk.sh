@@ -207,6 +207,9 @@ if [ "$OK" != "1" ]; then echo "RESTORE-PROOF-FAILED (message)"; exit 1; fi
 
 echo "=== الأصناف: أصناف النسخة ظهرت؟"
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
+shot after_back
+echo "AFTER-BACK: $(texts)"
 tap_text "الأصناف"
 sleep 3
 shot items
