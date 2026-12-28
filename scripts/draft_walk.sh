@@ -60,6 +60,19 @@ raise SystemExit(1)
 PY
 }
 
+
+# ضغطة بنسبة من الشاشة (للأزرار اللي ملهاش نص، زي زر + في الشريط السفلي).
+tap_frac() {
+  local size w h x y
+  size=$(adb shell wm size 2>/dev/null | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | tail -1)
+  w=${size%x*}; h=${size#*x}
+  x=$(python3 -c "print(int($w*$1))")
+  y=$(python3 -c "print(int($h*$2))")
+  echo "TAP-FRAC $1,$2 -> $x,$y (screen ${w}x${h})"
+  adb shell input tap $x $y
+  sleep 2
+}
+
 tap_text() {
   local label="$1" c
   for i in 1 2 3 4; do
@@ -67,6 +80,7 @@ tap_text() {
     c=$(center_of "$label")
     if [ -n "$c" ]; then echo "TAP «$label» $c"; adb shell input tap $c; sleep 2; return 0; fi
     echo "MISS «$label» (محاولة $i)"
+    [ "$i" = "2" ] && { echo "SCROLL لتحت"; adb shell input swipe 540 1800 540 1100 300; sleep 1; }
     [ "$i" = "4" ] && echo "SCREEN-NOW: $(texts)"
     sleep 2
   done
@@ -98,7 +112,7 @@ echo "HOME-TEXTS: $(texts)"
 
 echo "=== [draft] فاتورة جديدة + صنف"
 tap_text "receipt_long"
-tap_text "فاتورة جديدة"
+tap_frac 0.5 0.886
 shot 02_new_invoice
 echo "NEW-TEXTS: $(texts)"
 tap_text "ابحث بالاسم أو الباركود"
