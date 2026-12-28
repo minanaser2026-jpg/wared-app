@@ -24,7 +24,7 @@ jobs:
         run: flutter pub get
 
       - name: رسم المعاينات
-        run: flutter test test/previews_render.dart -r expanded
+        run: flutter test test/previews_render.dart -r expanded --timeout 90s
 
       - name: الصور
         if: always()

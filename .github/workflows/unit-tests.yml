@@ -36,4 +36,4 @@ jobs:
           echo "ANALYZE-OK (no errors)"
 
       - name: Unit tests
-        run: flutter test $(ls test/*_test.dart | grep -v golden)
+        run: flutter test $(ls test/*_test.dart | grep -v golden) --timeout 90s

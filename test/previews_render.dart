@@ -71,8 +71,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('١ — الموردين', (tester) async {
-    await GoldenHarness.loadFonts();
-    final state = await _seed();
+    final state = (await tester.runAsync(() async {
+      await GoldenHarness.loadFonts();
+      return _seed();
+    }))!;
 
     await _boot(tester, state, const SuppliersScreen());
     await _grab(tester, '1_suppliers_list');
@@ -85,8 +87,10 @@ void main() {
   });
 
   testWidgets('٢ — الموظفين', (tester) async {
-    await GoldenHarness.loadFonts();
-    final state = await _seed();
+    final state = (await tester.runAsync(() async {
+      await GoldenHarness.loadFonts();
+      return _seed();
+    }))!;
 
     await _boot(tester, state, const EmployeesScreen());
     await _grab(tester, '2_employees_list');
@@ -99,7 +103,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    final all = await state.repo.employees();
+    final all = (await tester.runAsync(() => state.repo.employees()))!;
     final emp = all.firstWhere((e) => e.role == 'manager', orElse: () => all.first);
     await tester.tap(find.text(emp.name).first, warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 500));
@@ -109,8 +113,10 @@ void main() {
   });
 
   testWidgets('٣ — التقارير', (tester) async {
-    await GoldenHarness.loadFonts();
-    final state = await _seed();
+    final state = (await tester.runAsync(() async {
+      await GoldenHarness.loadFonts();
+      return _seed();
+    }))!;
 
     await _boot(tester, state, const ReportsScreen());
     await _grab(tester, '3_reports_profit');
@@ -118,9 +124,9 @@ void main() {
     final now = DateTime.now();
     final from = DateTime(now.year, now.month, 1);
     final to = DateTime(now.year, now.month + 1, 1);
-    final sales = await state.repo.rangeSales(from, to);
-    final profit = await state.repo.rangeProfit(from, to);
-    final items = await state.repo.items();
+    final sales = (await tester.runAsync(() => state.repo.rangeSales(from, to)))!;
+    final profit = (await tester.runAsync(() => state.repo.rangeProfit(from, to)))!;
+    final items = (await tester.runAsync(() => state.repo.items()))!;
 
     await _boot(tester, state, _MarginReport(sales: sales, profit: profit, from: from));
     await _grab(tester, '3_reports_margin');

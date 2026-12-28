@@ -12,8 +12,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('حفظ المورد من النافذة بيظهره في القائمة', (tester) async {
-    await GoldenHarness.loadFonts();
-    final (state, _, _) = await GoldenHarness.seeded();
+    final state = (await tester.runAsync(() async {
+      await GoldenHarness.loadFonts();
+      final (s, _, _) = await GoldenHarness.seeded();
+      return s;
+    }))!;
     tester.view.physicalSize = const Size(412 * 3, 915 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -42,7 +45,7 @@ void main() {
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(milliseconds: 400));
 
-    final rows = await state.repo.suppliers();
+    final rows = (await tester.runAsync(() => state.repo.suppliers()))!;
     expect(rows.length, 1, reason: 'المورد لازم يتسجل في قاعدة البيانات');
     expect(rows.single.name, 'مورد الأرز');
     expect(rows.single.phone, '01001112223');
@@ -54,8 +57,11 @@ void main() {
   });
 
   testWidgets('الرصيد الافتتاحي بيتحسب في رصيد المورد', (tester) async {
-    await GoldenHarness.loadFonts();
-    final (state, _, _) = await GoldenHarness.seeded();
+    final state = (await tester.runAsync(() async {
+      await GoldenHarness.loadFonts();
+      final (s, _, _) = await GoldenHarness.seeded();
+      return s;
+    }))!;
     tester.view.physicalSize = const Size(412 * 3, 915 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -81,10 +87,10 @@ void main() {
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(milliseconds: 400));
 
-    final rows = await state.repo.suppliers();
+    final rows = (await tester.runAsync(() => state.repo.suppliers()))!;
     expect(rows.length, 1);
     expect(rows.single.openingBalance, 15000, reason: '١٥٠ جنيه = ١٥٠٠٠ قرش');
-    final balances = await state.repo.supplierBalances();
+    final balances = (await tester.runAsync(() => state.repo.supplierBalances()))!;
     expect(balances[rows.single.id], 15000);
 
     await tester.pump(const Duration(seconds: 3));
