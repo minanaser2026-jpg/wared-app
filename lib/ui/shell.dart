@@ -125,7 +125,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   /// محاولات الفحص عند الفتح: الملف بيتخدّم من كاش، فممكن أول قراءة ترجع
   /// نسخة قديمة — بنعيد المحاولة كام مرة بدل ما الإشعار يضيع.
-  Future<void> _maybeShowUpdate({int attempts = 3}) async {
+  Future<void> _maybeShowUpdate({int attempts = 1}) async {
     debugPrint('UPDATE> check بدأ (attempts=$attempts, جاري=$_checkingUpdate)');
     if (_checkingUpdate) return;
     _checkingUpdate = true;
