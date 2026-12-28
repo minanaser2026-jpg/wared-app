@@ -199,7 +199,9 @@ sleep 3
 # فبنكتب في الحقول ١ و٢ و٣ (الاسم والتليفون والرصيد).
 fill_keep 1 "MawridAlban"
 fill_keep 2 "01001112223"
-fill_keep 3 "150"
+# الرصيد الافتتاحي اختياري — الكيبورد بيغطيه، فبنقفله الأول
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 2
 shot supplier_dialog
 tap_text "حفظ"
 sleep 3
