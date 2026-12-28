@@ -1,23 +1,30 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A1230"><title>فاتورة — وارد ون</title>
+<meta name="theme-color" content="#0A1230"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet"><title>فاتورة — وارد ون</title>
 <style>
 :root{--ink:#0B1220;--ink2:#5B6577;--ink3:#8A93A3;--line:#ECEEF3;--acc:#2549FF;--ok:#0E9F6E;--warn:#B45309;--bg:#F1F3F9}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Rubik","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
 .wrap{max-width:520px;margin:0 auto;padding:0 0 96px}
 /* ترويسة فخمة */
 .hero{position:relative;overflow:hidden;background:linear-gradient(150deg,#0A1230 0%,#16205A 42%,#2549FF 100%);color:#fff;padding:26px 18px 30px;border-radius:0 0 30px 30px}
 .hero:before{content:"";position:absolute;width:230px;height:230px;right:-70px;top:-90px;border-radius:50%;background:radial-gradient(circle,rgba(120,150,255,.55),rgba(120,150,255,0) 68%)}
 .hero:after{content:"";position:absolute;width:190px;height:190px;left:-80px;bottom:-110px;border-radius:50%;background:radial-gradient(circle,rgba(37,73,255,.45),rgba(37,73,255,0) 70%)}
 .brandline{position:relative;display:flex;align-items:center;gap:12px}
-.mark{width:56px;height:56px;border-radius:18px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:800;
-  background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.42);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 26px -14px rgba(0,0,0,.7);backdrop-filter:blur(8px)}
+.mark{width:56px;height:56px;flex:0 0 auto;display:block;background:none;border:0;box-shadow:none}
 .shop{font-size:20px;font-weight:800;margin:0;letter-spacing:-.3px}
 .sub{font-size:12.5px;color:#C3CCFF;margin:2px 0 0;word-break:break-word}
-/* علامة التوثيق: شعار تطبيق وارد ون الرسمي */
+
+/* شعار التطبيق الرسمي في مكانه (بلاطة الشعار) */
+.mark svg{width:56px;height:56px;border-radius:16px;display:block}
+/* شارة «موثّقة» النصية زي ما كانت */
+.verif{margin-inline-start:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:700;white-space:nowrap}
+
+/* ١) ختم مسنّن زي تويتر/X: ختم أزرق بحواف مسننة وعلامة صح بيضاء */
+.vmark{width:19px;height:19px;flex:0 0 auto;display:inline-block;vertical-align:-3px;margin-inline-start:7px}
+
 .official{margin-inline-start:auto;display:flex;align-items:center;gap:9px;padding:6px 10px 6px 8px;border-radius:14px;
   background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.06));
   border:1px solid rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 10px 22px -18px rgba(0,0,0,.9);
@@ -27,14 +34,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Noto
 .otext b{font-size:11px;font-weight:800;letter-spacing:.2px;color:#fff}
 .otext small{font-size:9px;color:#B9C7FF;letter-spacing:.3px}
 /* الختم والرمز الصغير جنب الإجماليات */
+
+/* ختم رسمي: حلقتين، خط واضح، علامة صح بارزة */
+.stamp{width:82px;height:82px;flex:0 0 auto;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:8px;transform:rotate(-6deg);background:
+    radial-gradient(circle at 50% 50%, #FFFFFF 0%, #FBFCFE 100%);
+  border:1.5px solid #C7CEE0;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 5.2px #DCE2EF,0 8px 18px -14px rgba(11,18,32,.6)}
+.stamp .sname{font-size:8.5px;font-weight:800;color:#3A4257;letter-spacing:.2px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
+.stamp .sline{font-size:7px;color:#8A93A3;letter-spacing:.6px;margin-top:1px}
+.stamp .scheck{margin-top:3px;width:20px;height:20px;border-radius:50%;background:#0E9F6E;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px -6px rgba(14,159,110,.9)}
+.stamp .scheck svg{width:12px;height:12px}
 .verifrow{display:flex;align-items:center;gap:12px;padding:2px 18px 14px}
-.stamp{width:74px;height:74px;flex:0 0 auto;border-radius:50%;border:1.5px dashed #C9CFE2;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;transform:rotate(-7deg);color:#8A93A3;font-size:8px;line-height:1.35;text-align:center;padding:6px;background:#FCFDFF}
-.stamp b{font-size:9px;color:#5B6577;display:block;margin-bottom:2px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stamp .ok{color:#0E9F6E;font-weight:800;font-size:11px;margin-top:2px}
-.qrbox{text-align:center}
+.qrbox{text-align:center;flex:0 0 auto}
 .qrbox img{width:58px;height:58px;display:block;border-radius:6px;background:#fff}
 .qrbox small{display:block;font-size:8.5px;color:var(--ink3);margin-top:3px}
+.verifnote{margin-inline-start:auto;text-align:left;font-size:10.5px;color:var(--ink3);max-width:132px;line-height:1.6}
 .verifnote{margin-inline-start:auto;text-align:left;font-size:10.5px;color:var(--ink3);max-width:132px;line-height:1.6}
 .numblock{position:relative;margin-top:22px;display:flex;align-items:flex-end;gap:14px}
 .numlabel{font-size:11.5px;color:#B9C4FF;margin:0}
@@ -2377,6 +2391,7 @@ var qrcode = function() {
 }));
 
 (function(){
+  var VMARK='<svg class="vmark" viewBox="0 0 24 24" aria-label="موثّق"><path fill="#2549FF" d="M12 1.6l2.35 1.9 3-.5 1.1 2.85 2.85 1.1-.5 3L22.4 12l-1.6 2.35.5 3-2.85 1.1-1.1 2.85-3-.5L12 22.4l-2.35-1.6-3 .5-1.1-2.85-2.85-1.1.5-3L1.6 12l1.6-2.35-.5-3 2.85-1.1 1.1-2.85 3 .5L12 1.6Z"/><path fill="#fff" d="m10.7 16.3-3-3 1.3-1.3 1.7 1.7 4.3-4.3 1.3 1.3-5.6 5.6Z"/></svg>';
   var app=document.getElementById('app');
 
   function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder('utf-8').decode(u);}
@@ -2426,14 +2441,10 @@ var qrcode = function() {
     }).join('');
     app.innerHTML=
     '<div class="hero anim"><div class="brandline">'+
-      '<div><h1 class="shop">'+esc(d.store)+'</h1><p class="sub">'+[esc(d.phone),esc(d.address)].filter(Boolean).join(' · ')+'</p></div>'+
-      '<div class="official" title="موثّقة بتطبيق وارد ون">'+
-        '<svg class="appicon" viewBox="0 0 108 108" aria-hidden="true">'+
-          '<rect width="108" height="108" rx="24" fill="#2549FF"/>'+
-          '<path fill="#FFFFFF" d="M39,29.5 H69 A2.5,2.5 0 0 1 71.5,32 V78.5 L67.1,75 L62.7,78.5 L58.4,75 L54,78.5 L49.6,75 L45.3,78.5 L40.9,75 L36.5,78.5 V32 A2.5,2.5 0 0 1 39,29.5 Z"/>'+
-          '<path fill="#2549FF" d="M41.5,38 H66 V42.5 H41.5 Z M41.5,47 H66 V51.5 H41.5 Z M41.5,56 H57 V60.5 H41.5 Z"/>'+
-        '</svg>'+
-        '<span class="otext"><b>موثّقة</b><small>بتطبيق وارد ون</small></span></div>'+
+      '<div class="mark"><svg viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="24" fill="#2549FF"/><path fill="#FFFFFF" d="M39,29.5 H69 A2.5,2.5 0 0 1 71.5,32 V78.5 L67.1,75 L62.7,78.5 L58.4,75 L54,78.5 L49.6,75 L45.3,78.5 L40.9,75 L36.5,78.5 V32 A2.5,2.5 0 0 1 39,29.5 Z"/><path fill="#2549FF" d="M41.5,38 H66 V42.5 H41.5 Z M41.5,47 H66 V51.5 H41.5 Z M41.5,56 H57 V60.5 H41.5 Z"/></svg></div>' +
+      '<div><h1 class="shop">'+esc(d.store)+VMARK+'</h1>'+
+        '<p class="sub">'+[esc(d.phone),esc(d.address)].filter(Boolean).join(' · ')+'</p></div>'+
+      '<span class="verif">موثّقة</span>'+
     '</div><div class="numblock"><div><p class="numlabel">رقم الفاتورة</p><p class="num">'+esc(d.num)+'</p></div>'+
       '<div class="dt">تاريخ الإصدار<b>'+esc(d.dateTxt)+'</b></div></div></div>'+
     '<div class="sheet anim d1"><div class="sheet-h"><h2>الأصناف</h2><span>'+arCount(d.items.length,'صنف واحد','صنفان','أصناف')+'</span></div>'+
@@ -2445,7 +2456,9 @@ var qrcode = function() {
         '<div class="grand"><span>الإجمالي</span><b>'+money(d.total,d.cur)+'</b></div>'+
       '</div>'+
       '<div class="verifrow">'+
-        '<div class="stamp"><b>'+esc(d.store)+'</b>تم الإصدار<div class="ok">✓</div></div>'+
+        '<div class="stamp"><span class="sname">'+esc(d.store)+'</span>'+
+          '<span class="sline">تم الإصدار</span>'+
+          '<span class="scheck"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="m6 12.5 4 4L18 8"/></svg></span></div>'+
         '<div class="qrbox"><div id="qr"></div><small>امسح للتحقق</small></div>'+
         '<div class="verifnote">افتح الفاتورة على أي موبايل بالكاميرا — البيانات كلها جوه الرابط.</div>'+
       '</div>'+
