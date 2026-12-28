@@ -31,17 +31,18 @@ void main() {
     expect(url.startsWith('https://minanaser2026-jpg.github.io/wared-app/r.html#'), true);
     final p = decode(url);
     final f = p.split('~');
-    expect(f[0], '1');
+    expect(f[0], '2');
     expect(f[1], 'بقالة النور');
     expect(f[2], '12');
     expect(f[3], '2026-12-28');
     expect(f[4], '42.11');
-    expect(f[5], '5.89');
-    expect(f[6], '48.00');
+    expect(f[5], '0.00');
+    expect(f[6], '5.89');
     expect(f[7], '48.00');
-    expect(f[8], 'paid');
-    expect(f[9], '01005551122');
-    expect(f[11], 'زيت عافية 1 لتر:1:48.00:بدون فاتورة');
+    expect(f[8], '48.00');
+    expect(f[9], 'paid');
+    expect(f[10], '01005551122');
+    expect(f[13], 'زيت عافية 1 لتر:1:48.00:بدون فاتورة');
   });
 
   test('لينك الفاتورة: من غير رقم محل بيفضل يفتح الصفحة', () {
@@ -57,8 +58,8 @@ void main() {
     );
     expect(url.contains('r.html#'), true);
     final f = decode(url).split('~');
-    expect(f[9], '');
-    expect(f[11], '');
+    expect(f[10], '');
+    expect(f[13], '');
   });
 
   test('لينك الفاتورة: الفواصل في الأسماء مابتكسرش التقسيم', () {
@@ -74,8 +75,8 @@ void main() {
       items: [(name: 'صنف: خاص', qty: 2, unitPrice: 250, note: '')],
     );
     final f = decode(url).split('~');
-    expect(f.length, 12);
+    expect(f.length, 14);
     expect(f[1].contains('~'), false);
-    expect(f[11].split(':').length, 3);
+    expect(f[13].split(':').length, 3);
   });
 }

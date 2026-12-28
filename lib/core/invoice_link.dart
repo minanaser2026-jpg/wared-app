@@ -25,20 +25,24 @@ class InvoiceLink {
     required int paidMinor,
     required String status,
     String phone = '',
+    String address = '',
+    int discountMinor = 0,
     String currency = 'ج.م',
     List<({String name, double qty, int unitPrice, String note})> items = const [],
   }) {
     final parts = <String>[
-      '1',
+      '2',
       _clean(storeName.isEmpty ? 'وارد ون' : storeName),
       _clean(invoiceNumber),
       '${issuedAt.year}-${_two(issuedAt.month)}-${_two(issuedAt.day)}',
       (subtotalMinor / 100).toStringAsFixed(2),
+      (discountMinor / 100).toStringAsFixed(2),
       (taxMinor / 100).toStringAsFixed(2),
       (totalMinor / 100).toStringAsFixed(2),
       (paidMinor / 100).toStringAsFixed(2),
       _clean(status),
       _clean(phone),
+      _clean(address),
       _clean(currency),
       items
           .map((i) =>

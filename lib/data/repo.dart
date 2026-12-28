@@ -485,6 +485,8 @@ class Repo {
           paidMinor: paidFull ? totals.totalMinor : 0,
           status: paidFull ? 'paid' : 'due',
           phone: store.phone,
+          address: store.address,
+          discountMinor: draft.discount,
           currency: profile.currencySymbol,
           items: [
             for (final l in draft.lines)

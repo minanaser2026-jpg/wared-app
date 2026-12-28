@@ -2,45 +2,155 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2549FF">
 <title>فاتورة — وارد ون</title>
-<meta name="description" content="صفحة فاتورة من تطبيق وارد ون: المحل، رقم الفاتورة، الأصناف، الضريبة، والإجمالي.">
+<meta name="description" content="فاتورة إلكترونية من وارد ون: بيانات المحل، الأصناف، الضريبة، والإجمالي.">
 <style>
-  :root { --acc:#2549FF; --ink:#0B1220; --ink2:#5B6577; --ink3:#8A93A3; --line:#ECEEF3; --bg:#F5F6F8; --ok:#0E9F6E; --warn:#B45309; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
-         line-height:1.8; font-size:15px; }
-  .wrap { max-width:520px; margin:0 auto; padding:16px 14px 40px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
-  .head { display:flex; align-items:flex-start; gap:10px; }
-  .shop { font-size:19px; font-weight:800; margin:0 0 2px; }
-  .meta { color:var(--ink2); font-size:13px; margin:0; }
-  .badge { margin-inline-start:auto; font-size:12px; font-weight:700; border-radius:999px; padding:5px 12px; white-space:nowrap; }
-  .paid { color:#065F46; background:#DCFCE7; }
-  .due { color:var(--warn); background:#FEF3C7; }
-  .row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
-  .row:last-child { border-bottom:0; }
-  .nm { flex:1; min-width:0; }
-  .nm b { display:block; font-size:14.5px; font-weight:700; }
-  .nm small { color:var(--ink3); font-size:12px; }
-  .qty { color:var(--ink2); font-size:13px; white-space:nowrap; }
-  .amt { font-weight:700; font-size:14.5px; white-space:nowrap; }
-  .tot { display:flex; justify-content:space-between; padding:6px 0; font-size:14px; color:var(--ink2); }
-  .tot.big { font-size:18px; color:var(--ink); font-weight:800; border-top:1px solid var(--line); margin-top:6px; padding-top:12px; }
-  .btn { display:block; text-align:center; background:var(--acc); color:#fff; text-decoration:none;
-         font-weight:700; font-size:16px; padding:14px; border-radius:14px; margin-top:12px; }
-  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
-  .foot { text-align:center; color:var(--ink3); font-size:12px; margin-top:14px; }
-  .err { text-align:center; padding:44px 18px; }
-  .err .ic { font-size:44px; margin-bottom:10px; }
-  .err h1 { font-size:19px; margin:0 0 6px; }
-  .err p { color:var(--ink2); margin:0; }
+  :root{
+    --acc:#2549FF; --acc2:#1B37D6; --ink:#0B1220; --ink2:#5B6577; --ink3:#8A93A3;
+    --line:#ECEEF3; --bg:#F4F6FA; --surf:#FFFFFF; --ok:#0E9F6E; --okbg:#DCFCE7;
+    --warn:#B45309; --warnbg:#FEF3C7; --part:#1D4ED8; --partbg:#DBEAFE;
+    --shadow:0 10px 30px -18px rgba(11,18,32,.45), 0 2px 8px -4px rgba(11,18,32,.12);
+    --r:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(120% 60% at 100% 0%, #E8EDFF 0%, rgba(232,237,255,0) 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic","Cairo",Tahoma,Arial,sans-serif;
+    font-size:15px;line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:14px 14px calc(28px + env(safe-area-inset-bottom))}
+
+  /* ===== ترويسة المحل ===== */
+  .hero{
+    position:relative;overflow:hidden;
+    background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);
+    color:#fff;border-radius:0 0 26px 26px;
+    padding:22px 18px 20px;margin:0 -14px 14px;
+    box-shadow:0 18px 40px -28px rgba(37,73,255,.9);
+  }
+  .hero::after{
+    content:"";position:absolute;inset:auto -40px -70px auto;width:190px;height:190px;
+    background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%);
+  }
+  .brandline{display:flex;align-items:center;gap:12px}
+  .mark{
+    width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;font-weight:800;letter-spacing:-1px;
+    backdrop-filter:blur(4px);
+  }
+  .shopname{font-size:20px;font-weight:800;margin:0;letter-spacing:-.3px}
+  .shopmeta{font-size:12.5px;color:#D9E0FF;margin:2px 0 0;word-break:break-word}
+  .tag{
+    margin-inline-start:auto;align-self:flex-start;
+    background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);
+    border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;white-space:nowrap;
+  }
+  .idline{display:flex;align-items:flex-end;gap:12px;margin-top:18px;flex-wrap:wrap}
+  .idinvoice{font-size:12px;color:#C9D3FF;margin:0}
+  .num{font-size:22px;font-weight:800;margin:0;letter-spacing:-.5px}
+  .date{margin-inline-start:auto;text-align:left;font-size:12px;color:#D9E0FF}
+  .date b{display:block;font-size:13.5px;color:#fff;font-weight:700}
+
+  /* ===== الكروت ===== */
+  .card{
+    background:var(--surf);border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;
+  }
+  .card-h{display:flex;align-items:center;gap:8px;padding:14px 16px 0}
+  .card-h h2{font-size:14px;font-weight:800;margin:0;letter-spacing:-.2px}
+  .card-h .count{margin-inline-start:auto;font-size:11.5px;font-weight:700;color:var(--ink3)}
+
+  /* جدول الأصناف */
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  thead th{
+    font-size:11px;font-weight:700;color:var(--ink3);text-align:right;
+    padding:8px 16px;border-bottom:1px solid var(--line);background:#FAFBFD;
+  }
+  thead th.c{text-align:center}
+  tbody td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:nth-child(even){background:#FCFDFF}
+  .iname{font-weight:700;font-size:14px;display:block}
+  .inote{display:block;color:var(--ink3);font-size:11.5px;margin-top:2px}
+  td.c{text-align:center;color:var(--ink2);white-space:nowrap}
+  td.t{text-align:left;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .empty{padding:22px 16px;color:var(--ink2);font-size:13.5px;text-align:center}
+
+  /* الإجماليات */
+  .sums{padding:6px 16px 14px}
+  .sum{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:13.5px;color:var(--ink2)}
+  .sum b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+  .sum.disc b{color:var(--ok)}
+  .grand{
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    margin-top:8px;padding-top:12px;border-top:1.5px dashed var(--line);
+  }
+  .grand span{font-size:14px;font-weight:700}
+  .grand b{font-size:26px;font-weight:800;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+  .grand small{font-size:13px;font-weight:700;color:var(--ink2);margin-inline-start:4px}
+
+  /* حالة الدفع */
+  .state{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:#FAFBFD}
+  .badge{font-size:12px;font-weight:800;border-radius:999px;padding:6px 13px;white-space:nowrap}
+  .b-paid{color:#065F46;background:var(--okbg)}
+  .b-due{color:var(--warn);background:var(--warnbg)}
+  .b-part{color:var(--part);background:var(--partbg)}
+  .state .left{margin-inline-start:auto;font-size:12px;color:var(--ink2)}
+  .state .left b{color:var(--ink);font-size:13px}
+
+  /* الأزرار */
+  .actions{display:flex;gap:10px;margin-bottom:12px}
+  .btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+    text-decoration:none;border-radius:16px;padding:14px 12px;font-size:15px;font-weight:800;
+    border:1px solid transparent;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 12px 26px -16px rgba(37,73,255,.95)}
+  .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:var(--shadow)}
+  .btn svg{width:19px;height:19px;flex:0 0 auto}
+
+  .foot{text-align:center;color:var(--ink3);font-size:11.5px;line-height:1.9;margin-top:6px}
+  .foot b{color:var(--ink2)}
+
+  /* دخول ناعم */
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .anim{animation:rise .42s cubic-bezier(.22,.61,.36,1) both}
+  .d1{animation-delay:.04s}.d2{animation-delay:.1s}.d3{animation-delay:.16s}.d4{animation-delay:.22s}
+  @media (prefers-reduced-motion:reduce){.anim{animation:none}}
+
+  /* الحالة الفاضية */
+  .err{padding:34px 18px;text-align:center}
+  .err .ic{
+    width:64px;height:64px;border-radius:20px;margin:0 auto 14px;
+    background:#EEF1F8;display:flex;align-items:center;justify-content:center;font-size:30px;
+  }
+  .err h1{font-size:19px;margin:0 0 6px;letter-spacing:-.3px}
+  .err p{color:var(--ink2);margin:0 auto;max-width:300px;font-size:13.5px}
+
+  /* الطباعة / حفظ PDF */
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .hero{margin:0 0 12px;border-radius:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .actions,.foot{display:none!important}
+    .card{box-shadow:none;break-inside:avoid}
+    .anim{animation:none}
+  }
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
-  <div class="card"><div class="shop">…</div><p class="meta">جارٍ فتح الفاتورة…</p></div>
+  <div class="card anim"><div class="empty">جارٍ فتح الفاتورة…</div></div>
 </div>
 
 <script>
@@ -49,11 +159,12 @@
 
   function unavailable(msg) {
     app.innerHTML =
-      '<div class="card err">' +
-      '<div class="ic">🧾</div>' +
-      '<h1>الفاتورة غير متاحة</h1>' +
-      '<p>' + (msg || 'الرابط ناقص أو مش سليم. اطلب من المحل يبعتلك الإيصال تاني.') + '</p>' +
-      '</div>';
+      '<div class="card err anim">' +
+        '<div class="ic">🧾</div>' +
+        '<h1>الفاتورة غير متاحة</h1>' +
+        '<p>' + (msg || 'الرابط ناقص أو مش سليم. اطلب من المحل يبعتلك الإيصال تاني.') + '</p>' +
+      '</div>' +
+      '<div class="foot">وارد ون · صفحة عرض فقط</div>';
   }
 
   function b64d(s) {
@@ -63,19 +174,21 @@
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder('utf-8').decode(bytes);
   }
-
   function esc(s) {
     return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-
-  function waNumber(phone) {
+  function waNumber(phone, cc) {
     var d = String(phone || '').replace(/\D/g, '');
     if (d.indexOf('00') === 0) d = d.slice(2);
-    if (d.indexOf('20') === 0 || d.indexOf('966') === 0 || d.indexOf('971') === 0) return d;
+    if (d.indexOf('20') === 0 || d.indexOf('966') === 0 || d.indexOf('971') === 0 ||
+        d.indexOf('973') === 0 || d.indexOf('965') === 0 || d.indexOf('974') === 0) return d;
     while (d.charAt(0) === '0') d = d.slice(1);
-    return '20' + d; // الافتراضي مصر — بيتبدّل لو الرقم دولي أصلًا
+    return (cc || '20') + d;
+  }
+  function money(v, cur) {
+    var n = parseFloat(v || '0') || 0;
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + cur;
   }
 
   var raw = (location.hash || '').replace(/^#/, '');
@@ -85,10 +198,20 @@
   try { p = b64d(decodeURIComponent(raw)); } catch (e) { unavailable(); return; }
 
   var f = p.split('~');
-  if (f.length < 11 || f[0] !== '1') { unavailable(); return; }
+  if (f.length < 13 || (f[0] !== '1' && f[0] !== '2')) { unavailable(); return; }
 
-  var store = f[1], num = f[2], date = f[3], sub = f[4], tax = f[5], total = f[6],
-      paid = f[7], status = f[8], phone = f[9], cur = f[10], itemsRaw = f[11] || '';
+  // الإصدار ١ كان من غير العنوان والخصم — بنقراه كمان عشان الفواتير القديمة تفتح.
+  var v2 = f[0] === '2';
+  var store = f[1], num = f[2], date = f[3], sub = f[4];
+  var disc = v2 ? f[5] : '0.00';
+  var tax = v2 ? f[6] : f[5];
+  var total = v2 ? f[7] : f[6];
+  var paid = v2 ? f[8] : f[7];
+  var status = v2 ? f[9] : f[8];
+  var phone = v2 ? f[10] : f[9];
+  var address = v2 ? f[11] : '';
+  var cur = v2 ? f[12] : f[10];
+  var itemsRaw = v2 ? f[13] : (f[11] || '');
 
   var items = itemsRaw ? itemsRaw.split(';').filter(Boolean).map(function (s) {
     var a = s.split(':');
@@ -98,36 +221,78 @@
   var rows = items.map(function (it) {
     var q = parseFloat(it.qty || '0') || 0;
     var pr = parseFloat(it.price || '0') || 0;
-    var line = (q * pr).toFixed(2);
-    return '<div class="row">' +
-      '<div class="nm"><b>' + esc(it.name) + '</b>' +
-      (it.note ? '<small>' + esc(it.note) + '</small>' : '') +
-      '<small>' + esc(it.price) + ' × ' + esc(it.qty) + '</small></div>' +
-      '<div class="amt">' + line + ' ' + esc(cur) + '</div></div>';
+    return '<tr>' +
+        '<td><span class="iname">' + esc(it.name) + '</span>' +
+          (it.note ? '<span class="inote">' + esc(it.note) + '</span>' : '') + '</td>' +
+        '<td class="c">' + esc(it.qty) + '</td>' +
+        '<td class="c">' + money(pr, cur) + '</td>' +
+        '<td class="t">' + money(q * pr, cur) + '</td>' +
+      '</tr>';
   }).join('');
 
-  var isPaid = status === 'paid';
+  var totalN = parseFloat(total || '0') || 0;
+  var paidN = parseFloat(paid || '0') || 0;
+  var stateCls = 'b-due', stateTxt = 'آجلة';
+  if (status === 'paid' || (totalN > 0 && paidN >= totalN - 0.005)) { stateCls = 'b-paid'; stateTxt = 'مدفوعة'; }
+  else if (paidN > 0) { stateCls = 'b-part'; stateTxt = 'مدفوعة جزئيًا'; }
+
+  var remaining = Math.max(0, totalN - paidN);
+  var initial = (store || 'و').trim().charAt(0) || 'و';
   var wa = phone ? waNumber(phone) : '';
   var summary = 'فاتورة ' + num + ' من ' + store + ' — الإجمالي ' + total + ' ' + cur;
+  var parts = date.split('-');
+  var dateTxt = parts.length === 3 ? (parts[2] + '/' + parts[1] + '/' + parts[0]) : date;
 
   app.innerHTML =
-    '<div class="card">' +
-      '<div class="head"><div>' +
-        '<h1 class="shop">' + esc(store) + '</h1>' +
-        '<p class="meta">فاتورة رقم ' + esc(num) + ' · ' + esc(date) + '</p>' +
-      '</div><span class="badge ' + (isPaid ? 'paid' : 'due') + '">' +
-        (isPaid ? 'مدفوعة' : 'آجلة') + '</span></div>' +
+    '<div class="hero anim">' +
+      '<div class="brandline">' +
+        '<div class="mark">' + esc(initial) + '</div>' +
+        '<div>' +
+          '<h1 class="shopname">' + esc(store) + '</h1>' +
+          '<p class="shopmeta">' + [esc(phone), esc(address)].filter(Boolean).join(' · ') + '</p>' +
+        '</div>' +
+        '<span class="tag">فاتورة</span>' +
+      '</div>' +
+      '<div class="idline">' +
+        '<div><p class="idinvoice">رقم الفاتورة</p><p class="num">' + esc(num) + '</p></div>' +
+        '<div class="date">التاريخ<b>' + esc(dateTxt) + '</b></div>' +
+      '</div>' +
     '</div>' +
-    '<div class="card">' + (rows || '<p class="meta">مفيش أصناف في الفاتورة دي.</p>') + '</div>' +
-    '<div class="card">' +
-      '<div class="tot"><span>الإجمالي قبل الضريبة</span><span>' + esc(sub) + ' ' + esc(cur) + '</span></div>' +
-      '<div class="tot"><span>الضريبة</span><span>' + esc(tax) + ' ' + esc(cur) + '</span></div>' +
-      (isPaid ? '' : '<div class="tot"><span>المدفوع</span><span>' + esc(paid) + ' ' + esc(cur) + '</span></div>') +
-      '<div class="tot big"><span>الإجمالي</span><span>' + esc(total) + ' ' + esc(cur) + '</span></div>' +
-      (wa ? '<a class="btn" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(summary) + '">تواصل مع المحل على واتساب</a>' : '') +
-      '<a class="btn ghost" href="https://wa.me/?text=' + encodeURIComponent(summary + ' — ' + location.href) + '">مشاركة الفاتورة</a>' +
+
+    '<div class="card anim d1">' +
+      '<div class="card-h"><h2>الأصناف</h2><span class="count">' +
+        (items.length ? items.length + ' صنف' : '') + '</span></div>' +
+      (items.length
+        ? '<table><thead><tr><th>الصنف</th><th class="c">الكمية</th><th class="c">السعر</th><th class="t">الإجمالي</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody></table>'
+        : '<div class="empty">مفيش أصناف مسجلة في الفاتورة دي.</div>') +
     '</div>' +
-    '<div class="foot">صفحة عرض فقط · البيانات جوه الرابط نفسه · وارد ون</div>';
+
+    '<div class="card anim d2">' +
+      '<div class="sums">' +
+        '<div class="sum"><span>الإجمالي قبل الضريبة</span><b>' + money(sub, cur) + '</b></div>' +
+        (parseFloat(disc) > 0 ? '<div class="sum disc"><span>الخصم</span><b>- ' + money(disc, cur) + '</b></div>' : '') +
+        '<div class="sum"><span>الضريبة</span><b>' + money(tax, cur) + '</b></div>' +
+        '<div class="grand"><span>الإجمالي</span><span><b>' + money(total, cur) + '</b></span></div>' +
+      '</div>' +
+      '<div class="state">' +
+        '<span class="badge ' + stateCls + '">' + stateTxt + '</span>' +
+        (stateTxt === 'آجلة' || stateTxt === 'مدفوعة جزئيًا'
+          ? '<span class="left">الباقي <b>' + money(remaining, cur) + '</b></span>'
+          : '<span class="left">تم السداد كامل</span>') +
+      '</div>' +
+    '</div>' +
+
+    '<div class="actions anim d3">' +
+      (wa ? '<a class="btn primary" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(summary) + '">' +
+        '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.5-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.1-.3 0-.5l-.7-1.6c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.4-.3.3-.9 1-.9 2.2s.9 2.5 1 2.7c.1.2 1.7 2.7 4.2 3.7 1.5.6 2.1.6 2.9.5.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3Z"/></svg>' +
+        'تواصل على واتساب</a>' : '') +
+      '<button class="btn ghost" onclick="window.print()">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 16h10v5H7z"/></svg>' +
+        'حفظ PDF</button>' +
+    '</div>' +
+
+    '<div class="foot anim d4">صفحة عرض فقط · بيانات الفاتورة جوه الرابط نفسه · <b>وارد ون</b></div>';
 })();
 </script>
 </body>
