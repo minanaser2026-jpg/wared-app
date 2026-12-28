@@ -78,6 +78,82 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
     }
   }
 
+  /// قائمة الموردين + إضافة مورد جديد بالاسم.
+  Future<void> _pickSupplier() async {
+    final app = AppScope.of(context);
+    final p = Pal.of(context);
+    final list = await app.repo.suppliers();
+    if (!mounted) return;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.surf,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+              child: Text('اختر المورد', style: ts(16, 700, p.ink)),
+            ),
+            ListTile(
+              key: const Key('supplier_none'),
+              leading: WSym('block', size: 20, color: p.ink3),
+              title: Text('بدون مورد', style: ts(14.5, 600, p.ink)),
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            for (final s in list)
+              ListTile(
+                key: Key('supplier_pick_${s.id}'),
+                leading: WAvatar(s.name),
+                title: Text(s.name, style: ts(14.5, 600, p.ink)),
+                subtitle: s.phone.isEmpty ? null : Text(s.phone, style: ts(12.5, 500, p.ink2)),
+                onTap: () => Navigator.pop(ctx, s.name),
+              ),
+            ListTile(
+              key: const Key('supplier_new'),
+              leading: WSym('add', size: 20, color: p.acc),
+              title: Text('مورد جديد', style: ts(14.5, 700, p.acc)),
+              onTap: () => Navigator.pop(ctx, '__new__'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    if (picked != '__new__') {
+      setState(() => supplier.text = picked);
+      return;
+    }
+    final nameCtrl = TextEditingController(text: supplier.text.trim());
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surf,
+        title: Text('اسم المورد', style: ts(16, 700, p.ink)),
+        content: TextField(
+          key: const Key('supplier_new_name'),
+          controller: nameCtrl,
+          autofocus: true,
+          style: ts(15, 600, p.ink),
+          decoration: const InputDecoration(hintText: 'اسم المورد'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(
+              key: const Key('supplier_new_save'),
+              onPressed: () => Navigator.pop(ctx, nameCtrl.text.trim()),
+              child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    setState(() => supplier.text = name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -97,10 +173,27 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                     child: WCard(
                       child: Column(
                         children: [
-                          TextField(
+                          // المورد بيتختار من قائمة الموردين (أو يتكتب اسم جديد)،
+                          // عشان حسابه يتحسب على مورد واحد مش على نصوص مختلفة.
+                          InkWell(
                             key: const Key('purchase_supplier'),
-                            controller: supplier,
-                            decoration: const InputDecoration(labelText: 'المورد (اختياري)'),
+                            onTap: _pickSupplier,
+                            child: InputDecorator(
+                              decoration: const InputDecoration(labelText: 'المورد (اختياري)'),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      supplier.text.trim().isEmpty
+                                          ? 'اختر موردًا'
+                                          : supplier.text.trim(),
+                                      style: ts(15, 600, supplier.text.trim().isEmpty ? p.ink3 : p.ink),
+                                    ),
+                                  ),
+                                  WSym('expand_more', size: 20, color: p.ink3),
+                                ],
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 10),
                           TextField(
