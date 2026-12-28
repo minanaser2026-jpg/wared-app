@@ -133,6 +133,15 @@ swipe_up() {
 
 version_now() { adb shell dumpsys package com.wared.app 2>/dev/null | tr -d '\r' | grep -m1 versionName | awk -F= '{print $2}' | awk '{print $1}'; }
 
+# تعبئة حقل من غير ضغط «رجوع»: زر الرجوع بيقفل النافذة المنبثقة نفسها.
+fill_keep() {
+  local idx="$1" val="$2" c
+  c=$(tap_edit "$idx")
+  if [ -z "$c" ] || [ "${c#NO-EDIT}" != "$c" ]; then echo "NO-FIELD $idx"; return 1; fi
+  adb shell input tap $c; sleep 1
+  adb shell input text "$val"; sleep 1
+}
+
 APK="$1"
 WANT_SIZE="${2:-728x1578}"
 WANT_DPI="${3:-320}"
@@ -188,9 +197,9 @@ sleep 3
 # (الكتابة العربية عادية على كيبورد الجهاز نفسه).
 # النافذة مفتوحة، وحقل البحث في الخلفية لسه في الشجرة فبياخد الفهرس صفر،
 # فبنكتب في الحقول ١ و٢ و٣ (الاسم والتليفون والرصيد).
-fill 1 "MawridAlban"
-fill 2 "01001112223"
-fill 3 "150"
+fill_keep 1 "MawridAlban"
+fill_keep 2 "01001112223"
+fill_keep 3 "150"
 shot supplier_dialog
 tap_text "حفظ"
 sleep 3
