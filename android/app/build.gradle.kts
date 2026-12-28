@@ -75,15 +75,10 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    // قراءة الباركود بموديل جوجل الموجود على الجهاز (خدمات جوجل بلاي)
-    // بدل ما الموديل يتضمّن جوه التطبيق — التطبيق بيصغر بحوالين ٧ ميجا.
-    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
 }
 
-// استبعاد الموديل المدمج اللي بتجيبعه مكتبة المسح.
-configurations.configureEach {
-    exclude(group = "com.google.mlkit", module = "barcode-scanning")
-}
+// موديل قراءة الباركود مدمج جوه التطبيق (اختيار مينا): بيشتغل على أي جهاز
+// حتى لو مفيهوش خدمات جوجل بلاي، والتكلفة حجم أكبر في التحديث مرة واحدة.
 
 flutter {
     source = "../.."
