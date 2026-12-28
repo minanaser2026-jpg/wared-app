@@ -115,22 +115,54 @@ class Updater {
   }
 
   /// أحدث إصدار منشور، أو null لو تعذّر قراءة الملف.
+  /// رابط قراءة الملف من غير كاش: واجهة جيت هاب بترجّع المحتوى الحالي
+  /// (raw.githubusercontent بيتخدّم من CDN وباراميتر عشوائي مش بينفع معاه —
+  /// شوفنا x-cache: HIT على نفس النسخة القديمة).
+  static Uri? freshUrl(String raw) {
+    final u = Uri.tryParse(raw);
+    if (u == null) return null;
+    if (u.host != 'raw.githubusercontent.com') return null;
+    final parts = u.pathSegments; // [owner, repo, branch, ...path]
+    if (parts.length < 4) return null;
+    final owner = parts[0];
+    final repo = parts[1];
+    final branch = parts[2];
+    final path = parts.sublist(3).join('/');
+    return Uri.parse(
+        'https://api.github.com/repos/$owner/$repo/contents/$path?ref=$branch');
+  }
+
   static Future<UpdateInfo?> check() async {
     try {
-      // كسر الكاش: raw.githubusercontent بيتخدّم من CDN وبيقدّم نسخة قديمة.
-      // باراميتر متغيّر كل مرة بيضمن إننا بنقرا الملف الحقيقي دلوقتي.
+      // الترتيب: واجهة جيت هاب الأول (مفيش كاش) وبعدها الملف العادي كاحتياطي.
+      final api = freshUrl(manifestUrl);
+      if (api != null) {
+        final viaApi = await _read(api, acceptRaw: true, source: 'api');
+        if (viaApi != null) return viaApi;
+      }
       final bust = DateTime.now().millisecondsSinceEpoch;
       final url = Uri.parse(manifestUrl).replace(queryParameters: {
         ...Uri.parse(manifestUrl).queryParameters,
         'v': '$bust',
       });
+      return _read(url, acceptRaw: false, source: 'raw');
+    } catch (e) {
+      debugPrint('UPDATE> فشل الفحص: $e');
+      return null;
+    }
+  }
+
+  static Future<UpdateInfo?> _read(Uri url,
+      {required bool acceptRaw, required String source}) async {
+    try {
       final r = await http.get(url, headers: {
         'cache-control': 'no-cache, no-store, max-age=0',
         'pragma': 'no-cache',
+        if (acceptRaw) 'accept': 'application/vnd.github.raw',
       }).timeout(const Duration(seconds: 20));
       // سجل التشخيص: الرابط، الحالة، الهيدرز اللي بترجع من الكاش، والقرار.
-      debugPrint('UPDATE> GET $url');
-      debugPrint('UPDATE> HTTP ${r.statusCode} age=${r.headers['age']} '
+      debugPrint('UPDATE> GET[$source] $url');
+      debugPrint('UPDATE> HTTP[$source] ${r.statusCode} age=${r.headers['age']} '
           'cache=${r.headers['cache-control']} etag=${r.headers['etag']} bytes=${r.bodyBytes.length}');
       if (r.statusCode != 200) return null;
       final map = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
