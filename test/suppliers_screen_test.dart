@@ -11,19 +11,26 @@ void main() {
     final (state, _, _) = await GoldenHarness.seeded();
 
     await tester.pumpWidget(WaredApp(state: state, home: const SuppliersScreen()));
-    await tester.pumpAndSettle();
+    // مؤشر التحميل متحرك على طول، فبنستنى زمن ثابت بدل pumpAndSettle
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     // البداية: مفيش موردين
     expect(find.text('لا موردين بعد'), findsOneWidget);
 
     // إضافة مورد برصيد افتتاحي ١٫٥٠
     await tester.tap(find.byKey(const Key('supplier_add')));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.enterText(find.byKey(const Key('supplier_name')), 'MawridAlban');
     await tester.enterText(find.byKey(const Key('supplier_phone')), '01001112223');
     await tester.enterText(find.byKey(const Key('supplier_opening')), '1.5');
     await tester.tap(find.byKey(const Key('supplier_save')));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     // اتحفظ في القاعدة
     final rows = await state.db!.query('suppliers');
