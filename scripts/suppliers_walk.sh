@@ -190,9 +190,15 @@ echo "SUPPLIERS-EMPTY: $(texts)"
 
 echo "=== إضافة مورد برصيد افتتاحي"
 # زرار الإضافة في الهيدر: بنضغطه بالاسم (person_add) مش بالنسبة،
-# عشان الإحداثيات بتختلف مع حالة الشاشة.
-tap_text "person_add" || { sleep 2; tap_text "person_add"; }
-sleep 3
+# وبنتأكد إن النافذة فتحت فعلًا قبل ما نكمل (المحاكي أحيانًا بيبلع الضغطة).
+opened=0
+for i in 1 2 3; do
+  tap_text "person_add" || true
+  sleep 3
+  if texts | grep -q "مورد جديد"; then echo "DIALOG-OPEN try=$i"; opened=1; break; fi
+  echo "DIALOG-RETRY $i"
+done
+[ "$opened" = "1" ] || { echo "DIALOG-NEVER-OPENED"; shot supplier_no_dialog; exit 1; }
 # بنكتب في الحقول بالضغط على نص كل حقل (أدق من ترتيب الحقول)
 # ملاحظة: adb input text بيكتب حروف إنجليزية بس، فاسم المورد هنا إنجليزي
 # (الكتابة العربية عادية على كيبورد الجهاز نفسه).
