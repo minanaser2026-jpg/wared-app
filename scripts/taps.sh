@@ -31,6 +31,7 @@ for step in "${STEPS[@]}"; do
     s:*) adb shell input swipe "${step#s:}" | true; sleep_for; snap "swipe" ;;
     w:*) sleep "${step#w:}"; echo "WAIT ${step#w:}";;
     b:*) adb shell input keyevent 4; sleep_for; snap "back" ;;
+    r:*) adb shell am force-stop "$PKG"; sleep 2; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "${step#r:}"; snap "restart" ;;
     *) adb shell input tap "${step/,/ }"; sleep_for; snap "tap_${step/,/_}" ;;
   esac
 done

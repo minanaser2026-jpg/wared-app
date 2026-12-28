@@ -47,8 +47,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('UPDATE> trigger=initState mounted=$mounted');
       if (!mounted) return;
       if (AppScope.of(context).store.name.isEmpty) {
+        debugPrint('UPDATE> trigger=initState محلش فاضي — أونبوردنج');
         Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => const OnboardingScreen()));
         return;
@@ -71,6 +73,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (AppScope.of(context).store.name.isEmpty) return;
     _updateCheckedAfterSetup = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('UPDATE> trigger=afterSetup mounted=$mounted');
       if (mounted) _maybeShowUpdate();
     });
   }
@@ -100,6 +103,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     // رجوع التطبيق للمقدمة = «فتح التطبيق» برضه: مزامنة تلقائية لو مفعّلة،
     // وفحص تحديث تاني — الملف بيتغيّر والنسخة الجديدة لازم تبان لوحدها.
     if (state == AppLifecycleState.resumed) {
+      debugPrint('UPDATE> trigger=resume');
       _maybeAutoSync();
       _maybeShowUpdate();
     }
@@ -122,10 +126,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// محاولات الفحص عند الفتح: الملف بيتخدّم من كاش، فممكن أول قراءة ترجع
   /// نسخة قديمة — بنعيد المحاولة كام مرة بدل ما الإشعار يضيع.
   Future<void> _maybeShowUpdate({int attempts = 3}) async {
+    debugPrint('UPDATE> check بدأ (attempts=$attempts, جاري=$_checkingUpdate)');
     if (_checkingUpdate) return;
     _checkingUpdate = true;
     try {
-      if (await Updater.installedFromPlay()) return;
+      final fromPlay = await Updater.installedFromPlay();
+      debugPrint('UPDATE> fromPlay=$fromPlay mounted=$mounted');
+      if (fromPlay) return;
       UpdateInfo? info;
       for (var i = 0; i < attempts; i++) {
         info = await Updater.check();
@@ -139,8 +146,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       final upd = found!;
       final skipped = await Updater.skippedVersion();
       debugPrint('UPDATE> متخطّى=$skipped');
-      if (skipped == upd.version) return;
-      if (!mounted) return;
+      debugPrint('UPDATE> قرار=عرض الشيت (${upd.version})');
+      if (skipped == upd.version) {
+        debugPrint('UPDATE> قرار=متخطّى ($skipped)');
+        return;
+      }
+      if (!mounted) {
+        debugPrint('UPDATE> قرار=مفيش context');
+        return;
+      }
       await showUpdateNotice(
         context,
         upd,
