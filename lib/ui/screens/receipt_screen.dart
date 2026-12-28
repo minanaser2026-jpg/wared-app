@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app.dart';
 import '../../services/exports.dart';
 import '../../core/format.dart';
+import '../../core/invoice_link.dart';
 import '../../main.dart' show kWalkMode;
 import '../../services/escpos.dart';
 import '../../services/printer.dart';
@@ -33,6 +34,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   final GlobalKey _paperKey = GlobalKey();
   bool _exporting = false;
   bool _printing = false;
+  bool _qrLogged = false;
 
   @override
   void initState() {
@@ -60,6 +62,35 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     const paper = Color(0xFFFFFFFF);
     const inkColor = Color(0xFF0B1220);
     const dim = Color(0xFF5B6577);
+
+    // رمز الإيصال: لو الفاتورة قديمة ورمزها المتخزن مش لينك، بنولّد لينك صفحة
+    // الفاتورة من بيانات الفاتورة نفسها وقت العرض — من غير ما نلمس المتخزن.
+    final qrData = i == null
+        ? ''
+        : (i.qr.startsWith('http')
+            ? i.qr
+            : InvoiceLink.build(
+                storeName: store.name.isEmpty ? 'وارد ون' : store.name,
+                invoiceNumber: i.seq.toString(),
+                issuedAt: i.issuedAt,
+                subtotalMinor: i.subtotal,
+                taxMinor: i.tax,
+                totalMinor: i.total,
+                paidMinor: i.paid,
+                status: i.status,
+                phone: store.phone,
+                address: store.address,
+                discountMinor: i.discount,
+                currency: prof.currencySymbol,
+                items: [
+                  for (final l in lines)
+                    (name: l.name, qty: l.qty, unitPrice: l.unitPrice, note: l.note),
+                ],
+              ));
+    if (qrData.isNotEmpty && !_qrLogged) {
+      _qrLogged = true;
+      debugPrint('RECEIPT-QR> ${qrData.replaceAll("\n", " | ")}');
+    }
 
     return Scaffold(
       backgroundColor: Pal.of(context).bg,
@@ -197,8 +228,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      if (i.qr.isNotEmpty)
-                        QrImageView(data: i.qr, size: 74, backgroundColor: paper, padding: EdgeInsets.zero),
+                      if (qrData.isNotEmpty)
+                        QrImageView(data: qrData, size: 74, backgroundColor: paper, padding: EdgeInsets.zero),
                       const SizedBox(height: 10),
                       // سطر واحد كبير بدل سطرين صغيرين: على ورق ٥٨ مم الحروف
                       // الصغيرة بتطلع غير مقروءة على الطابعة الحرارية.

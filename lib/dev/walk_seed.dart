@@ -43,6 +43,32 @@ class WalkSeed {
       lines: [InvoiceLine(itemId: oil, name: 'زيت عافية 1 لتر', qty: 4, unitPrice: 4800)],
     ));
 
+    // فاتورة قديمة اتسجلت قبل ما رمز الإيصال يتحول للينك: رمزها القديم (TLV/Base64)
+    // متخزن في القاعدة زي ما هو، ودي اللي بنثبت إن العرض الجديد بيحوّلها للينك.
+    final legacy = Invoice(
+      storeId: store.id,
+      seq: 900,
+      customerName: 'عميل قديم',
+      issuedAt: DateTime.now(),
+      subtotal: 10000,
+      tax: 1400,
+      total: 11400,
+      paid: 11400,
+      status: 'paid',
+      paymentMethod: 'cash',
+      qr: 'AQtNb2JpbGVnVXNlcgEUMjAyNi0xMi0yOFQwMDowMDowMFoFMTE0LjAwBTE0LjAw',
+    );
+    final legacyId = await db.insert('invoices', legacy.toMap());
+    await db.insert('invoice_lines', {
+      'invoice_id': legacyId,
+      'item_id': oil,
+      'name': 'زيت عافية 1 لتر',
+      'qty': 2.0,
+      'unit_price': 5000,
+      'line_total': 10000,
+      'note': '',
+    });
+
     await state.init();
   }
 }
