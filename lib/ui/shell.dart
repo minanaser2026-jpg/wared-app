@@ -151,10 +151,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         debugPrint('UPDATE> قرار=متخطّى ($skipped)');
         return;
       }
-      if (!mounted) {
-        debugPrint('UPDATE> قرار=مفيش context');
+      if (!mounted || Updater.noticeShown) {
+        debugPrint('UPDATE> قرار=متخطّى (الشيت اتعرض من الجذر)');
         return;
       }
+      Updater.noticeShown = true;
       await showUpdateNotice(
         context,
         upd,

@@ -8,6 +8,10 @@ import 'core/format.dart';
 import 'core/tax.dart';
 import 'data/db.dart';
 import 'services/system_insets.dart';
+import 'services/updater.dart';
+import 'ui/screens/update_screen.dart';
+import 'ui/widgets/update_notice.dart';
+
 import 'data/models.dart';
 import 'data/repo.dart';
 import 'services/country_detect.dart';
@@ -201,18 +205,69 @@ class AppScope extends InheritedNotifier<AppState> {
   }
 }
 
-class WaredApp extends StatelessWidget {
+class WaredApp extends StatefulWidget {
   final AppState state;
   final Widget? home;
   const WaredApp({super.key, required this.state, this.home});
+  @override
+  State<WaredApp> createState() => _WaredAppState();
+}
+
+/// مفتاح التنقل العام: بنستخدمه لعرض شيت التحديث من جذر التطبيق،
+/// عشان يشتغل مهما كانت الشاشة اللي مفتوحة وقت الفحص.
+final GlobalKey<NavigatorState> appNavKey = GlobalKey<NavigatorState>();
+
+class _WaredAppState extends State<WaredApp> {
+  @override
+  void initState() {
+    super.initState();
+    // فحص التحديث من الجذر بعد أول فريم — مستقل عن أي شاشة.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      debugPrint('UPDATE> trigger=root mounted=$mounted');
+      final ctx = appNavKey.currentContext;
+      debugPrint('UPDATE> root context=${ctx == null ? 'null' : 'ok'}');
+      if (ctx == null || !mounted) return;
+      try {
+        final info = await Updater.check();
+        if (info == null || !info.isNewer || (!info.hasPatch && !info.hasApk)) {
+          debugPrint('UPDATE> root: مفيش أحدث');
+          return;
+        }
+        final skipped = await Updater.skippedVersion();
+        debugPrint('UPDATE> root: أحدث=${info.version} متخطّى=$skipped');
+        if (skipped == info.version) return;
+        if (!mounted || Updater.noticeShown) return;
+        Updater.noticeShown = true;
+        await showUpdateNotice(
+          ctx,
+          info,
+          onNow: () {
+            Navigator.of(ctx).pop();
+            Navigator.of(ctx).push(MaterialPageRoute(
+                builder: (_) => const UpdateScreen(autoStart: true)));
+          },
+          onLater: () {
+            Updater.skipVersion(info.version);
+            Navigator.of(ctx).pop();
+          },
+        );
+        debugPrint('UPDATE> root: الشيت اتعرض');
+      } catch (e) {
+        debugPrint('UPDATE> root فشل: $e');
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     return AppScope(
       state: state,
       child: AnimatedBuilder(
         animation: state,
         builder: (context, _) => MaterialApp(
+          navigatorKey: appNavKey,
           scaffoldMessengerKey: appMessengerKey,
           title: 'وارد ون',
           debugShowCheckedModeBanner: false,
@@ -230,7 +285,7 @@ class WaredApp extends StatelessWidget {
             textDirection: TextDirection.rtl,
             child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: child!),
           ),
-          home: home ?? const LaunchScreen(),
+          home: widget.home ?? const LaunchScreen(),
         ),
       ),
     );

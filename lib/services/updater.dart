@@ -29,6 +29,9 @@ class Updater {
 
   static const MethodChannel _ch = MethodChannel('wared/installer');
 
+  /// الشيت اتعرض في الجلسة دي — عشان ما يتعرضش مرتين من مكانين.
+  static bool noticeShown = false;
+
   /// هل التطبيق متثبّت من جوجل بلاي؟ لو آه، التحديث الذاتي بيتوقف خالص.
   static Future<bool> installedFromPlay() async {
     try {
