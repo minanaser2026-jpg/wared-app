@@ -10,6 +10,7 @@ import '../widgets.dart';
 import 'sync_screen.dart';
 import 'audit_screen.dart';
 import 'customers_screen.dart';
+import 'suppliers_screen.dart';
 import 'employees_screen.dart';
 import 'expenses_screen.dart';
 import 'notifications_screen.dart';
@@ -179,6 +180,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const CustomersScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'local_shipping',
+                      key: const Key('settings_suppliers'),
+                      title: 'الموردين',
+                      subtitle: 'الموردين وأرصدتهم ومشترياتك منهم',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const SuppliersScreen())),
                     ),
                     const WDivider(),
                     SRow(
