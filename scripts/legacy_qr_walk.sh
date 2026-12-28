@@ -178,6 +178,11 @@ if [ -n "$PAGE" ]; then
   sleep 8
   shot 06_page
   echo "PAGE-TEXTS: $(texts)"
+  # ننزل لحد الرمز في الصفحة عشان يبان كامل ونتأكد إنه مقروء
+  adb shell input swipe 360 1000 360 300 300; sleep 2
+  adb shell input swipe 360 1000 360 400 300; sleep 2
+  shot 06b_page_qr
+  echo "PAGE-QR-TEXTS: $(texts)"
   adb shell input keyevent 4
 fi
 ls -l screenshots/
