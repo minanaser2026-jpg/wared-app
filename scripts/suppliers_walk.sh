@@ -184,18 +184,10 @@ echo "=== إضافة مورد برصيد افتتاحي"
 tap_frac 10 9
 sleep 3
 # بنكتب في الحقول بالضغط على نص كل حقل (أدق من ترتيب الحقول)
-type_into() {
-  local label="$1" val="$2"
-  tap_text "$label" || return 1
-  sleep 1
-  adb shell input text "$val"
-  sleep 1
-  adb shell input keyevent 4 >/dev/null 2>&1
-  sleep 1
-}
-type_into "اسم المورد" "مورد الألبان"
-type_into "رقم الهاتف" "01001112223"
-type_into "رصيد افتتاحي" "150"
+# النافذة مفتوحة: الحقول هي حقول الإدخال الظاهرة (الخلفية مستبعدة من الشجرة)
+fill 0 "مورد الألبان"
+fill 1 "01001112223"
+fill 2 "150"
 shot supplier_dialog
 tap_text "حفظ"
 sleep 3
