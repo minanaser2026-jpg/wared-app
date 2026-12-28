@@ -34,6 +34,10 @@ class AppState extends ChangeNotifier {
   /// حالة المزامنة الظاهرة في الواجهة (تسجيل الدخول، آخر مزامنة، العمليات المعلقة).
   late SyncController sync;
 
+  /// بيزيد لما بيانات المحل تتغيّر من برّه الشاشات (استرجاع نسخة)، عشان
+  /// التابات المفتوحة تقرا تاني بدل ما تفضل على بيانات قديمة.
+  int dataVersion = 0;
+
   Future<void> init({Database? database}) async {
     db = database ?? await Db.instance();
     store = await Repo.loadStore(db!);
@@ -146,6 +150,7 @@ class AppState extends ChangeNotifier {
   Future<void> reloadAfterRestore() async {
     store = await Repo.loadStore(db!);
     repo = Repo(db!, store);
+    dataVersion++;
     notifyListeners();
   }
 }

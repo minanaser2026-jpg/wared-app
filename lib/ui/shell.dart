@@ -233,7 +233,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     // متابعة حالة التطبيق هنا كمان: أي تغيير في بيانات المحل لازم يعيد بناء
     // الشل وكل تاباته (الرئيسية أولهم) على طول.
-    AppScope.watch(context);
+    final app = AppScope.watch(context);
     final pages = [
       HomeScreen(onNavigate: go),
       InvoicesScreen(key: _invoicesKey, onNavigate: go),
@@ -254,7 +254,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           height: _navH,
           child: Builder(builder: (ctx) {
             WidgetsBinding.instance.addPostFrameCallback((_) => _measureNav());
-            return IndexedStack(index: _i, children: pages);
+            // مفتاح بإصدار البيانات: استرجاع نسخة بيعيد بناء التابات فتقرا
+            // البيانات الجديدة بدل ما تفضل زي ما كانت.
+            return KeyedSubtree(
+              key: ValueKey<int>(app.dataVersion),
+              child: IndexedStack(index: _i, children: pages),
+            );
           }),
         ),
         bottomNavigationBar: KeyedSubtree(

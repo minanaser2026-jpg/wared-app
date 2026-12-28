@@ -224,4 +224,21 @@ case "$ITEMS" in
   *) echo "ITEM-MISSING زيت" ;;
 esac
 
-if [ "$OK" = "1" ]; then echo "RESTORE-PROOF-OK"; else echo "RESTORE-PROOF-FAILED"; exit 1; fi
+echo "=== بعد قفل التطبيق وفتحه تاني: البيانات باقية؟"
+adb shell am force-stop com.wared.app >/dev/null 2>&1; sleep 3
+adb shell am start -W -n com.wared.app/.MainActivity >/dev/null 2>&1; sleep 12
+tap_text "الأصناف"
+sleep 3
+shot items_relaunch
+ITEMS2="$(texts)"
+echo "ITEMS-RELAUNCH: $ITEMS2"
+R1=0; R2=0
+case "$ITEMS" in *"أرز"*) R1=1 ;; esac
+case "$ITEMS2" in *"أرز"*) R2=1 ;; esac
+
+if [ "$OK" = "1" ] && [ "$R1" = "1" ] && [ "$R2" = "1" ]; then
+  echo "RESTORE-PROOF-OK"
+else
+  echo "RESTORE-PROOF-FAILED (message=$OK now=$R1 after_relaunch=$R2)"
+  exit 1
+fi
