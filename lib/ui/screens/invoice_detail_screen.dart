@@ -177,22 +177,35 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 ],
               ),
             ),
+            // تلات أزرار في صف واحد: على شاشة ضيقة (360dp) النص كان بيتقص
+            // («الإيصا…»)، فقلّلنا الهامش الداخلي وحجم الأيقونة والأزرار بقت
+            // أعرض شوية للزرار الأساسي، والصف بيقعد فوق شريط النظام بالهامش الكامل.
             BottomBar(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Row(
                 children: [
                   Expanded(
                     child: WBtn('إرجاع',
-                        primary: false, onPressed: i.status == 'returned' ? null : () => _return(i)),
+                        primary: false,
+                        height: 52,
+                        pad: 10,
+                        onPressed: i.status == 'returned' ? null : () => _return(i)),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: WBtn('نسخ', primary: false, icon: 'content_copy',
+                    child: WBtn('نسخ',
+                        primary: false,
+                        height: 52,
+                        pad: 10,
+                        icon: 'content_copy',
                         onPressed: () => _duplicate(lines)),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
-                    flex: 13 ~/ 10,
+                    flex: 14 ~/ 10,
                     child: WBtn('الإيصال',
+                        height: 52,
+                        pad: 10,
                         icon: 'receipt',
                         onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => ReceiptScreen(invoiceId: i.id)))),

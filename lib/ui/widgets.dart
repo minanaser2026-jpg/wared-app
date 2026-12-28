@@ -224,8 +224,17 @@ class WBtn extends StatelessWidget {
   final String? icon;
   final double height;
   final bool expand;
+
+  /// هامش داخلي أفقي — بينقص في الصفوف اللي فيها أكتر من زرار على شاشة ضيقة.
+  final double pad;
   const WBtn(this.label,
-      {super.key, this.onPressed, this.primary = true, this.icon, this.height = 56, this.expand = true});
+      {super.key,
+      this.onPressed,
+      this.primary = true,
+      this.icon,
+      this.height = 56,
+      this.expand = true,
+      this.pad = 18});
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +244,7 @@ class WBtn extends StatelessWidget {
     final fg = primary ? p.accInk : p.ink;
     final child = Container(
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      padding: EdgeInsets.symmetric(horizontal: pad),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(height <= 48 ? T.rBtnSm : T.rBtn),
@@ -249,7 +258,10 @@ class WBtn extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (icon != null) ...[WSym(icon!, size: 24, color: fg), const SizedBox(width: 10)],
+          if (icon != null) ...[
+            WSym(icon!, size: height <= 52 ? 20 : 24, color: fg),
+            SizedBox(width: height <= 52 ? 6 : 10)
+          ],
           Flexible(child: Text(label, style: ts(height <= 48 ? 14 : 16, 600, fg), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ],
       ),
