@@ -123,27 +123,24 @@ T=$(texts); echo "DETAIL-TEXTS: $T"
 check "$T" "الإيصال"
 check "$T" "نسخ"
 
-echo "=== [41] ملاحظة على سطر: فاتورة جديدة ← صنف ← تعديل السطر"
-back
-sleep 2
-tap_frac 0.5 0.886
-sleep 2
-tap_text "ابحث بالاسم أو الباركود"
-sleep 2
-tap_text "زيت عافية 1 لتر"
-sleep 2
+echo "=== [41] ملاحظة على سطر: من شاشة الفاتورة ← «نسخ» ← تعديل السطر"
+# «نسخ» بيفتح فاتورة جديدة بنفس الأصناف — أوثق من زر + في الشريط السفلي.
+tap_text "نسخ"
+sleep 3
+shot 03_new_invoice
+echo "NEW-TEXTS: $(texts)"
 tap_text "زيت عافية 1 لتر"
 sleep 3
-shot 03_line_sheet
+shot 04_line_sheet
 echo "SHEET-TEXTS: $(texts)"
 tap_text "ملاحظة على السطر"
 sleep 1
 adb shell input text "2 kilo"
 sleep 1
-shot 04_note_typed
+shot 05_note_typed
 tap_text "حفظ"
 sleep 3
-shot 05_line_with_note
+shot 06_line_with_note
 T=$(texts); echo "LINE-TEXTS: $T"; check "$T" "2 kilo"
 
 echo "=== [41] مراجعة وحفظ ثم الإيصال"
@@ -151,11 +148,11 @@ tap_text "مراجعة الفاتورة"
 sleep 2
 tap_text "حفظ الفاتورة"
 sleep 5
-shot 06_saved
+shot 07_saved
 echo "SAVED-TEXTS: $(texts)"
 tap_text "الإيصال الحراري"
 sleep 4
-shot 07_receipt
+shot 08_receipt
 T=$(texts); echo "RECEIPT-TEXTS: $T"; check "$T" "2 kilo"
 
 echo "=== LOG ==="
