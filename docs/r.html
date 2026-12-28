@@ -186,6 +186,9 @@
     while (d.charAt(0) === '0') d = d.slice(1);
     return (cc || '20') + d;
   }
+  function arCount(n, one, two, many) {
+    return n === 1 ? one : (n === 2 ? two : n + ' ' + many);
+  }
   function money(v, cur) {
     var n = parseFloat(v || '0') || 0;
     return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + cur;
@@ -262,7 +265,7 @@
 
     '<div class="card anim d1">' +
       '<div class="card-h"><h2>الأصناف</h2><span class="count">' +
-        (items.length ? items.length + ' صنف' : '') + '</span></div>' +
+        (items.length ? arCount(items.length, 'صنف واحد', 'صنفان', 'أصناف') : '') + '</span></div>' +
       (items.length
         ? '<table><thead><tr><th>الصنف</th><th class="c">الكمية</th><th class="c">السعر</th><th class="t">الإجمالي</th></tr></thead>' +
           '<tbody>' + rows + '</tbody></table>'
