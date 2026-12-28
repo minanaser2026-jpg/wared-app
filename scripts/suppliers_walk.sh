@@ -207,7 +207,8 @@ shot supplier_dialog
 adb logcat -c >/dev/null 2>&1
 tap_text "حفظ"
 sleep 4
-echo "SAVE-LOGCAT: $(adb logcat -d -t 400 2>/dev/null | grep -iE 'flutter|sqlite|exception|fatal' | tail -12 | tr '\n' '|')"
+echo "SAVE-LOGCAT: $(adb logcat -d -t 800 2>/dev/null | grep -E 'SUPPLIER>|flutter|sqlite|Exception|FATAL' | tail -20 | tr '\n' '|')"
+echo "DB-FILES: $(adb shell run-as com.wared.app ls -l databases 2>&1 | tr -d '\r' | tr '\n' ' ')"
 shot supplier_saved
 SUP="$(texts)"
 echo "SUPPLIERS-SCREEN: $SUP"

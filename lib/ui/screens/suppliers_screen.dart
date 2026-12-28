@@ -187,18 +187,29 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
         ],
       ),
     );
+    // ignore: avoid_print
+    print('SUPPLIER> dialog ok=$ok name="${name.text}" phone="${phone.text}"');
     if (ok != true || name.text.trim().isEmpty) return;
     final openingMinor =
         ((double.tryParse(opening.text.trim().replaceAll(',', '.')) ?? 0) * 100).round();
-    await app.repo.saveSupplier(Supplier(
-      id: supplier?.id ?? 0,
-      storeId: app.store.id,
-      name: name.text.trim(),
-      phone: phone.text.trim(),
-      note: supplier?.note ?? '',
-      openingBalance: openingMinor,
-      createdAt: supplier?.createdAt,
-    ));
+    try {
+      final id = await app.repo.saveSupplier(Supplier(
+        id: supplier?.id ?? 0,
+        storeId: app.store.id,
+        name: name.text.trim(),
+        phone: phone.text.trim(),
+        note: supplier?.note ?? '',
+        openingBalance: openingMinor,
+        createdAt: supplier?.createdAt,
+      ));
+      // ignore: avoid_print
+      print('SUPPLIER> saved id=$id store=${app.store.id} opening=$openingMinor');
+    } catch (e, st) {
+      // ignore: avoid_print
+      print('SUPPLIER> save failed: $e\n$st');
+    }
     await _load();
+    // ignore: avoid_print
+    print('SUPPLIER> reloaded count=${list.length}');
   }
 }
