@@ -34,11 +34,15 @@ jobs:
       - name: تنزيل النسخة المنشورة
         run: |
           TAG="${{ inputs.tag }}"
-          VER="${TAG#v}"; VER="${VER%-*}"
+          VER="${TAG#v}"
           mkdir -p out
           curl -sL -o out/app.apk "https://github.com/${{ github.repository }}/releases/download/$TAG/wared-$VER-x86_64.apk"
           ls -l out/app.apk
           file out/app.apk
+          case "$(file -b out/app.apk)" in
+            *Zip*|*APK*) echo "APK ok" ;;
+            *) echo "التنزيل مش APK"; exit 1 ;;
+          esac
       - name: الفحص على المحاكي
         uses: reactivecircus/android-emulator-runner@v2
         with:
