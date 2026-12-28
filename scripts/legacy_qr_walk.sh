@@ -153,3 +153,14 @@ PDF=$(adb shell 'find /sdcard/Download -type f -name "*.pdf" | tail -1' | tr -d 
 echo "PDF-PATH: $PDF"
 if [ -n "$PDF" ]; then adb pull "$PDF" screenshots/receipt.pdf 2>&1 | tail -2; fi
 ls -l screenshots/
+
+echo "=== [42] صفحة الفاتورة على المتصفح بدقة الجهاز نفسها (720x1280)"
+PAGE=$(adb logcat -d | grep -a "RECEIPT-QR>" | tail -1 | sed 's/.*RECEIPT-QR> //' | tr -d '\r')
+echo "PAGE-URL: ${PAGE:0:90}..."
+if [ -n "$PAGE" ]; then
+  adb shell am start -a android.intent.action.VIEW -d "$PAGE" >/dev/null 2>&1
+  sleep 12
+  shot 06_page
+  adb shell input keyevent 4
+fi
+ls -l screenshots/
