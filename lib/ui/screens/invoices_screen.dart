@@ -160,7 +160,8 @@ class InvoicesScreenState extends State<InvoicesScreen> {
                       children: [
                         Text('مسودات محفوظة', style: ts(14.5, 700, p.ink)),
                         const Spacer(),
-                        WPill('${iso('${drafts.length}')} مسودة', kind: PillKind.warn),
+                        WPill(_arCount(drafts.length, 'مسودة واحدة', 'مسودتان', 'مسودات'),
+                            kind: PillKind.warn),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -171,7 +172,7 @@ class InvoicesScreenState extends State<InvoicesScreen> {
                         iconKind: PillKind.warn,
                         title: drafts[i].customerName,
                         subtitle:
-                            '${iso('${drafts[i].lines.length}')} أصناف · ${arTime(drafts[i].updatedAt)}',
+                            '${_arCount(drafts[i].lines.length, 'صنف واحد', 'صنفان', 'أصناف')} · ${arTime(drafts[i].updatedAt)}',
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -289,6 +290,10 @@ class InvoicesScreenState extends State<InvoicesScreen> {
       ),
     );
   }
+
+  /// عدّ عربي مظبوط: واحد/اتنين/جمع — «1 أصناف» غلط.
+  String _arCount(int n, String one, String two, String many) =>
+      n == 1 ? one : (n == 2 ? two : '${iso('$n')} $many');
 
   /// بنفتح المسودة في شاشة الفاتورة بنفس أصنافها وخصمها.
   Future<void> _resumeDraft(InvoiceDraftRow d) async {

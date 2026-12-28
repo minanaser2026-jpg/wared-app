@@ -142,14 +142,20 @@ sleep 2
 shot 07_review
 echo "REVIEW-TEXTS: $(texts)"
 tap_text "حفظ الفاتورة"
-sleep 4
+sleep 5
 shot 08_saved
 echo "SAVED-TEXTS: $(texts)"
-back
+# شاشة «تم حفظ الفاتورة» — بنرجع منها للفواتير عشان نتأكد إن المسودة اتشالت
+tap_text "العودة إلى الرئيسية"
+sleep 3
+tap_text "receipt_long"
 sleep 3
 shot 09_back_to_list
 T=$(texts); echo "LIST-TEXTS: $T"
 if echo "$T" | grep -q "مسودات محفوظة"; then echo "CHECK-FAIL المسودة لسه موجودة بعد الحفظ"; else echo "CHECK-OK المسودة اتشالت بعد ما الفاتورة اتسجلت"; fi
+check "$T" "فاتورة 2"
+echo "DRAFT-LOG:"
+adb logcat -d | grep -a "DRAFT>" | tail -8
 echo "--- مسودات في القاعدة:"
 adb shell 'run-as com.wared.app ls -l databases 2>/dev/null' | tail -5
 
