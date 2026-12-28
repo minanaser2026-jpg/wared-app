@@ -137,6 +137,12 @@ tap_text "الإيصال"
 sleep 3
 shot 04_legacy_receipt
 echo "RECEIPT-TEXTS: $(texts)"
+# آخر الشاشة: لازم سطر «امسح الرمز…» يبان كامل وفوق شريط النظام بمسافة.
+adb shell input swipe 360 1000 360 300 300; sleep 2
+adb shell input swipe 360 1000 360 300 300; sleep 2
+shot 04b_receipt_bottom
+echo "RECEIPT-BOTTOM-TEXTS: $(texts)"
+adb shell input swipe 360 400 360 1000 300; sleep 1
 
 echo "=== [42] سطور الرمز من التطبيق نفسه"
 adb logcat -d | grep -a "RECEIPT-QR>" | tail -3
