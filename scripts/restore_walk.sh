@@ -178,7 +178,8 @@ sleep 6
 shot home
 
 echo "=== الإعدادات ← المزامنة السحابية"
-tap_frac 10 9
+# زرار الإعدادات له اسم ظاهر، وبنرجع لضغطة بالنسبة لو الاسم مش موجود
+if ! tap_text "الإعدادات"; then tap_frac 10 9; fi
 sleep 3
 tap_text "المزامنة السحابية" || { swipe_up; tap_text "المزامنة السحابية"; }
 sleep 3
