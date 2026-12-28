@@ -113,7 +113,8 @@ fill() {
 
 tap_frac() {
   local fx="$1" fy="$2" size w h
-  size=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}')
+  # آخر سطر في wm size هو المقاس الفعلي (Override) لو فيه تغيير للمقاس
+  size=$(adb shell wm size 2>/dev/null | tr -d '\r' | tail -1 | awk -F': ' '{print $2}')
   w=$(echo "$size" | cut -dx -f1); h=$(echo "$size" | cut -dx -f2)
   local x=$(( ${w%.*} * fx / 100 )) y=$(( ${h%.*} * fy / 100 ))
   echo "TAP frac($fx,$fy) -> $x $y"
