@@ -117,33 +117,55 @@ class Updater {
     }
   }
 
+  /// رابط قراءة الملف من غير كاش: واجهة جيت هاب بترجّع المحتوى الحالي.
+  /// (raw.githubusercontent بيتخدّم من CDN وباراميتر عشوائي مش بينفع معاه —
+  /// شوفنا x-cache: HIT على نفس النسخة القديمة بنفس الـetag.)
+  static Uri? freshUrl(String raw) {
+    final u = Uri.tryParse(raw);
+    if (u == null || u.host != 'raw.githubusercontent.com') return null;
+    final parts = u.pathSegments; // [owner, repo, branch, ...path]
+    if (parts.length < 4) return null;
+    return Uri.parse('https://api.github.com/repos/${parts[0]}/${parts[1]}'
+        '/contents/${parts.sublist(3).join('/')}?ref=${parts[2]}');
+  }
+
   /// أحدث إصدار منشور، أو null لو تعذّر قراءة الملف.
-  /// نفس منطق 1.0.9 (32) بالظبط — آخر نسخة كانت شاشة الإعدادات فيها
-  /// بتلاقي الإصدارات الجديدة — مع سطور لوج للتشخيص بس.
+  /// الترتيب: واجهة جيت هاب (مفيش كاش خالص) → الملف العادي بكسر كاش كاحتياطي.
   static Future<UpdateInfo?> check() async {
+    final api = freshUrl(manifestUrl);
+    if (api != null) {
+      final viaApi = await _read(api, acceptRaw: true, source: 'api');
+      if (viaApi != null) return viaApi;
+    }
+    final bust = DateTime.now().millisecondsSinceEpoch;
+    final url = Uri.parse(manifestUrl).replace(queryParameters: {
+      ...Uri.parse(manifestUrl).queryParameters,
+      'v': '$bust',
+    });
+    return _read(url, acceptRaw: false, source: 'raw');
+  }
+
+  static Future<UpdateInfo?> _read(Uri url,
+      {required bool acceptRaw, required String source}) async {
     try {
-      final bust = DateTime.now().millisecondsSinceEpoch;
-      final url = Uri.parse(manifestUrl).replace(queryParameters: {
-        ...Uri.parse(manifestUrl).queryParameters,
-        'v': '$bust',
-      });
       final r = await http.get(url, headers: {
         'cache-control': 'no-cache, no-store, max-age=0',
         'pragma': 'no-cache',
+        if (acceptRaw) 'accept': 'application/vnd.github.raw',
       }).timeout(const Duration(seconds: 20));
-      debugPrint('UPDATE> GET $url');
-      debugPrint('UPDATE> HTTP ${r.statusCode} age=${r.headers['age']} '
-          'cache=${r.headers['cache-control']} bytes=${r.bodyBytes.length}');
+      debugPrint('UPDATE> GET[$source] $url');
+      debugPrint('UPDATE> HTTP[$source] ${r.statusCode} age=${r.headers['age']} '
+          'cache=${r.headers['cache-control']} etag=${r.headers['etag']} bytes=${r.bodyBytes.length}');
       if (r.statusCode != 200) return null;
       final map = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       final info = await PackageInfo.fromPlatform();
       final abi = await abiKey();
       final parsed = UpdateInfo.fromJson(map, installedVersion: info.version, abi: abi);
       debugPrint('UPDATE> manifest=${parsed.version} (${parsed.build}) installed=${info.version} '
-          'newer=${parsed.isNewer} patch=${parsed.hasPatch} apk=${parsed.hasApk}');
+          'abi=$abi newer=${parsed.isNewer} patch=${parsed.hasPatch} apk=${parsed.hasApk}');
       return parsed;
     } catch (e) {
-      debugPrint('UPDATE> فشل: $e');
+      debugPrint('UPDATE> فشل[$source]: $e');
       return null;
     }
   }
