@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 import '../core/tax.dart';
 import '../sync/engine.dart';
@@ -40,6 +42,92 @@ class InvoiceDraft {
       q += l.qty;
     }
     return q;
+  }
+}
+
+/// مسودة فاتورة محفوظة: نفس بيانات [InvoiceDraft] بس ليها معرّف ووقت آخر تعديل.
+/// بتتحوّل لفاتورة حقيقية لما المستخدم يخلّصها، وساعتها بتتشال.
+class InvoiceDraftRow {
+  final int id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final int customerId;
+  final String customerName;
+  final String paymentMethod;
+  final int discount;
+  final String discountType;
+  final double discountValue;
+  final List<InvoiceLine> lines;
+  const InvoiceDraftRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.customerId,
+    required this.customerName,
+    required this.paymentMethod,
+    required this.discount,
+    required this.discountType,
+    required this.discountValue,
+    required this.lines,
+  });
+
+  int get gross {
+    var sum = 0;
+    for (final l in lines) {
+      sum += l.lineTotal;
+    }
+    final g = sum - discount;
+    return g < 0 ? 0 : g;
+  }
+
+  double get qty {
+    var q = 0.0;
+    for (final l in lines) {
+      q += l.qty;
+    }
+    return q;
+  }
+
+  InvoiceDraft get draft => InvoiceDraft(
+        lines: List.of(lines),
+        customerId: customerId == 0 ? null : customerId,
+        customerName: customerName,
+        paymentMethod: paymentMethod,
+        discount: discount,
+        discountType: discountType,
+        discountValue: discountValue,
+      );
+
+  static InvoiceDraftRow fromMap(Map<String, Object?> m) {
+    final raw = (m['lines_json'] ?? '[]') as String;
+    final list = <InvoiceLine>[];
+    try {
+      final arr = jsonDecode(raw) as List<dynamic>;
+      for (final e in arr) {
+        final j = (e as Map).cast<String, Object?>();
+        list.add(InvoiceLine(
+          itemId: (j['item_id'] as num?)?.toInt() ?? 0,
+          name: (j['name'] ?? '') as String,
+          qty: (j['qty'] as num?)?.toDouble() ?? 0,
+          unitPrice: (j['unit_price'] as num?)?.toInt() ?? 0,
+        ));
+      }
+    } catch (_) {
+      // مسودة تالفة متكسرش الشاشة — بترجع فاضية والمستخدم يبدأ من جديد.
+    }
+    DateTime at(Object? v) => DateTime.tryParse((v ?? '') as String) ?? DateTime(2000);
+    return InvoiceDraftRow(
+      id: (m['id'] as num).toInt(),
+      createdAt: at(m['created_at']),
+      updatedAt: at(m['updated_at']),
+      customerId: (m['customer_id'] as num?)?.toInt() ?? 0,
+      customerName: (m['customer_name'] ?? 'عميل نقدي') as String,
+      paymentMethod: (m['payment_method'] ?? 'cash') as String,
+      discount: (m['discount'] as num?)?.toInt() ?? 0,
+      discountType: (m['discount_type'] ?? 'amount') as String,
+      discountValue: (m['discount_value'] as num?)?.toDouble() ?? 0,
+      lines: list,
+    );
   }
 }
 
@@ -791,6 +879,52 @@ class Repo {
     store.storeCode = code;
     await saveStore(store);
     return code;
+  }
+
+  // ---------- مسودات الفواتير: احفظ الفاتورة وكمّلها بعدين ----------
+
+  /// بيحفظ المسودة (جديدة أو تعديل مسودة موجودة) وبيرجّع معرّفها.
+  Future<int> saveInvoiceDraft(InvoiceDraft d, {int? id}) async {
+    final now = clock().toIso8601String();
+    final rows = <String, Object?>{
+      'updated_at': now,
+      'customer_id': d.customerId ?? 0,
+      'customer_name': d.customerName,
+      'payment_method': d.paymentMethod,
+      'discount': d.discount,
+      'discount_type': d.discountType,
+      'discount_value': d.discountValue,
+      'lines_json': jsonEncode([
+        for (final l in d.lines)
+          {
+            'item_id': l.itemId,
+            'name': l.name,
+            'qty': l.qty,
+            'unit_price': l.unitPrice,
+          }
+      ]),
+    };
+    if (id != null) {
+      await db.update('invoice_drafts', rows, where: 'id = ?', whereArgs: [id]);
+      return id;
+    }
+    rows['created_at'] = now;
+    return db.insert('invoice_drafts', rows);
+  }
+
+  /// المسودات المحفوظة، الأحدث تعديلًا الأول.
+  Future<List<InvoiceDraftRow>> invoiceDrafts() async {
+    final rows = await db.query('invoice_drafts', orderBy: 'updated_at DESC');
+    return [for (final r in rows) InvoiceDraftRow.fromMap(r)];
+  }
+
+  Future<InvoiceDraftRow?> invoiceDraft(int id) async {
+    final rows = await db.query('invoice_drafts', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : InvoiceDraftRow.fromMap(rows.first);
+  }
+
+  Future<void> deleteInvoiceDraft(int id) async {
+    await db.delete('invoice_drafts', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> _audit(String action, String entity, int? id, String detail) async {

@@ -16,9 +16,13 @@ import 'scan_screen.dart';
 class NewInvoiceScreen extends StatefulWidget {
   final Customer? customer;
 
+  /// مسودة محفوظة بنكملها. لو موجودة، الشاشة بتفتح على نفس الأصناف والخصم،
+  /// ولما الفاتورة تتسجل المسودة بتتشال.
+  final InvoiceDraftRow? draftRow;
+
   /// لما تبدأ من فاتورة قديمة («نسخ فاتورة») بناخد نفس الأصناف والعميل.
   final List<InvoiceLine>? initialLines;
-  const NewInvoiceScreen({super.key, this.customer, this.initialLines});
+  const NewInvoiceScreen({super.key, this.customer, this.initialLines, this.draftRow});
   @override
   State<NewInvoiceScreen> createState() => _NewInvoiceScreenState();
 }
@@ -41,6 +45,17 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
   @override
   void initState() {
     super.initState();
+    final d = widget.draftRow;
+    if (d != null) {
+      // بنكمل مسودة: نفس العميل والأصناف والخصم اللي اتكتبوا قبل كده.
+      customer = d.customerId == 0
+          ? null
+          : Customer(id: d.customerId, name: d.customerName);
+      lines.addAll(d.lines);
+      discountType = d.discountType;
+      discountValue = d.discountValue;
+      return;
+    }
     customer = widget.customer;
     final init = widget.initialLines;
     if (init != null && init.isNotEmpty) {
@@ -349,8 +364,24 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                                   ),
                                 ),
                               );
-                              if (id != null && context.mounted) Navigator.of(context).pop(id);
+                              if (id != null && context.mounted) {
+                                // الفاتورة اتسجلت — المسودة خلصت شغلها.
+                                final d = widget.draftRow;
+                                if (d != null) {
+                                  await AppScope.of(context).repo.deleteInvoiceDraft(d.id);
+                                }
+                                if (context.mounted) Navigator.of(context).pop(id);
+                              }
                             }),
+                  const SizedBox(height: 10),
+                  WBtn(
+                    widget.draftRow == null ? 'احفظها وكمّلها بعدين' : 'حدّث المسودة',
+                    key: const Key('btn_save_draft'),
+                    icon: 'bookmark',
+                    primary: false,
+                    height: 50,
+                    onPressed: lines.isEmpty ? null : _saveDraft,
+                  ),
                 ],
               ),
             ),
@@ -358,6 +389,25 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
         ),
       ),
     );
+  }
+
+  /// بيحفظ الفاتورة كمسودة ويرجع للفواتير، عشان يكملها في وقت تاني.
+  Future<void> _saveDraft() async {
+    final app = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final d = InvoiceDraft(
+      lines: List.of(lines),
+      customerId: customer?.id,
+      customerName: customer?.name ?? 'عميل نقدي',
+      discount: discountMinor,
+      discountType: discountType,
+      discountValue: discountValue,
+    );
+    await app.repo.saveInvoiceDraft(d, id: widget.draftRow?.id);
+    if (!mounted) return;
+    messenger.showSnackBar(const SnackBar(
+        content: Text('اتحفظت كمسودة — هتلاقيها فوق في قايمة الفواتير')));
+    Navigator.of(context).pop();
   }
 
   /// تعديل سطر: الكمية والسعر. أي تطبيق فواتير بيسمح بتعديل سعر السطر.

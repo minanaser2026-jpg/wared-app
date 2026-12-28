@@ -184,6 +184,20 @@ class Db {
       last_op_id TEXT NOT NULL DEFAULT '',
       last_sync_at TEXT
     )''',
+    // مسودات الفواتير: فاتورة لسه ما اتعملتش، محفوظة محليًا عشان ترجع لها بعدين.
+    // مش بتتزامن ومش بتأثر على المخزون ولا على أرصدة العملاء لحد ما تتحول لفاتورة.
+    '''CREATE TABLE invoice_drafts(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      customer_id INTEGER NOT NULL DEFAULT 0,
+      customer_name TEXT NOT NULL DEFAULT 'عميل نقدي',
+      payment_method TEXT NOT NULL DEFAULT 'cash',
+      discount INTEGER NOT NULL DEFAULT 0,
+      discount_type TEXT NOT NULL DEFAULT 'amount',
+      discount_value REAL NOT NULL DEFAULT 0,
+      lines_json TEXT NOT NULL DEFAULT '[]'
+    )''',
     'CREATE INDEX idx_outbox_pushed ON outbox(pushed)',
     'CREATE INDEX idx_items_barcode ON items(barcode)',
     'CREATE INDEX idx_inv_customer ON invoices(customer_id)',
@@ -264,7 +278,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 10,
+        version: 11,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -309,6 +323,10 @@ class Db {
             // فواتير الشراء بقت بتتزامن — فمحتاجة نفس أعمدة المزامنة والهوية.
             await _ensureSyncColumns(db);
             await _ensureUidColumns(db);
+          }
+          if (oldVersion < 11) {
+            await db.execute(_schema
+                .firstWhere((x) => x.contains('CREATE TABLE invoice_drafts(')));
           }
           if (oldVersion < 10) {
             // فواتير اتسجلت قبل إصلاح اختيار العميل كانت بتحمل رقم عميل صفر،
