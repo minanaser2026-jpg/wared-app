@@ -11,7 +11,11 @@ import '../../services/system_insets.dart';
 
 class ReviewInvoiceScreen extends StatefulWidget {
   final InvoiceDraft draft;
-  const ReviewInvoiceScreen({super.key, required this.draft});
+
+  /// لو الفاتورة دي كانت مسودة محفوظة، بنشيلها أول ما تتسجل — مش لما المستخدم
+  /// يرجع، لأن شاشة «تم الحفظ» بتقفل الطريق على الرجوع للشاشة اللي قبلها.
+  final int? draftId;
+  const ReviewInvoiceScreen({super.key, required this.draft, this.draftId});
   @override
   State<ReviewInvoiceScreen> createState() => _ReviewInvoiceScreenState();
 }
@@ -241,6 +245,8 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
         discountType: widget.draft.discountType,
         discountValue: widget.draft.discountValue,
       ));
+      final did = widget.draftId;
+      if (did != null) await app.repo.deleteInvoiceDraft(did);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => InvoiceSavedScreen(invoiceId: inv.id)));

@@ -353,6 +353,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                               final id = await Navigator.of(context).push<int>(
                                 MaterialPageRoute(
                                   builder: (_) => ReviewInvoiceScreen(
+                                    draftId: widget.draftRow?.id,
                                     draft: InvoiceDraft(
                                       lines: List.of(lines),
                                       customerId: customer?.id,
@@ -364,14 +365,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                                   ),
                                 ),
                               );
-                              if (id != null && context.mounted) {
-                                // الفاتورة اتسجلت — المسودة خلصت شغلها.
-                                final d = widget.draftRow;
-                                if (d != null) {
-                                  await AppScope.of(context).repo.deleteInvoiceDraft(d.id);
-                                }
-                                if (context.mounted) Navigator.of(context).pop(id);
-                              }
+                              if (id != null && context.mounted) Navigator.of(context).pop(id);
                             }),
                   const SizedBox(height: 10),
                   WBtn(
