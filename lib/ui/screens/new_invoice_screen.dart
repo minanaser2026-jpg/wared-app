@@ -407,84 +407,24 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
   }
 
   /// تعديل سطر: الكمية والسعر. أي تطبيق فواتير بيسمح بتعديل سعر السطر.
+  /// تعديل سطر: الكمية والسعر والملاحظة.
+  ///
+  /// الحقول بقت جوه شيت Stateful بيملك الـcontrollers بتاعته: قبل كده كانت
+  /// بتتعمل في الشاشة وتتقفل (dispose) بمجرد ما الشيت يقفل، والحقل لسه بيتشال
+  /// بحركة الإغلاق، فكان بيطلع خطأ إطار أحمر (_dependents.isEmpty).
   Future<void> _editLine(int i) async {
     final l = lines[i];
-    final qc = TextEditingController(text: qty(l.qty));
-    final pc = TextEditingController(text: moneyMinor(l.unitPrice));
-    final nc = TextEditingController(text: l.note);
-    final ok = await showModalBottomSheet<bool>(
+    final r = await showModalBottomSheet<({double qty, int price, String note})>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + SystemInsets.bottomOf(ctx)),
-          decoration: BoxDecoration(
-            color: Pal.of(context).surf,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.name, style: ts(17, 700, Pal.of(context).ink)),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('line_qty'),
-                      controller: qc,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'الكمية'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('line_price'),
-                      controller: pc,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'سعر الوحدة'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('line_note'),
-                controller: nc,
-                maxLength: 60,
-                decoration: const InputDecoration(
-                    labelText: 'ملاحظة على السطر (اختياري)',
-                    hintText: 'مثال: بدون سكر — وزن ٢ كيلو',
-                    counterText: ''),
-              ),
-              const SizedBox(height: 8),
-              WBtn('حفظ', onPressed: () => Navigator.of(ctx).pop(true)),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => _LineEditSheet(line: l),
     );
-    if (ok != true) {
-      qc.dispose();
-      pc.dispose();
-      nc.dispose();
-      return;
-    }
-    final nq = double.tryParse(qc.text.trim().replaceAll(',', '.'));
-    final np = double.tryParse(pc.text.trim().replaceAll(',', '.'));
-    final noteText = nc.text.trim();
-    qc.dispose();
-    pc.dispose();
-    nc.dispose();
-    if (!mounted) return;
+    if (r == null || !mounted) return;
     setState(() {
-      if (nq != null && nq > 0) l.qty = nq;
-      if (np != null && np >= 0) l.unitPrice = (np * 100).round();
-      l.note = noteText;
+      if (r.qty > 0) l.qty = r.qty;
+      if (r.price >= 0) l.unitPrice = r.price;
+      l.note = r.note;
     });
   }
 
@@ -877,6 +817,102 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                       },
                     ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// شيت تعديل السطر: الكمية والسعر والملاحظة، وبيملك حقوله بنفسه.
+class _LineEditSheet extends StatefulWidget {
+  final InvoiceLine line;
+  const _LineEditSheet({required this.line});
+  @override
+  State<_LineEditSheet> createState() => _LineEditSheetState();
+}
+
+class _LineEditSheetState extends State<_LineEditSheet> {
+  late final TextEditingController qc;
+  late final TextEditingController pc;
+  late final TextEditingController nc;
+
+  @override
+  void initState() {
+    super.initState();
+    qc = TextEditingController(text: qty(widget.line.qty));
+    pc = TextEditingController(text: moneyMinor(widget.line.unitPrice));
+    nc = TextEditingController(text: widget.line.note);
+  }
+
+  @override
+  void dispose() {
+    qc.dispose();
+    pc.dispose();
+    nc.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final nq = double.tryParse(qc.text.trim().replaceAll(',', '.'));
+    final np = double.tryParse(pc.text.trim().replaceAll(',', '.'));
+    Navigator.of(context).pop((
+      qty: nq == null || nq <= 0 ? widget.line.qty : nq,
+      price: np == null || np < 0 ? widget.line.unitPrice : (np * 100).round(),
+      note: nc.text.trim(),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + SystemInsets.bottomOf(context)),
+        decoration: BoxDecoration(
+          color: p.surf,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.line.name, style: ts(17, 700, p.ink)),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('line_qty'),
+                    controller: qc,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'الكمية'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    key: const Key('line_price'),
+                    controller: pc,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'سعر الوحدة'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('line_note'),
+              controller: nc,
+              maxLength: 60,
+              decoration: const InputDecoration(
+                  labelText: 'ملاحظة على السطر (اختياري)',
+                  hintText: 'مثال: بدون سكر — وزن ٢ كيلو',
+                  counterText: ''),
+            ),
+            const SizedBox(height: 8),
+            WBtn('حفظ', onPressed: _save),
           ],
         ),
       ),
