@@ -50,4 +50,6 @@ done
 snap final
 echo "=== UPDATE LOG ==="
 adb logcat -d | grep -a "UPDATE>" | tail -30
+echo "=== DOWNLOADS ==="
+adb shell ls -l "/sdcard/Download/WARED ONE/" 2>&1 | tail -10
 ls -l "$OUT"
