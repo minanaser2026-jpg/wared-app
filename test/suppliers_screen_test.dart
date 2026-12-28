@@ -6,34 +6,44 @@ import 'package:wared/ui/screens/suppliers_screen.dart';
 import 'golden_harness.dart';
 
 void main() {
+  // قاعدة البيانات (sqflite ffi) بتشتغل في عزلة حقيقية، فلازم كل حاجة بتلمسها
+  // تتشغل جوه runAsync، وإلا الـfuture مايخلصش والاختبار يعلّق.
   testWidgets('إضافة مورد من الشاشة: بيتحفظ ويظهر في القائمة', (tester) async {
-    await GoldenHarness.loadFonts();
-    final (state, _, _) = await GoldenHarness.seeded();
+    late dynamic state;
+    await tester.runAsync(() async {
+      await GoldenHarness.loadFonts();
+      final seeded = await GoldenHarness.seeded();
+      state = seeded.$1;
+    });
 
-    await tester.pumpWidget(WaredApp(state: state, home: const SuppliersScreen()));
-    // مؤشر التحميل متحرك على طول، فبنستنى زمن ثابت بدل pumpAndSettle
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await tester.runAsync(() async {
+      await tester.pumpWidget(WaredApp(state: state, home: const SuppliersScreen()));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await tester.pump();
 
-    // البداية: مفيش موردين
     expect(find.text('لا موردين بعد'), findsOneWidget);
 
-    // إضافة مورد برصيد افتتاحي ١٫٥٠
-    await tester.tap(find.byKey(const Key('supplier_add')));
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    await tester.enterText(find.byKey(const Key('supplier_name')), 'MawridAlban');
-    await tester.enterText(find.byKey(const Key('supplier_phone')), '01001112223');
-    await tester.enterText(find.byKey(const Key('supplier_opening')), '1.5');
-    await tester.tap(find.byKey(const Key('supplier_save')));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('supplier_add')));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump();
+
+    await tester.runAsync(() async {
+      await tester.enterText(find.byKey(const Key('supplier_name')), 'MawridAlban');
+      await tester.enterText(find.byKey(const Key('supplier_phone')), '01001112223');
+      await tester.enterText(find.byKey(const Key('supplier_opening')), '1.5');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('supplier_save')));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await tester.pump();
 
     // اتحفظ في القاعدة
-    final rows = await state.db!.query('suppliers');
+    final rows = await tester.runAsync(() => state.db!.query('suppliers')) as List;
     expect(rows.length, 1, reason: 'المورد لازم يتكتب في القاعدة');
     expect(rows.single['name'], 'MawridAlban');
     expect(rows.single['opening_balance'], 150);
