@@ -197,6 +197,8 @@ sleep 3
 shot supplier_saved
 SUP="$(texts)"
 echo "SUPPLIERS-SCREEN: $SUP"
+# فحص مباشر لقاعدة البيانات على الجهاز (نسخة الاختبار بتسمح بـrun-as)
+echo "DB-ROWS: $(adb shell run-as com.wared.app sqlite3 databases/wared.db 'select id,name,opening_balance from suppliers' 2>&1 | tr -d '\r' | head -5)"
 case "$SUP" in
   *"MawridAlban"*) echo "SUPPLIER-SAVED" ;;
   *) echo "SUPPLIER-MISSING" ;;
