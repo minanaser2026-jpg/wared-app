@@ -35,8 +35,13 @@ TESTPID=$!
 
 # بنستنى علامة الحفظ في لوج التطبيق، وبعدها بنصوّر الشاشة
 MARK=""
+# العلامة بتتطبع من الاختبار نفسه، فبنقراها من ملف نتيجته (اللوج على الجهاز
+# مش بيشوفها لأن الاختبار بيشتغل جوه نفس العملية).
 for i in $(seq 1 130); do
-  MARK=$(adb logcat -d 2>/dev/null | grep -m1 'SUPPLIER-SAVED-ON-DEVICE' | tr -d '\r')
+  MARK=$(grep -m1 'SUPPLIER-SAVED-ON-DEVICE' "$OUT/integration.log" 2>/dev/null | tr -d '\r')
+  if [ -z "$MARK" ]; then
+    MARK=$(adb logcat -d 2>/dev/null | grep -m1 'SUPPLIER-SAVED-ON-DEVICE' | tr -d '\r')
+  fi
   [ -n "$MARK" ] && break
   sleep 5
 done
