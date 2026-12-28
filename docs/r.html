@@ -191,6 +191,7 @@
     return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + cur;
   }
 
+  function render() {
   var raw = (location.hash || '').replace(/^#/, '');
   if (!raw) { unavailable('الرابط مفيهوش بيانات فاتورة.'); return; }
 
@@ -293,6 +294,12 @@
     '</div>' +
 
     '<div class="foot anim d4">صفحة عرض فقط · بيانات الفاتورة جوه الرابط نفسه · <b>وارد ون</b></div>';
+  }
+
+  // الصفحة بتترسم عند الفتح، وكمان لو اللينك اتغيّر وهو مفتوح
+  // (متصفحات كتير بتفتح نفس الصفحة وتغيّر الجزء اللي بعد # من غير إعادة تحميل).
+  render();
+  window.addEventListener('hashchange', render);
 })();
 </script>
 </body>
