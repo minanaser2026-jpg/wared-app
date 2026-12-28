@@ -216,6 +216,15 @@ class MainActivity : FlutterActivity() {
             resolver.update(uri, values, null, null)
             return "Download/$folder/$name"
         }
+        // أندرويد 9 وأقدم: الكتابة في التنزيلات العام محتاجة إذن التخزين.
+        if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 4711
+            )
+            throw IllegalStateException("اسمح للتطبيق بالتخزين عشان الملف يتحفظ في التنزيلات")
+        }
         val dir = File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
             folder
