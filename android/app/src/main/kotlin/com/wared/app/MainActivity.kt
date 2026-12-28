@@ -11,8 +11,6 @@ import android.os.Build
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -31,34 +29,10 @@ class MainActivity : FlutterActivity() {
 
     /** نتيجة اختيار ملف النسخة الاحتياطية من ملفات الجهاز. */
     private var pickResult: MethodChannel.Result? = null
-    private var pickLauncher: ActivityResultLauncher<Intent>? = null
+    private val pickRequest = 4712
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        pickLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-            val pending = pickResult
-            pickResult = null
-            if (pending == null) return@registerForActivityResult
-            if (res.resultCode != Activity.RESULT_OK) {
-                pending.success(null)
-                return@registerForActivityResult
-            }
-            val uri = res.data?.data
-            if (uri == null) {
-                pending.success(null)
-                return@registerForActivityResult
-            }
-            try {
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                if (bytes.size > 64 * 1024 * 1024) {
-                    pending.error("too_large", "الملف أكبر من المسموح", null)
-                    return@registerForActivityResult
-                }
-                pending.success(mapOf("name" to displayNameOf(uri), "bytes" to bytes))
-            } catch (e: Exception) {
-                pending.error("read_failed", e.message, null)
-            }
-        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -125,11 +99,8 @@ class MainActivity : FlutterActivity() {
                                     addCategory(Intent.CATEGORY_OPENABLE)
                                     type = "*/*"
                                 }
-                                pickLauncher?.launch(intent)
-                                    ?: run {
-                                        pickResult = null
-                                        result.error("no_picker", "مش قادر أفتح ملفات الجهاز", null)
-                                    }
+                                @Suppress("DEPRECATION")
+                                startActivityForResult(intent, pickRequest)
                             } catch (e: Exception) {
                                 pickResult = null
                                 result.error("no_picker", e.message, null)
@@ -245,6 +216,35 @@ class MainActivity : FlutterActivity() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         startActivity(intent)
+    }
+
+    /** نتيجة اختيار ملف النسخة الاحتياطية: بنقرا الملف وبنرجّعه لـFlutter. */
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == pickRequest) {
+            val pending = pickResult
+            pickResult = null
+            val uri: Uri? = data?.data
+            if (pending != null) {
+                if (resultCode == Activity.RESULT_OK && uri != null) {
+                    try {
+                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: ByteArray(0)
+                        if (bytes.size > 64 * 1024 * 1024) {
+                            pending.error("too_large", "الملف أكبر من المسموح", null)
+                        } else {
+                            pending.success(mapOf("name" to displayNameOf(uri), "bytes" to bytes))
+                        }
+                    } catch (e: Exception) {
+                        pending.error("read_failed", e.message, null)
+                    }
+                } else {
+                    pending.success(null)
+                }
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     /** اسم الملف اللي المستخدم اختاره، زي ما بيبان في «الملفات». */
