@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.16
-  OLD_TAG: v1.0.16-39
-  OLD_BUILD: 39
-  PREV_VERSION: 1.0.15
-  PREV_TAG: v1.0.15-38
-  PREV_BUILD: 38
-  NEW_VERSION: 1.0.17
-  NEW_BUILD: 40
+  OLD_VERSION: 1.0.17
+  OLD_TAG: v1.0.17-40
+  OLD_BUILD: 40
+  PREV_VERSION: 1.0.16
+  PREV_TAG: v1.0.16-39
+  PREV_BUILD: 39
+  NEW_VERSION: 1.0.18
+  NEW_BUILD: 41
 
 jobs:
   release:
@@ -90,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "تقدر تحفظ الفاتورة اللي لسه ما خلصتهاش وترجع لها في أي وقت من تاب الفواتير، وتكملها عادي." \
+              --notes "تقدر تكتب ملاحظة على أي سطر في الفاتورة، وبتبان في الإيصال." \
               out/new/*
           fi
 
@@ -98,9 +98,8 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "احفظ الفاتورة اللي لسه ما خلصتهاش، وارجع لها في أي وقت من تاب الفواتير" \
-            --note "المسودة بتفتح بنفس الأصناف والخصم اللي كتبتهم" \
-            --note "لما تسجل الفاتورة، المسودة بتتشال لوحدها" \
+            --note "اكتب ملاحظة على أي سطر في الفاتورة (زي: بدون سكر) وبتبان في الإيصال" \
+            --note "أزرار آخر شاشة الفاتورة بقت تبان كاملة على الشاشات الصغيرة" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \

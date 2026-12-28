@@ -111,4 +111,18 @@ void main() {
     expect(kept.lines.single.name, 'زيت');
     expect(kept.gross, 4800);
   });
+
+  test('ملاحظة على سطر الفاتورة: بتتحفظ مع السطر وترجع معه', () async {
+    final repo = await freshRepo();
+    final oil = await repo.saveItem(
+        Item(name: 'زيت عافية 1 لتر', sellPrice: 4800, buyPrice: 4000, stock: 20, lowStock: 3));
+    final inv = await repo.createInvoice(InvoiceDraft(lines: [
+      InvoiceLine(itemId: oil, name: 'زيت عافية 1 لتر', qty: 1, unitPrice: 4800, note: 'بدون فاتورة'),
+      InvoiceLine(itemId: oil, name: 'زيت عافية 1 لتر', qty: 2, unitPrice: 4800),
+    ]));
+    final lines = await repo.lines(inv.id);
+    expect(lines.length, 2);
+    expect(lines.first.note, 'بدون فاتورة');
+    expect(lines.last.note, '');
+  });
 }

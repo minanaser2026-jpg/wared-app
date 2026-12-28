@@ -278,7 +278,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 11,
+        version: 12,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -290,6 +290,7 @@ class Db {
           await _ensurePrinterColumns(db);
           await _ensureAutoSyncColumn(db);
           await _ensureDiscountColumns(db);
+          await _ensureLineNoteColumn(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -324,6 +325,9 @@ class Db {
             await _ensureSyncColumns(db);
             await _ensureUidColumns(db);
           }
+          if (oldVersion < 12) {
+            await _ensureLineNoteColumn(db);
+          }
           if (oldVersion < 11) {
             await db.execute(_schema
                 .firstWhere((x) => x.contains('CREATE TABLE invoice_drafts(')));
@@ -345,6 +349,15 @@ class Db {
       ),
     );
     return _db!;
+  }
+
+  /// ملاحظة على سطر الفاتورة (إصدار ١٢).
+  static Future<void> _ensureLineNoteColumn(Database db) async {
+    try {
+      await db.execute("ALTER TABLE invoice_lines ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+    } catch (_) {
+      // العمود موجود بالفعل
+    }
   }
 
   /// أعمدة الخصم على الفاتورة (إصدار ٩).

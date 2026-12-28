@@ -177,7 +177,11 @@ class InvoiceLine {
   String name;
   double qty;
   int unitPrice;
-  InvoiceLine({this.id, this.invoiceId, required this.itemId, required this.name, required this.qty, required this.unitPrice});
+
+  /// ملاحظة على السطر نفسه (مثال: «بدون فلفل» أو «وزن ٢ كيلو») — بتطبع في الإيصال.
+  String note;
+  InvoiceLine({this.id, this.invoiceId, required this.itemId, required this.name, required this.qty,
+      required this.unitPrice, this.note = ''});
 
   int get lineTotal => (unitPrice * qty).round();
 
@@ -189,6 +193,7 @@ class InvoiceLine {
         'qty': qty,
         'unit_price': unitPrice,
         'line_total': lineTotal,
+        'note': note,
       };
 
   static InvoiceLine fromMap(Map<String, Object?> m) => InvoiceLine(
@@ -198,6 +203,7 @@ class InvoiceLine {
         name: m['name'] as String,
         qty: (m['qty'] as num).toDouble(),
         unitPrice: (m['unit_price'] as num).toInt(),
+        note: (m['note'] ?? '') as String,
       );
 }
 

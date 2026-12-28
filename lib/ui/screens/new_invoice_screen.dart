@@ -60,7 +60,8 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
     final init = widget.initialLines;
     if (init != null && init.isNotEmpty) {
       for (final l in init) {
-        lines.add(InvoiceLine(itemId: l.itemId, name: l.name, qty: l.qty, unitPrice: l.unitPrice));
+        lines.add(InvoiceLine(
+            itemId: l.itemId, name: l.name, qty: l.qty, unitPrice: l.unitPrice, note: l.note));
       }
     }
   }
@@ -410,6 +411,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
     final l = lines[i];
     final qc = TextEditingController(text: qty(l.qty));
     final pc = TextEditingController(text: moneyMinor(l.unitPrice));
+    final nc = TextEditingController(text: l.note);
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -449,7 +451,17 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('line_note'),
+                controller: nc,
+                maxLength: 60,
+                decoration: const InputDecoration(
+                    labelText: 'ملاحظة على السطر (اختياري)',
+                    hintText: 'مثال: بدون سكر — وزن ٢ كيلو',
+                    counterText: ''),
+              ),
+              const SizedBox(height: 8),
               WBtn('حفظ', onPressed: () => Navigator.of(ctx).pop(true)),
             ],
           ),
@@ -459,16 +471,20 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
     if (ok != true) {
       qc.dispose();
       pc.dispose();
+      nc.dispose();
       return;
     }
     final nq = double.tryParse(qc.text.trim().replaceAll(',', '.'));
     final np = double.tryParse(pc.text.trim().replaceAll(',', '.'));
+    final noteText = nc.text.trim();
     qc.dispose();
     pc.dispose();
+    nc.dispose();
     if (!mounted) return;
     setState(() {
       if (nq != null && nq > 0) l.qty = nq;
       if (np != null && np >= 0) l.unitPrice = (np * 100).round();
+      l.note = noteText;
     });
   }
 
@@ -486,6 +502,10 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(l.name, style: ts(14.5, 600, p.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (l.note.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(l.note, style: ts(12, 500, p.ink3), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
                 const SizedBox(height: 4),
                 Text(iso('${moneyMinor(l.unitPrice)} × ${qty(l.qty)} = ${moneyMinor(l.lineTotal)}'),
                     style: ts(12.5, 500, p.ink2), textDirection: TextDirection.ltr),

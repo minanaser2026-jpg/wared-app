@@ -129,7 +129,20 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 5),
                           child: Row(
                             children: [
-                              Expanded(flex: 5, child: Text(l.name, style: ts(11.5, 500, inkColor))),
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(l.name, style: ts(11.5, 500, inkColor)),
+                                    if (l.note.isNotEmpty)
+                                      Text(l.note,
+                                          style: ts(10, 500, dim),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis),
+                                  ],
+                                ),
+                              ),
                               Expanded(
                                   flex: 2,
                                   child: Text(iso(qty(l.qty)),
