@@ -90,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "رمز الإيصال بقى لينك بيفتح صفحة الفاتورة، والفواتير القديمة رمزها بيتحول للينك كمان." \
+              --notes "الموردين: قائمة موردين بأرصدة كل مورد، وإضافة مورد جديد، واختيار المورد في فاتورة الشراء بدل كتابة اسمه. وإصلاح نافذة المورد عشان كل حقولها تبان على الشاشات الصغيرة." \
               out/new/*
           fi
 
@@ -98,7 +98,7 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "استرجاع نسخة احتياطية من ملف على جهازك: تختار الملف، تشوف اللي جواه، وتوافق قبل أي تغيير" \
+            --note "الموردين بأرصدة كل مورد، واختيار المورد في فاتورة الشراء" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
