@@ -98,7 +98,7 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "رمز الإيصال بيفتح صفحة الفاتورة على أي موبايل — والفواتير القديمة كمان رمزها بقى لينك" \
+            --note "رمز الإيصال بيفتح صفحة الفاتورة على أي موبايل، والفواتير القديمة كمان رمزها بقى لينك" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
