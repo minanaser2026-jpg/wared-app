@@ -159,9 +159,15 @@ echo "=== [42] صفحة الفاتورة على المتصفح بدقة الجه
 PAGE=$(adb logcat -d | grep -a "RECEIPT-QR>" | tail -1 | sed 's/.*RECEIPT-QR> //' | tr -d '\r')
 echo "PAGE-URL: ${PAGE:0:90}..."
 if [ -n "$PAGE" ]; then
+  # كروم أول تشغيل بيعرض شاشة ترحيب — بنتخطاها بالعلامات وبندوس «المتابعة بدون حساب».
+  adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-features=SigninPromo" > /data/local/tmp/chrome-command-line' >/dev/null 2>&1
+  adb shell am set-debug-app --persistent com.android.chrome >/dev/null 2>&1
   adb shell am start -a android.intent.action.VIEW -d "$PAGE" >/dev/null 2>&1
-  sleep 12
+  sleep 6
+  tap_text "Use without an account" || true
+  sleep 8
   shot 06_page
+  echo "PAGE-TEXTS: $(texts)"
   adb shell input keyevent 4
 fi
 ls -l screenshots/
