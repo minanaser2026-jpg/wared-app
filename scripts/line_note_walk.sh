@@ -159,5 +159,5 @@ shot 07_receipt
 T=$(texts); echo "RECEIPT-TEXTS: $T"; check "$T" "2 kilo"
 
 echo "=== LOG ==="
-adb logcat -d | grep -a -E "FLUTTER-ERROR|ZONE-ERROR" | tail -10
+adb logcat -d | grep -a -E "QR>|FLUTTER-ERROR|ZONE-ERROR" | tail -12
 ls -l screenshots/

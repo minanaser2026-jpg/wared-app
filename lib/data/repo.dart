@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import '../core/tax.dart';
 import '../sync/engine.dart';
@@ -471,15 +472,21 @@ class Repo {
         paid: paidFull ? totals.totalMinor : 0,
         status: paidFull ? 'paid' : 'due',
         paymentMethod: draft.paymentMethod,
-        qr: TaxEngine.qrPayload(
-          sellerName: store.name.isEmpty ? 'وارد ون' : store.name,
-          vatNumber: store.vatNumber,
+        // الرمز على الإيصال بقى نص مقروء (اسم المحل، رقم الفاتورة، الإجمالي،
+        // الضريبة، التاريخ، الهاتف) بدل base64 ماحدش يقدر يقراه.
+        qr: TaxEngine.receiptQr(
+          storeName: store.name.isEmpty ? 'وارد ون' : store.name,
+          invoiceNumber: seq.toString(),
           issuedAt: issued,
           totalMinor: totals.totalMinor,
           taxMinor: totals.taxMinor,
+          phone: store.phone,
+          dialCode: profile.dialCode,
+          currency: profile.currencySymbol,
         ),
       );
       final id = await txn.insert('invoices', inv.toMap());
+      debugPrint('QR> ${inv.qr.replaceAll("\n", " | ")}');
       final invUid = await uidFor('invoices', id, tx: txn);
       for (final l in draft.lines) {
         await txn.insert('invoice_lines', {...l.toMap(), 'invoice_id': id});

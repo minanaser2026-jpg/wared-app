@@ -53,4 +53,43 @@ void main() {
     expect(TaxEngine.validPhone('0111', CountryProfile.eg), false);
     expect(TaxEngine.validPhone('+966 55 123 4567', CountryProfile.sa), true);
   });
+
+  test('رمز الإيصال: لينك واتساب على رقم المحل وفيه ملخص الفاتورة', () {
+    final q = TaxEngine.receiptQr(
+      storeName: 'بقالة النور',
+      invoiceNumber: '12',
+      issuedAt: DateTime(2026, 12, 28),
+      totalMinor: 4800,
+      taxMinor: 589,
+      phone: '01005551122',
+      dialCode: '+20',
+      currency: 'ج.م',
+    );
+    expect(q.startsWith('https://wa.me/201005551122?text='), true);
+    final decoded = Uri.decodeComponent(q.split('text=').last);
+    expect(decoded.contains('فاتورة 12'), true);
+    expect(decoded.contains('48.00'), true);
+    expect(decoded.contains('5.89'), true);
+    expect(decoded.contains('28/12/2026'), true);
+  });
+
+  test('رمز الإيصال: من غير رقم محل بيرجع نص مقروء', () {
+    final q = TaxEngine.receiptQr(
+      storeName: 'بقالة النور',
+      invoiceNumber: '3',
+      issuedAt: DateTime(2026, 12, 28),
+      totalMinor: 1000,
+      taxMinor: 123,
+      phone: '',
+    );
+    expect(q.startsWith('https://'), false);
+    expect(q.contains('فاتورة 3'), true);
+    expect(q.contains('10.00'), true);
+  });
+
+  test('رقم واتساب: الصفر بيتشال وكود البلد بيتحط', () {
+    expect(TaxEngine.waNumber('01005551122', '+20'), '201005551122');
+    expect(TaxEngine.waNumber('+20 100 555 1122', '+20'), '201005551122');
+    expect(TaxEngine.waNumber('0501234567', '+966'), '966501234567');
+  });
 }

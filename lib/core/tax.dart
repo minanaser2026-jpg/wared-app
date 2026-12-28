@@ -101,6 +101,77 @@ class TaxEngine {
     return base64.encode(out);
   }
 
+
+  /// رقم دولي لواتساب: بنشيل الصفر اللي في الأول وبنحط كود البلد.
+  static String waNumber(String phone, String dialCode) {
+    var d = phone.replaceAll(RegExp(r'\D'), '');
+    final cc = dialCode.replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('00')) d = d.substring(2);
+    if (d.startsWith(cc)) return d;
+    while (d.startsWith('0')) {
+      d = d.substring(1);
+    }
+    return '$cc$d';
+  }
+
+  /// رمز الإيصال: لينك واتساب على رقم المحل وفيه ملخص الفاتورة، عشان اللي
+  /// يمسح الرمز بكاميرا موبايله يفتح محادثة المحل والكلام جاهز للإرسال.
+  /// لو المحل مالوش رقم، بيرجع للنص المقروء العادي.
+  static String receiptQr({
+    required String storeName,
+    required String invoiceNumber,
+    required DateTime issuedAt,
+    required int totalMinor,
+    required int taxMinor,
+    String phone = '',
+    String dialCode = '+20',
+    String currency = 'ج.م',
+  }) {
+    final summary = [
+      'فاتورة $invoiceNumber من ${storeName.trim().isEmpty ? 'وارد ون' : storeName.trim()}',
+      'الإجمالي ${(totalMinor / 100).toStringAsFixed(2)} $currency',
+      'الضريبة ${(taxMinor / 100).toStringAsFixed(2)} $currency',
+      'التاريخ ${issuedAt.day}/${issuedAt.month}/${issuedAt.year}',
+    ].join('\n');
+    final num = waNumber(phone, dialCode);
+    if (num.length < 8) {
+      // مفيش رقم للمحل — نرجع للنص المقروء بدل لينك مش سليم.
+      return receiptQrText(
+        storeName: storeName,
+        invoiceNumber: invoiceNumber,
+        issuedAt: issuedAt,
+        totalMinor: totalMinor,
+        taxMinor: taxMinor,
+        currency: currency,
+      );
+    }
+    return 'https://wa.me/$num?text=${Uri.encodeComponent(summary)}';
+  }
+
+  /// نص مقروء للرمز اللي على الإيصال: سطر لكل حاجة، عشان كاميرا أي موبايل
+  /// تقرا اللي فيه على طول (اسم المحل، رقم الفاتورة، الإجمالي، الضريبة،
+  /// التاريخ، وهاتف المحل لو موجود). الرمز الرسمي TLV بيتضاف بعدين لما
+  /// يتبني ربط الفاتورة الإلكترونية — مش بيتحط دلوقتي عشان ما يلخبطش القراية.
+  static String receiptQrText({
+    required String storeName,
+    required String invoiceNumber,
+    required DateTime issuedAt,
+    required int totalMinor,
+    required int taxMinor,
+    String phone = '',
+    String currency = 'ج.م',
+  }) {
+    final lines = <String>[
+      storeName.trim().isEmpty ? 'وارد ون' : storeName.trim(),
+      'فاتورة $invoiceNumber',
+      'الإجمالي ${(totalMinor / 100).toStringAsFixed(2)} $currency',
+      'الضريبة ${(taxMinor / 100).toStringAsFixed(2)} $currency',
+      'التاريخ ${issuedAt.day}/${issuedAt.month}/${issuedAt.year}',
+      if (phone.trim().isNotEmpty) 'هاتف ${phone.trim()}',
+    ];
+    return lines.join('\n');
+  }
+
   static String _isoUtc(DateTime d) {
     final u = d.toUtc();
     String p(int v, [int w = 2]) => v.toString().padLeft(w, '0');
