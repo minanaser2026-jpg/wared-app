@@ -45,9 +45,9 @@ Future<void> showUpdateNotice(
               Row(
                 children: [
                   // شكل أيقونة الإشعار — بيتغيّر وقت البناء للمقارنة بس:
-                  //   NOTICE_ICON=app   شعار التطبيق نفسه (زي جوجل بلاي)
+                  //   (الافتراضي) شعار التطبيق نفسه (زي جوجل بلاي) — اختيار مينا
                   //   NOTICE_ICON=refresh  علامة تحديث دائرية هادية
-                  //   (الافتراضي) أيقونة التنزيل الحالية
+                  //   NOTICE_ICON=arrow    أيقونة التنزيل القديمة
                   _noticeIcon(p),
                   const SizedBox(width: 14),
                   Expanded(
@@ -122,7 +122,7 @@ String formatSize(int bytes) {
 
 /// أيقونة الإشعار حسب المتغيّر اللي وقت البناء.
 Widget _noticeIcon(Pal p) {
-  const variant = String.fromEnvironment('NOTICE_ICON', defaultValue: 'arrow');
+  const variant = String.fromEnvironment('NOTICE_ICON', defaultValue: 'app');
   if (variant == 'app') {
     return const BrandMark(size: 52);
   }

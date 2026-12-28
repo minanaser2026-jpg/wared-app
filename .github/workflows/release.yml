@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.11
-  OLD_TAG: v1.0.11-34
-  OLD_BUILD: 34
-  PREV_VERSION: 1.0.10
-  PREV_TAG: v1.0.10-33
-  PREV_BUILD: 33
-  NEW_VERSION: 1.0.12
-  NEW_BUILD: 35
+  OLD_VERSION: 1.0.12
+  OLD_TAG: v1.0.12-35
+  OLD_BUILD: 35
+  PREV_VERSION: 1.0.11
+  PREV_TAG: v1.0.11-34
+  PREV_BUILD: 34
+  NEW_VERSION: 1.0.13
+  NEW_BUILD: 36
 
 jobs:
   release:
@@ -90,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "رسالة التحديث بقت تظهرلك لوحدها أول ما تفتح التطبيق، وشاشة التحديث بقت واضحة ومظبوطة على الموبايلات الصغيرة، وسطر الرئيسية بيتبدّل لما تربط حسابك." \
+              --notes "رسالة التحديث بقى فيها شعار التطبيق، وبتظهرلك لوحدها أول ما تفتح التطبيق، وشاشة التحديث بتوريك الجديد وحجم التنزيل." \
               out/new/*
           fi
 
@@ -98,10 +98,9 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "لما ينزل تحديث جديد، رسالة بتظهرلك لوحدها أول ما تفتح التطبيق" \
-            --note "شاشة التحديث بتوريك الجديد في الإصدار وحجم التنزيل قبل ما تنزّل" \
-            --note "شاشة التحديث بقت مظبوطة على الموبايلات الصغيرة" \
-            --note "شكل الأزرار الأزرق بقى أهدى وأنضف" \
+            --note "رسالة التحديث بقى فيها شعار التطبيق — أوضح وأقرب لشكل المتجر" \
+            --note "لما ينزل تحديث جديد، الرسالة بتظهرلك لوحدها أول ما تفتح التطبيق" \
+            --note "شاشة التحديث بتوريك الجديد وحجم التنزيل قبل ما تنزّل" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
