@@ -4,6 +4,16 @@ name: restore-walk
 # تأكيد، استرجاع، وظهور بيانات النسخة في شاشة الأصناف.
 on:
   workflow_dispatch:
+    inputs:
+      size:
+        description: 'مقاس الشاشة (مثال 728x1578)'
+        default: '728x1578'
+      dpi:
+        description: 'كثافة الشاشة (مثال 320)'
+        default: '320'
+      mode:
+        description: 'gesture أو threebutton'
+        default: 'threebutton'
 
 permissions:
   contents: read
@@ -159,7 +169,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
-          script: bash scripts/restore_walk.sh "$GITHUB_WORKSPACE/build/app/outputs/flutter-apk/app-debug.apk" "$GITHUB_WORKSPACE/backup.json"
+          script: bash scripts/restore_walk.sh "$GITHUB_WORKSPACE/build/app/outputs/flutter-apk/app-debug.apk" "$GITHUB_WORKSPACE/backup.json" "${{ inputs.size }}" "${{ inputs.dpi }}" "${{ inputs.mode }}"
 
       - name: الصور
         if: always()

@@ -126,6 +126,9 @@ version_now() { adb shell dumpsys package com.wared.app 2>/dev/null | tr -d '\r'
 
 APK="$1"
 BACKUP_LOCAL="${2:-/tmp/wared-backup-test.json}"
+WANT_SIZE="${3:-}"      # مثال: 728x1578 — مقاس جهاز المستخدم
+WANT_DPI="${4:-}"       # مثال: 320
+MODE="${5:-gesture}"    # gesture | threebutton
 BACKUP_NAME="wared-backup-test.json"
 
 echo "=== انتظار المحاكي"
@@ -133,6 +136,21 @@ adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adb shell settings put secure accessibility_enabled 1 >/dev/null 2>&1
+
+echo "=== مقاس الشاشة ووضع الأزرار"
+if [ -n "$WANT_SIZE" ]; then
+  adb shell wm size "$WANT_SIZE" >/dev/null 2>&1
+fi
+if [ -n "$WANT_DPI" ]; then
+  adb shell wm density "$WANT_DPI" >/dev/null 2>&1
+fi
+if [ "$MODE" = "threebutton" ]; then
+  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
+else
+  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural >/dev/null 2>&1
+fi
+sleep 3
+echo "MODE=$MODE SIZE=$(adb shell wm size | tr -d '\r') DENSITY=$(adb shell wm density | tr -d '\r')"
 
 echo "=== تثبيت النسخة"
 ls -la "$APK" || { echo "APK MISSING"; exit 1; }
