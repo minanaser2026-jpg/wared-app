@@ -11,6 +11,7 @@ import '../widgets.dart';
 import 'new_item_screen.dart';
 import 'review_invoice_screen.dart';
 import '../../services/system_insets.dart';
+import 'scan_screen.dart';
 
 class NewInvoiceScreen extends StatefulWidget {
   final Customer? customer;
@@ -604,6 +605,20 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
                   const SizedBox(height: 12),
                   WSearchField(
                     hint: 'ابحث بالاسم أو الباركود',
+                    onScan: () async {
+                      final code = await scanBarcode(context, title: 'امسح باركود الصنف');
+                      if (code == null) return null;
+                      // لو الباركود لصنف موجود، بنضيفه على طول ونقفل الشيت.
+                      final it = await AppScope.of(context).repo.itemByBarcode(code);
+                      if (!context.mounted) return null;
+                      if (it != null) {
+                        Navigator.of(context).pop(it);
+                        return null;
+                      }
+                      // مفيش صنف بالباركود ده: بنكتبه في البحث عشان المستخدم يشوف
+                      // إن مفيش حاجة بيه ويعمل صنف جديد.
+                      return code;
+                    },
                     onChanged: (v) {
                       q = v;
                       // اقتراحات فورية أثناء الكتابة (مهلة قصيرة بس عشان ما نضربش

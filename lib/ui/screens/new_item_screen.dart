@@ -6,6 +6,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import '../../services/system_insets.dart';
+import 'scan_screen.dart';
 
 class NewItemScreen extends StatefulWidget {
   final Item? existing;
@@ -193,7 +194,16 @@ class _NewItemScreenState extends State<NewItemScreen> {
                                 labelText: 'الباركود (اختياري)',
                                 labelStyle: ts(12, 600, p.ink3),
                                 border: InputBorder.none,
-                                suffixIcon: WSym('barcode_scanner', size: 22, color: p.ink3),
+                                suffixIcon: IconButton(
+                                  tooltip: 'امسح الباركود بالكاميرا',
+                                  onPressed: () async {
+                                    final code = await scanBarcode(context, title: 'امسح باركود الصنف');
+                                    if (code == null) return;
+                                    barcode.text = code;
+                                    setState(() {});
+                                  },
+                                  icon: WSym('barcode_scanner', size: 22, color: p.acc),
+                                ),
                               ),
                             ),
                           ),

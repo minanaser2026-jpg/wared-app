@@ -538,7 +538,11 @@ class WSearchField extends StatefulWidget {
   final String hint;
   final ValueChanged<String> onChanged;
   final TextEditingController? controller;
-  const WSearchField({super.key, required this.hint, required this.onChanged, this.controller});
+
+  /// لو موجود، بيظهر زر كاميرا في آخر الحقل بيمسح باركود ويرجّع الكود.
+  final Future<String?> Function()? onScan;
+  const WSearchField(
+      {super.key, required this.hint, required this.onChanged, this.controller, this.onScan});
   @override
   State<WSearchField> createState() => _WSearchFieldState();
 }
@@ -573,6 +577,18 @@ class _WSearchFieldState extends State<WSearchField> {
               ),
             ),
           ),
+          if (widget.onScan != null)
+            IconButton(
+              tooltip: 'امسح الباركود بالكاميرا',
+              visualDensity: VisualDensity.compact,
+              onPressed: () async {
+                final code = await widget.onScan!();
+                if (code == null) return;
+                c.text = code;
+                widget.onChanged(code);
+              },
+              icon: WSym('barcode_scanner', size: 22, color: p.acc),
+            ),
         ],
       ),
     );
