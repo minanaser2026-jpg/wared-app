@@ -350,6 +350,86 @@ class Repo {
     return c.id;
   }
 
+  /// بيرجّع معرّف المورد بالاسم، وينشئه لو مش موجود. الاسم الفاضي = بدون مورد.
+  Future<int?> _supplierIdFor(String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return null;
+    final found = await db.query('suppliers',
+        columns: ['id'], where: 'name = ? AND deleted_at IS NULL', whereArgs: [clean], limit: 1);
+    if (found.isNotEmpty) return found.first['id'] as int;
+    final id = await db.insert('suppliers', {
+      'name': clean,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+    await uidFor('suppliers', id);
+    return id;
+  }
+
+  /// الموردين (من غير المحذوفين)، مع بحث بالاسم أو آخر أرقام التليفون.
+  Future<List<Supplier>> suppliers({String query = ''}) async {
+    final rows = await db.query('suppliers',
+        where: 'deleted_at IS NULL', orderBy: 'name COLLATE NOCASE');
+    var list = rows.map(Supplier.fromMap).toList();
+    if (query.isNotEmpty) {
+      final q = query.replaceAll(RegExp(r'\D'), '');
+      list = list
+          .where((s) =>
+              s.name.contains(query) ||
+              (q.isNotEmpty && s.phone.replaceAll(RegExp(r'\D'), '').endsWith(q)))
+          .toList();
+    }
+    return list;
+  }
+
+  Future<int> saveSupplier(Supplier s) async {
+    if (s.id == 0) {
+      final id = await db.insert('suppliers', s.toMap());
+      final uid = await uidFor('suppliers', id);
+      await sync?.record(
+        deviceId: sync!.deviceId,
+        kind: 'upsert',
+        tbl: 'suppliers',
+        rowId: uid,
+        payload: {...s.toMap(), 'id': id, 'uid': uid},
+      );
+      await _audit('أضاف موردًا', 'supplier', id, s.name);
+      return id;
+    }
+    await db.update('suppliers', s.toMap(), where: 'id = ?', whereArgs: [s.id]);
+    final suid = await uidFor('suppliers', s.id);
+    await sync?.record(
+      deviceId: sync!.deviceId,
+      kind: 'upsert',
+      tbl: 'suppliers',
+      rowId: suid,
+      payload: {...s.toMap(), 'id': s.id, 'uid': suid},
+    );
+    await _audit('عدّل موردًا', 'supplier', s.id, s.name);
+    return s.id;
+  }
+
+  /// حساب كل مورد: الرصيد الافتتاحي + إجمالي مشترياته − اللي اتدفع منها.
+  /// الرقم موجب يعني «إحنا مدينين للمورد»، وسالب يعني «المورد مدين لنا».
+  Future<Map<int, int>> supplierBalances() async {
+    final rows = await db.rawQuery('''
+      SELECT s.id AS id,
+             s.opening_balance AS opening,
+             COALESCE(SUM(p.total), 0) AS bought,
+             COALESCE(SUM(p.paid), 0) AS paid
+      FROM suppliers s
+      LEFT JOIN purchases p ON p.supplier_id = s.id AND p.deleted_at IS NULL
+      WHERE s.deleted_at IS NULL
+      GROUP BY s.id
+    ''');
+    return {
+      for (final r in rows)
+        (r['id'] as int):
+            ((r['opening'] as num).toInt() +
+                (r['bought'] as num).toInt() -
+                (r['paid'] as num).toInt()),
+    };
+  }
+
   Future<int> balance(int customerId) async {
     // المتبقي على العميل = مجموع (إجمالي الفاتورة - المدفوع فيها).
     // الدفعات بتتوزّع على الفواتير لحظة تسجيلها وبتزوّد «paid» جوه الفاتورة،
@@ -710,7 +790,11 @@ class Repo {
   /// فاتورة شراء: بترفع المخزون، وبتحدّث آخر تكلفة للصنف، وبتسجّل حركة مخزون.
   Future<int> savePurchase(Purchase pu, List<PurchaseLine> lines) async {
     final total = lines.fold<int>(0, (a, l) => a + l.total);
-    final id = await db.insert('purchases', {...pu.toMap(), 'total': total});
+    // المورد بيتسجل في جدول الموردين مرة واحدة، والفاتورة بتتربط بيه بالمعرّف
+    // عشان حسابه يتحسب صح.
+    final supplierId = await _supplierIdFor(pu.supplier);
+    final id = await db.insert('purchases',
+        {...pu.toMap(), 'total': total, 'supplier_id': supplierId});
     for (final l in lines) {
       await db.insert('purchase_lines', {...l.toMap(), 'purchase_id': id});
       if (l.itemId != null) {

@@ -522,6 +522,47 @@ class Employee {
   String get roleLabel => role == 'owner' ? 'المالك' : role == 'manager' ? 'مدير' : 'كاشير';
 }
 
+/// مورد: اسم ورقم وملاحظة ورصيد افتتاحي. حسابه = الافتتاحي + (مشتريات − مدفوع).
+class Supplier {
+  int id;
+  int storeId;
+  String name;
+  String phone;
+  String note;
+  int openingBalance;
+  DateTime createdAt;
+
+  Supplier({
+    this.id = 0,
+    this.storeId = 1,
+    required this.name,
+    this.phone = '',
+    this.note = '',
+    this.openingBalance = 0,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'name': name,
+        'phone': phone,
+        'note': note,
+        'opening_balance': openingBalance,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  static Supplier fromMap(Map<String, Object?> m) => Supplier(
+        id: m['id'] as int,
+        storeId: (m['store_id'] ?? 1) as int,
+        name: m['name'] as String,
+        phone: (m['phone'] ?? '') as String,
+        note: (m['note'] ?? '') as String,
+        openingBalance: (m['opening_balance'] ?? 0) as int,
+        createdAt: DateTime.parse(m['created_at'] as String),
+      );
+}
+
 class Purchase {
   int id;
   int storeId;

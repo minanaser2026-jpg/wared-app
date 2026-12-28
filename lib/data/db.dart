@@ -95,6 +95,16 @@ class Db {
       at TEXT NOT NULL,
       note TEXT NOT NULL DEFAULT ''
     )''',
+    '''CREATE TABLE suppliers(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      store_id INTEGER NOT NULL DEFAULT 1,
+      name TEXT NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      opening_balance INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      deleted_at TEXT
+    )''',
     '''CREATE TABLE purchases(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       store_id INTEGER NOT NULL DEFAULT 1,
@@ -208,7 +218,7 @@ class Db {
     try {
       await db.execute("ALTER TABLE sync_state ADD COLUMN last_op_id TEXT NOT NULL DEFAULT ''");
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines', 'suppliers']) {
       for (final col in [
         "updated_at TEXT NOT NULL DEFAULT ''",
         "device_id TEXT NOT NULL DEFAULT ''",
@@ -237,7 +247,7 @@ class Db {
       final dev = st.isEmpty ? '' : (st.first['device_id'] as String? ?? '');
       if (dev.isNotEmpty) prefix = dev;
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines', 'suppliers']) {
       try {
         await db.execute('ALTER TABLE $t ADD COLUMN uid TEXT');
       } catch (_) {
@@ -278,7 +288,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 12,
+        version: 13,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -291,6 +301,7 @@ class Db {
           await _ensureAutoSyncColumn(db);
           await _ensureDiscountColumns(db);
           await _ensureLineNoteColumn(db);
+          await _ensureSuppliers(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -328,6 +339,10 @@ class Db {
           if (oldVersion < 12) {
             await _ensureLineNoteColumn(db);
           }
+          if (oldVersion < 13) {
+            // الموردين بقوا جدول بحساب لكل مورد، والمشتريات القديمة بتتربط بالاسم.
+            await _ensureSuppliers(db);
+          }
           if (oldVersion < 11) {
             await db.execute(_schema
                 .firstWhere((x) => x.contains('CREATE TABLE invoice_drafts(')));
@@ -349,6 +364,59 @@ class Db {
       ),
     );
     return _db!;
+  }
+
+  /// جدول الموردين (إصدار ١٣): كل مورد له حساب، والمشتريات بتتربط بيه.
+  static Future<void> _ensureSuppliers(Database db) async {
+    try {
+      await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE suppliers(')));
+    } catch (_) {
+      // الجدول موجود
+    }
+    try {
+      await db.execute('ALTER TABLE purchases ADD COLUMN supplier_id INTEGER');
+    } catch (_) {
+      // العمود موجود
+    }
+    for (final col in [
+      "updated_at TEXT NOT NULL DEFAULT ''",
+      "device_id TEXT NOT NULL DEFAULT ''",
+      'rev INTEGER NOT NULL DEFAULT 1',
+      'hlc INTEGER NOT NULL DEFAULT 0',
+      'uid TEXT',
+    ]) {
+      try {
+        await db.execute('ALTER TABLE suppliers ADD COLUMN $col');
+      } catch (_) {
+        // العمود موجود
+      }
+    }
+    // المشتريات القديمة كان فيها اسم المورد نصًا: بنعمل مورد لكل اسم ونربطه.
+    try {
+      final rows = await db.rawQuery(
+          "SELECT DISTINCT supplier FROM purchases WHERE supplier IS NOT NULL AND TRIM(supplier) <> ''");
+      for (final r in rows) {
+        final name = (r['supplier'] as String).trim();
+        final found = await db.query('suppliers',
+            columns: ['id'], where: 'name = ?', whereArgs: [name], limit: 1);
+        final int id;
+        if (found.isEmpty) {
+          id = await db.insert('suppliers', {
+            'name': name,
+            'created_at': DateTime.now().toIso8601String(),
+          });
+        } else {
+          id = found.first['id'] as int;
+        }
+        await db.rawUpdate(
+            'UPDATE purchases SET supplier_id = ? WHERE supplier = ? AND supplier_id IS NULL',
+            [id, r['supplier']]);
+      }
+      await db.rawUpdate(
+          "UPDATE suppliers SET uid = 'L-suppliers-' || id WHERE uid IS NULL OR uid = ''");
+    } catch (_) {
+      // لو حاجة منهم مش موجودة، الترقية تكمل
+    }
   }
 
   /// ملاحظة على سطر الفاتورة (إصدار ١٢).

@@ -26,6 +26,7 @@ const List<String> kBackupTables = [
   'invoice_lines',
   'payments',
   'stock_moves',
+  'suppliers',
   'purchases',
   'purchase_lines',
   'expenses',
