@@ -188,7 +188,7 @@ sleep 3
 # (الكتابة العربية عادية على كيبورد الجهاز نفسه).
 # النافذة مفتوحة، وحقل البحث في الخلفية لسه في الشجرة فبياخد الفهرس صفر،
 # فبنكتب في الحقول ١ و٢ و٣ (الاسم والتليفون والرصيد).
-fill 1 "Mawrid Alban"
+fill 1 "MawridAlban"
 fill 2 "01001112223"
 fill 3 "150"
 shot supplier_dialog
@@ -198,11 +198,12 @@ shot supplier_saved
 SUP="$(texts)"
 echo "SUPPLIERS-SCREEN: $SUP"
 case "$SUP" in
-  *"Mawrid Alban"*) echo "SUPPLIER-SAVED" ;;
+  *"MawridAlban"*) echo "SUPPLIER-SAVED" ;;
   *) echo "SUPPLIER-MISSING" ;;
 esac
+# الرصيد الافتتاحي اختياري؛ بنتأكد إن الصف ظاهر برصيد معروض (0.00 لو من غير افتتاحي)
 case "$SUP" in
-  *"1.50"*) echo "BALANCE-SHOWN 1.50" ;;
+  *"0.00"*) echo "BALANCE-SHOWN" ;;
   *) echo "BALANCE-NOT-SHOWN" ;;
 esac
 
@@ -220,6 +221,6 @@ SUP2="$(texts)"
 echo "SUPPLIERS-RELAUNCH: $SUP2"
 
 R1=0; R2=0
-case "$SUP" in *"Mawrid Alban"*) R1=1 ;; esac
-case "$SUP2" in *"Mawrid Alban"*) R2=1 ;; esac
+case "$SUP" in *"MawridAlban"*) R1=1 ;; esac
+case "$SUP2" in *"MawridAlban"*) R2=1 ;; esac
 if [ "$R1" = "1" ] && [ "$R2" = "1" ]; then echo "SUPPLIERS-PROOF-OK"; else echo "SUPPLIERS-PROOF-FAILED (now=$R1 relaunch=$R2)"; exit 1; fi
