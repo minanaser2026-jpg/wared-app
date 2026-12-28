@@ -2394,6 +2394,7 @@ var qrcode = function() {
 }));
 
 (function(){
+  var VMARK='<span class="vbadge"><svg viewBox="0 0 24 24" aria-label="موثّق"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m7 12.5 3.2 3.2L17 9"/></svg></span>' + ';
   var app=document.getElementById('app');
 
   function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder('utf-8').decode(u);}
@@ -2444,7 +2445,7 @@ var qrcode = function() {
     app.innerHTML=
     '<div class="hero anim"><div class="brandline">'+
       '<div class="mark"><svg viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="24" fill="#2549FF"/><path fill="#FFFFFF" d="M39,29.5 H69 A2.5,2.5 0 0 1 71.5,32 V78.5 L67.1,75 L62.7,78.5 L58.4,75 L54,78.5 L49.6,75 L45.3,78.5 L40.9,75 L36.5,78.5 V32 A2.5,2.5 0 0 1 39,29.5 Z"/><path fill="#2549FF" d="M41.5,38 H66 V42.5 H41.5 Z M41.5,47 H66 V51.5 H41.5 Z M41.5,56 H57 V60.5 H41.5 Z"/></svg></div>' +
-      '<div><h1 class="shop">'+esc(d.store)+' + '<span class="vbadge"><svg viewBox="0 0 24 24" aria-label="موثّق"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m7 12.5 3.2 3.2L17 9"/></svg></span>' + '+'</h1>'+
+      '<div><h1 class="shop">'+esc(d.store)+VMARK+'</h1>'+
         '<p class="sub">'+[esc(d.phone),esc(d.address)].filter(Boolean).join(' · ')+'</p></div>'+
       '<span class="verif">موثّقة</span>'+
     '</div><div class="numblock"><div><p class="numlabel">رقم الفاتورة</p><p class="num">'+esc(d.num)+'</p></div>'+
