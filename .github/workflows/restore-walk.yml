@@ -1,0 +1,170 @@
+name: restore-walk
+
+# إثبات «استرجاع نسخة احتياطية» على محاكي حقيقي: اختيار ملف من الجهاز،
+# تأكيد، استرجاع، وظهور بيانات النسخة في شاشة الأصناف.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restore-walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: Deps
+        run: flutter pub get
+
+      - name: بناء نسخة الإثبات
+        run: flutter build apk --debug --target-platform android-x64
+
+      - name: ملف نسخة احتياطية للتجربة
+        run: |
+          cat > "$GITHUB_WORKSPACE/backup.json" <<'JSON'
+          {
+            "app": "وارد",
+            "format": "wared-backup-1",
+            "store_name": "محل نور",
+            "exported_at": "2026-12-27T06:30:00.000",
+            "tables": [
+              {
+                "table": "stores",
+                "count": 1,
+                "rows": [
+                  {
+                    "id": 1,
+                    "name": "محل نور",
+                    "phone": "01000000000",
+                    "address": "المنيا",
+                    "country": "eg",
+                    "invoice_seq": 3,
+                    "created_at": "2026-12-27T06:00:00.000"
+                  }
+                ]
+              },
+              {
+                "table": "items",
+                "count": 2,
+                "rows": [
+                  {
+                    "id": 1,
+                    "name": "أرز",
+                    "unit": "كيلو",
+                    "sell_price": 2500,
+                    "buy_price": 2000,
+                    "stock": 7,
+                    "low_stock": 2,
+                    "barcode": "",
+                    "created_at": "2026-12-27T06:05:00.000",
+                    "uid": "TEST-items-1"
+                  },
+                  {
+                    "id": 2,
+                    "name": "زيت",
+                    "unit": "زجاجة",
+                    "sell_price": 9000,
+                    "buy_price": 8000,
+                    "stock": 2,
+                    "low_stock": 1,
+                    "barcode": "",
+                    "created_at": "2026-12-27T06:06:00.000",
+                    "uid": "TEST-items-2"
+                  }
+                ]
+              },
+              {
+                "table": "customers",
+                "count": 1,
+                "rows": [
+                  {
+                    "id": 1,
+                    "name": "أحمد",
+                    "phone": "01111111111",
+                    "note": "",
+                    "created_at": "2026-12-27T06:07:00.000",
+                    "uid": "TEST-customers-1"
+                  }
+                ]
+              },
+              {
+                "table": "invoices",
+                "count": 1,
+                "rows": [
+                  {
+                    "id": 1,
+                    "seq": 3,
+                    "customer_id": 1,
+                    "customer_name": "أحمد",
+                    "issued_at": "2026-12-27T06:10:00.000",
+                    "subtotal": 5000,
+                    "tax": 0,
+                    "total": 5000,
+                    "tax_rate": 0,
+                    "tax_inclusive": 1,
+                    "paid": 1,
+                    "status": "paid",
+                    "payment_method": "cash",
+                    "note": "",
+                    "qr": "",
+                    "uid": "TEST-invoices-3"
+                  }
+                ]
+              },
+              {
+                "table": "invoice_lines",
+                "count": 1,
+                "rows": [
+                  {
+                    "id": 1,
+                    "invoice_id": 1,
+                    "item_id": 1,
+                    "name": "أرز",
+                    "qty": 2,
+                    "unit_price": 2500,
+                    "line_total": 5000
+                  }
+                ]
+              }
+            ]
+          }
+          JSON
+          python3 -c "import json,sys; d=json.load(open('$GITHUB_WORKSPACE/backup.json')); print('TABLES', [t['table'] for t in d['tables']])"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: إثبات الاسترجاع على المحاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: bash scripts/restore_walk.sh "$GITHUB_WORKSPACE/build/app/outputs/flutter-apk/app-debug.apk" "$GITHUB_WORKSPACE/backup.json"
+
+      - name: الصور
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-restore-walk
+          path: screenshots/
+          if-no-files-found: warn
