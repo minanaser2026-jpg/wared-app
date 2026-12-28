@@ -18,7 +18,7 @@ adb shell settings put system navigation_bar_buttons 1 || true
 adb install -r -d "$APK" 2>&1 | tail -2
 adb shell am force-stop "$PKG"
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
 snap launch
 
@@ -31,9 +31,11 @@ for step in "${STEPS[@]}"; do
     s:*) adb shell input swipe "${step#s:}" | true; sleep_for; snap "swipe" ;;
     w:*) sleep "${step#w:}"; echo "WAIT ${step#w:}";;
     b:*) adb shell input keyevent 4; sleep_for; snap "back" ;;
-    r:*) adb shell am force-stop "$PKG"; sleep 2; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "${step#r:}"; snap "restart" ;;
+    r:*) adb shell am force-stop "$PKG"; sleep 2; adb logcat -c >/dev/null 2>&1; adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1; sleep "${step#r:}"; snap "restart"; adb logcat -d | grep -a "UPDATE>" | tail -25 ;;
     *) adb shell input tap "${step/,/ }"; sleep_for; snap "tap_${step/,/_}" ;;
   esac
 done
 snap final
+echo "=== UPDATE LOG ==="
+adb logcat -d | grep -a "UPDATE>" | tail -30
 ls -l "$OUT"
