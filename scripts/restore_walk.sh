@@ -120,7 +120,15 @@ tap_frac() {
   adb shell input tap "$x" "$y"; sleep 2
 }
 
-swipe_up() { adb shell input swipe 540 1600 540 700 250 >/dev/null 2>&1; sleep 2; }
+# السحب بيتحسب من مقاس الشاشة الفعلي (مش أرقام ثابتة) عشان يشتغل على أي مقاس.
+swipe_up() {
+  local size w h x y1 y2
+  size=$(adb shell wm size 2>/dev/null | tr -d '\r' | tail -1 | awk -F': ' '{print $2}')
+  w=${size%x*}; h=${size#*x}
+  if [ -z "$w" ] || [ -z "$h" ]; then adb shell input swipe 540 1600 540 700 250 >/dev/null 2>&1; sleep 2; return; fi
+  x=$(( w / 2 )); y1=$(( h * 82 / 100 )); y2=$(( h * 40 / 100 ))
+  adb shell input swipe "$x" "$y1" "$x" "$y2" 250 >/dev/null 2>&1; sleep 2
+}
 
 version_now() { adb shell dumpsys package com.wared.app 2>/dev/null | tr -d '\r' | grep -m1 versionName | awk -F= '{print $2}' | awk '{print $1}'; }
 
