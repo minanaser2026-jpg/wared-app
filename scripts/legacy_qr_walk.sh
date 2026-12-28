@@ -144,6 +144,7 @@ echo "=== [42] الرمز القديم المتخزن في القاعدة (لا�
 adb shell "run-as com.wared.app sqlite3 /data/data/com.wared.app/databases/wared.db 'SELECT seq, substr(qr,1,40) FROM invoices ORDER BY id DESC LIMIT 4;'" 2>&1 | tail -6
 
 echo "=== [42] «حفظ نسخة» — الـPDF بيتعمل من نفس شاشة الإيصال"
+adb shell input swipe 360 1050 360 420 300; sleep 2
 tap_text "حفظ نسخة"
 sleep 4
 shot 05_saved
