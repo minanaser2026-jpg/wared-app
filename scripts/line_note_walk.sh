@@ -137,7 +137,7 @@ echo "SHEET-TEXTS: $(texts)"
 # فبندوس مكانه بالإحداثيات: تحت صف الكمية والسعر وفوق زر «حفظ».
 adb shell input tap 360 965
 sleep 1
-adb shell input text "2 kilo"
+adb shell input text "2%skilo"
 sleep 1
 shot 05_note_typed
 tap_text "حفظ"
