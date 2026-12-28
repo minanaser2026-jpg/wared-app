@@ -3,3 +3,5 @@ build/
 android/.gradle/
 android/key.properties
 *.iml
+.probe-rerun.log
+.rules-deployed
