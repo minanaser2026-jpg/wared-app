@@ -1,0 +1,35 @@
+name: previews
+
+# صور معاينة للشاشات الجديدة، مرسومة من كود التطبيق نفسه بمقاس موبايل كامل.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: Deps
+        run: flutter pub get
+
+      - name: رسم المعاينات
+        run: flutter test test/previews_render.dart -r expanded
+
+      - name: الصور
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-previews
+          path: build/previews/
+          if-no-files-found: warn
