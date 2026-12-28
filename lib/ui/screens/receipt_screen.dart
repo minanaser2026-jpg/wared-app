@@ -107,7 +107,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       body: i == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: EdgeInsets.fromLTRB(20, 4, 20, 30 + SystemInsets.scrollBottom(context, extra: 0)),
+              padding: EdgeInsets.fromLTRB(20, 4, 20, 30 + SystemInsets.scrollBottom(context, extra: 24)),
               children: [
                 RepaintBoundary(
                   key: _paperKey,
