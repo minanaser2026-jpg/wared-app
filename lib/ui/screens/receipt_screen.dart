@@ -229,7 +229,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       ),
                       const SizedBox(height: 14),
                       if (qrData.isNotEmpty)
-                        QrImageView(data: qrData, size: 74, backgroundColor: paper, padding: EdgeInsets.zero),
+                        QrImageView(data: qrData, size: 84, backgroundColor: paper, padding: EdgeInsets.all(6)),
                       const SizedBox(height: 10),
                       // سطر واحد كبير بدل سطرين صغيرين: على ورق ٥٨ مم الحروف
                       // الصغيرة بتطلع غير مقروءة على الطابعة الحرارية.

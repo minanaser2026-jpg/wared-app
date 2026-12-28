@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show ZLibCodec;
 
 /// لينك فاتورة مقروءة على صفحة ثابتة (نفس مستضيف الصفحات القانونية).
 ///
@@ -31,27 +32,28 @@ class InvoiceLink {
     List<({String name, double qty, int unitPrice, String note})> items = const [],
   }) {
     final parts = <String>[
-      '2',
+      // صيغة ٣: حقول مختصرة وأرقام بالقروش، وبعدها ضغط zlib عشان الرمز يبقى
+      // أقل كثافة ويظهر نضيف على الإيصال.
+      '3',
       _clean(storeName.isEmpty ? 'وارد ون' : storeName),
       _clean(invoiceNumber),
-      '${issuedAt.year}-${_two(issuedAt.month)}-${_two(issuedAt.day)}',
-      (subtotalMinor / 100).toStringAsFixed(2),
-      (discountMinor / 100).toStringAsFixed(2),
-      (taxMinor / 100).toStringAsFixed(2),
-      (totalMinor / 100).toStringAsFixed(2),
-      (paidMinor / 100).toStringAsFixed(2),
-      _clean(status),
+      '${issuedAt.year}${_two(issuedAt.month)}${_two(issuedAt.day)}',
+      '$totalMinor',
+      '$taxMinor',
+      '$discountMinor',
+      '$paidMinor',
+      status == 'paid' ? 'p' : (status == 'due' ? 'd' : 'o'),
       _clean(phone),
       _clean(address),
       _clean(currency),
       items
-          .map((i) =>
-              '${_clean(i.name)}:${_num(i.qty)}:${(i.unitPrice / 100).toStringAsFixed(2)}'
+          .map((i) => '${_clean(i.name)}:${_num(i.qty)}:${i.unitPrice}'
               '${i.note.isEmpty ? '' : ':${_clean(i.note)}'}')
           .join(';'),
     ];
     final payload = parts.join('~');
-    final encoded = base64Url.encode(utf8.encode(payload)).replaceAll('=', '');
+    final packed = ZLibCodec(level: 9).encode(utf8.encode(payload));
+    final encoded = 'z${base64Url.encode(packed).replaceAll('=', '')}';
     return '$pageUrl#$encoded';
   }
 
