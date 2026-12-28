@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاتورة — وارد ون</title>
+<meta name="description" content="صفحة فاتورة من تطبيق وارد ون: المحل، رقم الفاتورة، الأصناف، الضريبة، والإجمالي.">
+<style>
+  :root { --acc:#2549FF; --ink:#0B1220; --ink2:#5B6577; --ink3:#8A93A3; --line:#ECEEF3; --bg:#F5F6F8; --ok:#0E9F6E; --warn:#B45309; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+         line-height:1.8; font-size:15px; }
+  .wrap { max-width:520px; margin:0 auto; padding:16px 14px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
+  .head { display:flex; align-items:flex-start; gap:10px; }
+  .shop { font-size:19px; font-weight:800; margin:0 0 2px; }
+  .meta { color:var(--ink2); font-size:13px; margin:0; }
+  .badge { margin-inline-start:auto; font-size:12px; font-weight:700; border-radius:999px; padding:5px 12px; white-space:nowrap; }
+  .paid { color:#065F46; background:#DCFCE7; }
+  .due { color:var(--warn); background:#FEF3C7; }
+  .row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .nm { flex:1; min-width:0; }
+  .nm b { display:block; font-size:14.5px; font-weight:700; }
+  .nm small { color:var(--ink3); font-size:12px; }
+  .qty { color:var(--ink2); font-size:13px; white-space:nowrap; }
+  .amt { font-weight:700; font-size:14.5px; white-space:nowrap; }
+  .tot { display:flex; justify-content:space-between; padding:6px 0; font-size:14px; color:var(--ink2); }
+  .tot.big { font-size:18px; color:var(--ink); font-weight:800; border-top:1px solid var(--line); margin-top:6px; padding-top:12px; }
+  .btn { display:block; text-align:center; background:var(--acc); color:#fff; text-decoration:none;
+         font-weight:700; font-size:16px; padding:14px; border-radius:14px; margin-top:12px; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .foot { text-align:center; color:var(--ink3); font-size:12px; margin-top:14px; }
+  .err { text-align:center; padding:44px 18px; }
+  .err .ic { font-size:44px; margin-bottom:10px; }
+  .err h1 { font-size:19px; margin:0 0 6px; }
+  .err p { color:var(--ink2); margin:0; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="card"><div class="shop">…</div><p class="meta">جارٍ فتح الفاتورة…</p></div>
+</div>
+
+<script>
+(function () {
+  var app = document.getElementById('app');
+
+  function unavailable(msg) {
+    app.innerHTML =
+      '<div class="card err">' +
+      '<div class="ic">🧾</div>' +
+      '<h1>الفاتورة غير متاحة</h1>' +
+      '<p>' + (msg || 'الرابط ناقص أو مش سليم. اطلب من المحل يبعتلك الإيصال تاني.') + '</p>' +
+      '</div>';
+  }
+
+  function b64d(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function waNumber(phone) {
+    var d = String(phone || '').replace(/\D/g, '');
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.indexOf('20') === 0 || d.indexOf('966') === 0 || d.indexOf('971') === 0) return d;
+    while (d.charAt(0) === '0') d = d.slice(1);
+    return '20' + d; // الافتراضي مصر — بيتبدّل لو الرقم دولي أصلًا
+  }
+
+  var raw = (location.hash || '').replace(/^#/, '');
+  if (!raw) { unavailable('الرابط مفيهوش بيانات فاتورة.'); return; }
+
+  var p;
+  try { p = b64d(decodeURIComponent(raw)); } catch (e) { unavailable(); return; }
+
+  var f = p.split('~');
+  if (f.length < 11 || f[0] !== '1') { unavailable(); return; }
+
+  var store = f[1], num = f[2], date = f[3], sub = f[4], tax = f[5], total = f[6],
+      paid = f[7], status = f[8], phone = f[9], cur = f[10], itemsRaw = f[11] || '';
+
+  var items = itemsRaw ? itemsRaw.split(';').filter(Boolean).map(function (s) {
+    var a = s.split(':');
+    return { name: a[0] || '', qty: a[1] || '', price: a[2] || '', note: a[3] || '' };
+  }) : [];
+
+  var rows = items.map(function (it) {
+    var q = parseFloat(it.qty || '0') || 0;
+    var pr = parseFloat(it.price || '0') || 0;
+    var line = (q * pr).toFixed(2);
+    return '<div class="row">' +
+      '<div class="nm"><b>' + esc(it.name) + '</b>' +
+      (it.note ? '<small>' + esc(it.note) + '</small>' : '') +
+      '<small>' + esc(it.price) + ' × ' + esc(it.qty) + '</small></div>' +
+      '<div class="amt">' + line + ' ' + esc(cur) + '</div></div>';
+  }).join('');
+
+  var isPaid = status === 'paid';
+  var wa = phone ? waNumber(phone) : '';
+  var summary = 'فاتورة ' + num + ' من ' + store + ' — الإجمالي ' + total + ' ' + cur;
+
+  app.innerHTML =
+    '<div class="card">' +
+      '<div class="head"><div>' +
+        '<h1 class="shop">' + esc(store) + '</h1>' +
+        '<p class="meta">فاتورة رقم ' + esc(num) + ' · ' + esc(date) + '</p>' +
+      '</div><span class="badge ' + (isPaid ? 'paid' : 'due') + '">' +
+        (isPaid ? 'مدفوعة' : 'آجلة') + '</span></div>' +
+    '</div>' +
+    '<div class="card">' + (rows || '<p class="meta">مفيش أصناف في الفاتورة دي.</p>') + '</div>' +
+    '<div class="card">' +
+      '<div class="tot"><span>الإجمالي قبل الضريبة</span><span>' + esc(sub) + ' ' + esc(cur) + '</span></div>' +
+      '<div class="tot"><span>الضريبة</span><span>' + esc(tax) + ' ' + esc(cur) + '</span></div>' +
+      (isPaid ? '' : '<div class="tot"><span>المدفوع</span><span>' + esc(paid) + ' ' + esc(cur) + '</span></div>') +
+      '<div class="tot big"><span>الإجمالي</span><span>' + esc(total) + ' ' + esc(cur) + '</span></div>' +
+      (wa ? '<a class="btn" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(summary) + '">تواصل مع المحل على واتساب</a>' : '') +
+      '<a class="btn ghost" href="https://wa.me/?text=' + encodeURIComponent(summary + ' — ' + location.href) + '">مشاركة الفاتورة</a>' +
+    '</div>' +
+    '<div class="foot">صفحة عرض فقط · البيانات جوه الرابط نفسه · وارد ون</div>';
+})();
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
+import '../core/invoice_link.dart';
 import '../core/tax.dart';
 import '../sync/engine.dart';
 import 'models.dart';
@@ -472,17 +473,23 @@ class Repo {
         paid: paidFull ? totals.totalMinor : 0,
         status: paidFull ? 'paid' : 'due',
         paymentMethod: draft.paymentMethod,
-        // الرمز على الإيصال بقى نص مقروء (اسم المحل، رقم الفاتورة، الإجمالي،
-        // الضريبة، التاريخ، الهاتف) بدل base64 ماحدش يقدر يقراه.
-        qr: TaxEngine.receiptQr(
+        // الرمز على الإيصال: لينك لصفحة فاتورة مقروءة فيها كل حاجة،
+        // يفتحها أي موبايل بالكاميرا من غير تطبيق ولا تسجيل.
+        qr: InvoiceLink.build(
           storeName: store.name.isEmpty ? 'وارد ون' : store.name,
           invoiceNumber: seq.toString(),
           issuedAt: issued,
-          totalMinor: totals.totalMinor,
+          subtotalMinor: totals.subtotalMinor,
           taxMinor: totals.taxMinor,
+          totalMinor: totals.totalMinor,
+          paidMinor: paidFull ? totals.totalMinor : 0,
+          status: paidFull ? 'paid' : 'due',
           phone: store.phone,
-          dialCode: profile.dialCode,
           currency: profile.currencySymbol,
+          items: [
+            for (final l in draft.lines)
+              (name: l.name, qty: l.qty, unitPrice: l.unitPrice, note: l.note),
+          ],
         ),
       );
       final id = await txn.insert('invoices', inv.toMap());
