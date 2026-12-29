@@ -964,6 +964,8 @@ class Repo {
 
   Future<int> saveEmployee(Employee e) async {
     if (e.id == 0) {
+      // كل موظف جديد بياخد كود دخول من ٤ أرقام لو مش محدد.
+      if (e.pin.length != 4) e.pin = await newEmployeePin();
       final id = await db.insert('employees', e.toMap());
       await _audit('أضاف موظفًا', 'employee', id, e.name);
       return id;
@@ -971,6 +973,41 @@ class Repo {
     await db.update('employees', e.toMap(), where: 'id = ?', whereArgs: [e.id]);
     await _audit('عدّل صلاحيات ${e.name}', 'employee', e.id, e.roleLabel);
     return e.id;
+  }
+
+  /// كود دخول من ٤ أرقام مش مستخدم عند موظف تاني في نفس المحل.
+  Future<String> newEmployeePin() async {
+    final used = <String>{
+      for (final e in await employees())
+        if (e.pin.length == 4) e.pin
+    };
+    for (var i = 0; i < 200; i++) {
+      final pin = (clock().microsecondsSinceEpoch % 9000 + 1000).toString();
+      if (!used.contains(pin)) return pin;
+    }
+    // احتياطي: أول كود فاضي من ١٠٠٠ لـ٩٩٩٩
+    for (var n = 1000; n <= 9999; n++) {
+      final pin = '$n';
+      if (!used.contains(pin)) return pin;
+    }
+    return '1000';
+  }
+
+  /// بيدوّر على الموظف بكود الدخول (الموظفين النشطين بس).
+  Future<Employee?> employeeByPin(String pin) async {
+    final clean = pin.trim();
+    if (clean.length != 4) return null;
+    final rows = await db.query('employees',
+        where: 'pin = ? AND active = 1', whereArgs: [clean], limit: 1);
+    if (rows.isEmpty) return null;
+    return Employee.fromMap(rows.first);
+  }
+
+  /// كود جديد لموظف (لو نسيه).
+  Future<String> resetEmployeePin(int id) async {
+    final pin = await newEmployeePin();
+    await db.update('employees', {'pin': pin}, where: 'id = ?', whereArgs: [id]);
+    return pin;
   }
 
   Future<String> ensureStoreCode() async {

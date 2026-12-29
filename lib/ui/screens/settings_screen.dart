@@ -12,6 +12,7 @@ import 'audit_screen.dart';
 import 'customers_screen.dart';
 import 'suppliers_screen.dart';
 import 'employees_screen.dart';
+import 'staff_login_screen.dart';
 import 'expenses_screen.dart';
 import 'notifications_screen.dart';
 import 'privacy_screen.dart';
@@ -235,6 +236,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const EmployeesScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'swap_horiz',
+                      key: const Key('settings_switch_user'),
+                      title: app.isStaff ? 'الرجوع لوضع صاحب المحل' : 'تبديل المستخدم',
+                      subtitle: app.isStaff
+                          ? '${app.staff!.name} شغال دلوقتي بكوده'
+                          : 'الموظف يدخل بكوده من غير ما يقفل التطبيق',
+                      showChevron: true,
+                      onTap: () async {
+                        if (app.isStaff) {
+                          app.signOutStaff();
+                          setState(() {});
+                          return;
+                        }
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const StaffLoginScreen()));
+                        setState(() {});
+                      },
                     ),
                     const WDivider(),
                     SRow(

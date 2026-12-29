@@ -31,6 +31,27 @@ class AppState extends ChangeNotifier {
   late Repo repo;
   ThemeMode mode = ThemeMode.system;
 
+  /// الموظف اللي فاتح التطبيق دلوقتي. null = صاحب المحل.
+  /// الجلسة في الذاكرة بس: قفل التطبيق وفتحه بيرجّع لصاحب المحل.
+  Employee? staff;
+  bool get isStaff => staff != null;
+
+  /// الصلاحيات الفعلية: صاحب المحل كل حاجة، والموظف حسب اللي متحدد له.
+  bool get canInvoice => staff?.canInvoice ?? true;
+  bool get canReturn => staff?.canReturn ?? true;
+  bool get canSeeProfit => staff?.canSeeProfit ?? true;
+  bool get canDiscountOver10 => staff?.canDiscountOver10 ?? true;
+
+  void signInStaff(Employee e) {
+    staff = e;
+    notifyListeners();
+  }
+
+  void signOutStaff() {
+    staff = null;
+    notifyListeners();
+  }
+
   /// حالة المزامنة الظاهرة في الواجهة (تسجيل الدخول، آخر مزامنة، العمليات المعلقة).
   late SyncController sync;
 

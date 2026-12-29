@@ -165,6 +165,7 @@ class Db {
       can_return INTEGER NOT NULL DEFAULT 1,
       can_see_profit INTEGER NOT NULL DEFAULT 0,
       can_discount_over_10 INTEGER NOT NULL DEFAULT 0,
+      pin TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     )''',
     'CREATE INDEX idx_invoices_issued ON invoices(issued_at)',
@@ -288,7 +289,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 13,
+        version: 14,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -302,6 +303,7 @@ class Db {
           await _ensureDiscountColumns(db);
           await _ensureLineNoteColumn(db);
           await _ensureSuppliers(db);
+          await _ensureEmployeePin(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -339,6 +341,10 @@ class Db {
           if (oldVersion < 12) {
             await _ensureLineNoteColumn(db);
           }
+          if (oldVersion < 14) {
+            // كود دخول لكل موظف (٤ أرقام) عشان يدخل من شاشة الموظفين.
+            await _ensureEmployeePin(db);
+          }
           if (oldVersion < 13) {
             // الموردين بقوا جدول بحساب لكل مورد، والمشتريات القديمة بتتربط بالاسم.
             await _ensureSuppliers(db);
@@ -364,6 +370,15 @@ class Db {
       ),
     );
     return _db!;
+  }
+
+  /// كود الدخول لكل موظف (إصدار ١٤).
+  static Future<void> _ensureEmployeePin(Database db) async {
+    try {
+      await db.execute("ALTER TABLE employees ADD COLUMN pin TEXT NOT NULL DEFAULT ''");
+    } catch (_) {
+      // العمود موجود بالفعل
+    }
   }
 
   /// جدول الموردين (إصدار ١٣): كل مورد له حساب، والمشتريات بتتربط بيه.
