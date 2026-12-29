@@ -4,6 +4,7 @@ import '../../app.dart';
 import '../../core/format.dart';
 import '../../core/tax.dart';
 import '../../data/models.dart';
+import '../../data/permissions.dart';
 import '../../data/repo.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -151,11 +152,34 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                WBtn('تطبيق الخصم', onPressed: () {
+                WBtn('تطبيق الخصم', onPressed: () async {
                   final v = double.tryParse(ctrl.text.trim().replaceAll(',', '.')) ?? 0;
+                  final value = v < 0 ? 0.0 : v;
+                  // خصم فوق ١٠٪ من موظف من غير الصلاحية: بيتحوّل لطلب موافقة
+                  // ويتقفل لحد ما صاحب المحل يقرر — مش بيتنفّذ على طول.
+                  if (type == 'percent' && value > 10) {
+                    final repo = AppScope.of(context).repo;
+                    final perms = await repo.permissionsOf(repo.currentEmployeeId);
+                    if (!perms.contains(Perm.discountOver10)) {
+                      await repo.requestApproval(
+                        kind: 'discount',
+                        amount: 0,
+                        note: 'خصم ${value.toStringAsFixed(0)}٪ على الفاتورة',
+                      );
+                      if (!ctx.mounted) return;
+                      Navigator.of(ctx).pop();
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('الخصم فوق ١٠٪ محتاج موافقة صاحب المحل — اتبعت طلب.'),
+                        ),
+                      );
+                      return;
+                    }
+                  }
                   setState(() {
                     discountType = type;
-                    discountValue = v < 0 ? 0 : v;
+                    discountValue = value;
                   });
                   Navigator.of(ctx).pop();
                 }),
