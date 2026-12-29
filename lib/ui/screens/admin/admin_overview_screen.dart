@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app.dart';
 import '../../../core/format.dart';
@@ -6,6 +7,7 @@ import '../../../data/models.dart';
 import '../../../data/reports_repo.dart';
 import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
+import '../../nav_metrics.dart';
 import '../../widgets.dart';
 import 'admin_devices_screen.dart';
 
@@ -57,10 +59,15 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final store = AppScope.of(context).store;
-    return RefreshIndicator(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: p.bg,
+        statusBarIconBrightness: p.dark ? Brightness.light : Brightness.dark,
+      ),
+      child: RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+        padding: EdgeInsets.fromLTRB(18, 14, 18, NavHeightScope.bottomPadding(context)),
         children: [
           Row(
             children: [
@@ -183,7 +190,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${_time(activity[i].at)} · ${activity[i].detail}',
+                                  '${arTime(activity[i].at)} · ${activity[i].detail}',
                                   style: ts(11.5, 500, p.ink3),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -199,6 +206,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
@@ -218,12 +226,6 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
         _ => PillKind.ne,
       };
 
-  static String _time(DateTime at) {
-    final h = at.hour % 12 == 0 ? 12 : at.hour % 12;
-    final m = at.minute.toString().padLeft(2, '0');
-    final ap = at.hour < 12 ? 'ص' : 'م';
-    return '${iso('$h')}:${iso(m)} $ap';
-  }
 }
 
 class _StatCard extends StatelessWidget {

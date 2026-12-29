@@ -114,8 +114,31 @@ class _AdminEmployeesScreenState extends State<AdminEmployeesScreen> {
               ? const Center(child: CircularProgressIndicator())
               : shown.isEmpty
                   ? Center(
-                      child: Text('مفيش موظفين في القسم ده',
-                          style: ts(13, 500, p.ink2)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 36),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            WIt('group_add', kind: PillKind.ne, size: 56),
+                            const SizedBox(height: 14),
+                            Text(
+                              list.isEmpty
+                                  ? 'مفيش موظفين لسه'
+                                  : 'مفيش موظفين في القسم ده',
+                              style: ts(15, 700, p.ink),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'ضيف أول موظف وحدّد له كود دخول وصلاحياته.',
+                              style: ts(12.5, 500, p.ink2),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            WBtn('إضافة موظف', icon: 'person_add', onPressed: _addEmployee),
+                          ],
+                        ),
+                      ),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
