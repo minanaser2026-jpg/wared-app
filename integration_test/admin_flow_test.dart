@@ -85,6 +85,17 @@ void main() {
     expect(inAdmin, isTrue, reason: 'منطقة الإدارة لازم تفتح بعد الكود');
     await t.pump(const Duration(milliseconds: 400));
     await snap('overview');
+    // ننزل لآخر «آخر نشاط» ونتأكد إن آخر سطر بيبان كامل فوق شريط التنقل.
+    try {
+      final sc = find.byType(Scrollable);
+      if (sc.evaluate().isNotEmpty) {
+        await t.drag(sc.first, const Offset(0, -600));
+        await t.pumpAndSettle();
+      }
+    } catch (e) {
+      debugPrint('SCROLL-END-FAIL> $e');
+    }
+    await snap('overview_bottom');
 
     // تاب الموظفين
     final empTab = find.byKey(const Key('admin_tab_1'));
