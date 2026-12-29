@@ -103,5 +103,8 @@ void main() {
     }
 
     debugPrint('ADMIN-DONE');
+    // بناء المسار بيفتح مقبض semantics؛ لازم يتقفل قبل نهاية الاختبار.
+    app.walkSemantics?.dispose();
+    app.walkSemantics = null;
   });
 }

@@ -12,6 +12,9 @@ import 'services/notifications.dart';
 /// يشوف عناصر الشاشة، وبيزرع بيانات حقيقية في قاعدة البيانات. مقفول في أي بناء عادي.
 const bool kWalkMode = bool.fromEnvironment('WALK');
 
+/// مقبض الـsemantics في بناء المسار (WALK) — بيتفرّج في آخر اختبار الجهاز.
+SemanticsHandle? walkSemantics;
+
 void main() {
   runZonedGuarded(() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +31,10 @@ void main() {
       FlutterError.presentError(d);
     }
   };
-  if (kWalkMode) SemanticsBinding.instance.ensureSemantics();
+  if (kWalkMode) {
+    // بنحتفظ بالمقبض عشان اختبارات الجهاز تقدر تفرجه في آخر الاختبار.
+    walkSemantics = SemanticsBinding.instance.ensureSemantics();
+  }
   // فايربيز لازم يتهيأ من أول التشغيل: عشان الجلسة المحفوظة تبان (المزامنة تفضل
   // متصلة بعد إغلاق التطبيق) وعشان استقبال إشعارات FCM يشتغل.
   try {
