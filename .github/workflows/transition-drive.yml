@@ -52,18 +52,7 @@ jobs:
             adb shell wm density 320
             adb shell settings put secure navigation_mode 0 || true
             sleep 3
-            run_drive() {
-              flutter drive --driver=test_driver/integration_test.dart \
-                --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200
-            }
-            if ! run_drive; then
-              echo "RETRY> المحاولة الأولى فشلت — بنعيد مرة واحدة"
-              adb devices
-              adb shell am force-stop com.wared.app || true
-              adb shell pm uninstall com.wared.app || true
-              sleep 5
-              run_drive || echo "DRIVE-FAILED"
-            fi
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200 || { echo "RETRY>"; adb shell am force-stop com.wared.app || true; sleep 5; flutter drive --driver=test_driver/integration_test.dart --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200; }
             ls -l screenshots || true
       - name: الصور
         if: always()
