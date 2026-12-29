@@ -1,0 +1,298 @@
+import 'package:flutter/material.dart';
+
+import '../../app.dart';
+import '../../data/models.dart';
+import '../../data/pin.dart';
+import '../../theme/theme.dart';
+import '../../theme/tokens.dart';
+import '../widgets.dart';
+
+/// جلسة الموظف: يختار اسمه ويكتب كوده، والبيع بعد كده بيتسجل باسمه.
+/// صاحب المحل نفسه مش محتاج جلسة — بيبيع عادي من غير كود.
+class EmployeeSessionScreen extends StatefulWidget {
+  const EmployeeSessionScreen({super.key});
+
+  @override
+  State<EmployeeSessionScreen> createState() => _EmployeeSessionScreenState();
+}
+
+class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
+  List<Employee> list = [];
+  Employee? picked;
+  String digits = '';
+  String? error;
+  bool loading = true;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final repo = AppScope.of(context).repo;
+    final rows = await repo.employees();
+    if (!mounted) return;
+    setState(() {
+      list = rows.where((e) => e.active).toList();
+      loading = false;
+    });
+  }
+
+  int get _pinLen => picked?.pinLen ?? 4;
+
+  Future<void> _press(String d) async {
+    if (busy || picked == null) return;
+    if (d == 'del') {
+      if (digits.isNotEmpty) setState(() => digits = digits.substring(0, digits.length - 1));
+      return;
+    }
+    if (digits.length >= _pinLen) return;
+    final next = digits + d;
+    setState(() {
+      digits = next;
+      error = null;
+    });
+    if (next.length == _pinLen) await _submit(next);
+  }
+
+  Future<void> _submit(String pin) async {
+    final repo = AppScope.of(context).repo;
+    setState(() => busy = true);
+    final res = await repo.verifyEmployeePin(picked!.id, pin);
+    if (!mounted) return;
+    if (res == PinCheck.ok) {
+      repo.currentEmployeeId = picked!.id;
+      await repo.touchDevice();
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      busy = false;
+      digits = '';
+      error = res.message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: picked == null ? _pickList(p) : _pinPad(p),
+      ),
+    );
+  }
+
+  Widget _pickList(Pal p) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Row(
+            children: [
+              WIconBtn('arrow_forward', onPressed: () => Navigator.of(context).maybePop()),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('مين بيبيع؟', style: ts(19, 800, p.ink)),
+                    const SizedBox(height: 2),
+                    Text('اختار اسمك واكتب كودك', style: ts(12, 500, p.ink2)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: loading
+              ? const Center(child: CircularProgressIndicator())
+              : list.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 34),
+                        child: Text(
+                          'مفيش موظفين مضافين. صاحب المحل يضيفهم من الإدارة ← الموظفون.',
+                          textAlign: TextAlign.center,
+                          style: ts(13, 500, p.ink2),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                      itemCount: list.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, i) {
+                        final e = list[i];
+                        return WCard(
+                          onTap: () => setState(() {
+                            picked = e;
+                            digits = '';
+                            error = null;
+                          }),
+                          padding: const EdgeInsets.all(13),
+                          child: Row(
+                            children: [
+                              WIt('person', kind: PillKind.acc),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(e.name, style: ts(14.5, 700, p.ink)),
+                                    const SizedBox(height: 2),
+                                    Text(e.roleLabel, style: ts(11.5, 500, p.ink2)),
+                                  ],
+                                ),
+                              ),
+                              WSym('chevron_left', size: 20, color: p.ink3),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pinPad(Pal p) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Row(
+            children: [
+              WIconBtn('arrow_forward',
+                  onPressed: () => setState(() {
+                        picked = null;
+                        digits = '';
+                        error = null;
+                      })),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(picked!.name, style: ts(19, 800, p.ink)),
+                    const SizedBox(height: 2),
+                    Text('اكتب كود الدخول', style: ts(12, 500, p.ink2)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(_pinLen, (i) {
+            final on = i < digits.length;
+            return Container(
+              width: 13,
+              height: 13,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: on ? p.acc : Colors.transparent,
+                border: Border.all(color: on ? p.acc : p.line, width: 2),
+              ),
+            );
+          }),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            child: Text(error!, textAlign: TextAlign.center, style: ts(12.5, 600, p.bad)),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Expanded(
+          child: _Pad(onTap: _press),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          child: Row(
+            children: [
+              WSym('info', size: 17, color: p.ink3),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'الكود بيخصّك انت بس. لو نسيتَه، صاحب المحل يعمل لك كود جديد من الإدارة.',
+                  style: ts(11.5, 500, p.ink3),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Pad extends StatelessWidget {
+  const _Pad({required this.onTap});
+  final void Function(String) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    const rows = [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+      ['', '0', 'del'],
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  for (final k in r)
+                    Expanded(
+                      child: k.isEmpty
+                          ? const SizedBox(height: 58)
+                          : Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 7),
+                              child: Material(
+                                color: p.surf,
+                                borderRadius: BorderRadius.circular(T.rBtn),
+                                child: InkWell(
+                                  key: Key('pad_$k'),
+                                  borderRadius: BorderRadius.circular(T.rBtn),
+                                  onTap: () => onTap(k),
+                                  child: Container(
+                                    height: 58,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(T.rBtn),
+                                      border: Border.all(color: T.hair(p.brightness)),
+                                    ),
+                                    child: Center(
+                                      child: k == 'del'
+                                          ? WSym('backspace', size: 21, color: p.ink2)
+                                          : Text(k, style: ts(21, 700, p.ink)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

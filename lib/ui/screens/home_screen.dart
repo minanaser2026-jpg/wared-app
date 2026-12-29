@@ -9,6 +9,7 @@ import 'expense_sheet.dart';
 import 'invoices_screen.dart';
 import 'new_invoice_screen.dart';
 import 'new_item_screen.dart';
+import 'employee_session_screen.dart';
 import 'settings_screen.dart';
 import '../transition/plasma_transition.dart';
 
@@ -20,6 +21,33 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+
+  /// جلسة الموظف: مين بيبيع الآن. صاحب المحل بيبيع من غير كود.
+  Future<void> _employeeSession() async {
+    final repo = AppScope.of(context).repo;
+    if (repo.currentEmployeeId != null) {
+      final end = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('إنهاء جلسة الموظف؟'),
+          content: const Text('البيع اللي بعده هيتسجل من غير اسم موظف.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('إنهاء')),
+          ],
+        ),
+      );
+      if (end == true) {
+        repo.currentEmployeeId = null;
+        setState(() {});
+      }
+      return;
+    }
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const EmployeeSessionScreen()),
+    );
+    if (ok == true && mounted) setState(() {});
+  }
   int sales = 0, yesterday = 0, count = 0, due = 0, low = 0;
   /// تفصيل رقم المبيعات: المحصّل النهارده، المستحق من فواتير النهارده، والمتأخر من أيام فاتت.
   int collected = 0, dueNow = 0, overdue = 0;
@@ -96,6 +124,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
+                Semantics(
+                  label: 'الموظف',
+                  button: true,
+                  child: WIconBtn('badge', key: const Key('btn_employee'), onPressed: _employeeSession),
+                ),
+                const SizedBox(width: 8),
                 Semantics(
                   label: 'الإعدادات',
                   button: true,
