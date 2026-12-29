@@ -90,7 +90,8 @@ void main() {
       final sc = find.byType(Scrollable);
       if (sc.evaluate().isNotEmpty) {
         await t.drag(sc.first, const Offset(0, -600));
-        await t.pumpAndSettle();
+        // مش بنستخدم pumpAndSettle: شاشة النظرة العامة فيها نبض مستمر مش بيخلص.
+        await t.pump(const Duration(milliseconds: 700));
       }
     } catch (e) {
       debugPrint('SCROLL-END-FAIL> $e');

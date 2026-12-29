@@ -43,8 +43,19 @@ jobs:
             adb shell wm density 320
             sleep 3
             adb uninstall com.wared.app || true
-            flutter drive --dart-define=WALK=true --driver=test_driver/integration_test.dart --target=integration_test/google_picker_test.dart -d emulator-5554 --timeout 1200
-            adb exec-out screencap -p > screenshots/gp_zz_device.png || true
+            mkdir -p screenshots
+            flutter drive --dart-define=WALK=true --driver=test_driver/integration_test.dart --target=integration_test/google_picker_test.dart -d emulator-5554 --timeout 1200 > /tmp/drive.log 2>&1 &
+            DPID=$!
+            for i in $(seq 1 150); do
+              if grep -q 'TAPPED-GOOGLE' /tmp/drive.log; then break; fi
+              sleep 2
+            done
+            sleep 10
+            adb exec-out screencap -p > screenshots/gp_native_1.png || true
+            sleep 7
+            adb exec-out screencap -p > screenshots/gp_native_2.png || true
+            wait $DPID || true
+            tail -60 /tmp/drive.log || true
       - name: الصور
         if: always()
         uses: actions/upload-artifact@v4
