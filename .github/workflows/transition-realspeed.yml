@@ -42,8 +42,9 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
           script: |
-            adb shell wm size 720x1280
-            adb shell wm density 320
+            # دقة أقل = screencap أسرع = إطارات أكتر جوه الـ٦٢٠ مللي
+            adb shell wm size 480x854
+            adb shell wm density 240
             adb shell settings put global hide_error_dialogs 1 || true
             mkdir -p screenshots
             adb uninstall com.wared.app || true

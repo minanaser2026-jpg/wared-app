@@ -150,8 +150,8 @@ class _PlasmaTransitionState extends State<_PlasmaTransition> {
     if (ro is! RenderRepaintBoundary) return;
     _capturing = true;
     try {
-      // نصف الدقة: كفاية للذوبان، وبتخفّض تكلفة التضبيب لربع البكسلات.
-      final img = await ro.toImage(pixelRatio: 0.5);
+      // دقة منخفضة: كفاية للذوبان، وبتخفّض تكلفة التضبيب لحوالي عُشر البكسلات.
+      final img = await ro.toImage(pixelRatio: 0.35);
       if (!mounted) {
         img.dispose();
         return;
@@ -262,7 +262,7 @@ class _FrozenView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final x = progress.clamp(0.0, 1.0);
-    final sigma = light ? 0.0 : 6.0 * x * x;
+    final sigma = light ? 0.0 : 4.0 * x * x;
     Widget view = RawImage(
       image: image,
       fit: BoxFit.cover,
@@ -363,4 +363,4 @@ bool plasmaMotionEnabled() => kPlasmaMode != PlasmaMode.off;
 
 /// للاختبارات: أقصى مسافة صعود للمحتوى الداخل.
 const double kPlasmaRisePx = 18;
-final double kPlasmaMaxBlurSigma = math.max(0.0, 6.0);
+final double kPlasmaMaxBlurSigma = math.max(0.0, 4.0);
