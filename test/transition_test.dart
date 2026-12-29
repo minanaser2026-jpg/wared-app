@@ -6,10 +6,10 @@ import 'package:wared/ui/transition/plasma_transition.dart';
 /// اختبارات انتقال الشاشات: المدة، البلازما وسط الانتقال وبعد ما يخلص،
 /// وإن الدفع والرجوع شغالين زي الأول.
 void main() {
-  test('مدة الانتقال بين ٣٨٠ و٤٥٠ مللي، والرجوع أقصر', () {
+  test('مدة الانتقال ٦٠٠–٦٥٠ مللي، والرجوع أقصر', () {
     final r = PlasmaRoute<void>(builder: (_) => const SizedBox());
     expect(r.transitionDuration, kPlasmaForward);
-    expect(kPlasmaForward.inMilliseconds, inInclusiveRange(380, 450));
+    expect(kPlasmaForward.inMilliseconds, inInclusiveRange(600, 650));
     expect(kPlasmaReverse.inMilliseconds, lessThan(kPlasmaForward.inMilliseconds));
     // نفس نوع المسار القديم بالحرف: سلوك الرجوع والـfullscreenDialog زي ما هو.
     expect(r, isA<MaterialPageRoute<void>>());
@@ -18,7 +18,7 @@ void main() {
   test('المفتاح الواحد شغال، وفيه حالة خفيفة للبيع', () {
     expect(kPlasmaMode, isNot(PlasmaMode.off));
     final light = PlasmaRoute<void>(light: true, builder: (_) => const SizedBox());
-    expect(light.transitionDuration.inMilliseconds, inInclusiveRange(220, 260));
+    expect(light.transitionDuration.inMilliseconds, inInclusiveRange(330, 370));
     expect(light.transitionDuration.inMilliseconds,
         lessThan(kPlasmaForward.inMilliseconds));
   });

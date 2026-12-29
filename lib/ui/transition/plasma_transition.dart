@@ -19,7 +19,7 @@ enum PlasmaMode { on, reduced, off }
 /// [kTransitionMs] بيتغيّر في بناء الإثبات بس (--dart-define=TRANSITION_MS)
 /// عشان نقدر نصوّر لحظات الانتقال على جهاز حقيقي بالزمن الحقيقي. البناء
 /// العادي دايمًا ٤٢٠.
-const int kTransitionMs = int.fromEnvironment('TRANSITION_MS', defaultValue: 420);
+const int kTransitionMs = int.fromEnvironment('TRANSITION_MS', defaultValue: 620);
 
 /// مدة الانتقال الكامل. بتتغيّر في بناء الإثبات بس (تباطؤ للتصوير).
 final Duration kPlasmaForward = Duration(milliseconds: kTransitionMs);
@@ -27,8 +27,8 @@ final Duration kPlasmaReverse = Duration(milliseconds: (kTransitionMs * 0.72).ro
 
 /// تدفّق البيع (فاتورة ← دفع ← رجوع) بيستخدم نسخة أخف وأسرع عشان الكاشير
 /// ما يحسّش بأي تعطيل وهو بيرد على عميل.
-const Duration kPlasmaLightForward = Duration(milliseconds: 240);
-const Duration kPlasmaLightReverse = Duration(milliseconds: 200);
+const Duration kPlasmaLightForward = Duration(milliseconds: 350);
+const Duration kPlasmaLightReverse = Duration(milliseconds: 280);
 
 /// مسار بيستخدم نفس سلوك MaterialPageRoute بالحرف، والفرق الوحيد إن
 /// مدة الانتقال بقت من هنا بدل ٣٠٠ مللي الثابتة.
@@ -108,22 +108,27 @@ class _PlasmaTransition extends StatelessWidget {
       animation: Listenable.merge([enter, exit]),
       child: child,
       builder: (context, built) {
-        final e = Curves.easeOutCubic.transform(enter.value.clamp(0.0, 1.0));
-        final x = Curves.easeInCubic.transform(exit.value.clamp(0.0, 1.0));
+        final e = enter.value.clamp(0.0, 1.0);
+        final x = exit.value.clamp(0.0, 1.0);
 
-        // الشاشة الداخلة: توضح بالتدريج فوق البلازما، وتصعد مكانها،
-        // والضباب بيزول عنها في آخر الطريق.
-        final opacity = (e * (1 - 0.85 * x)).clamp(0.0, 1.0);
-        final rise = 26.0 * (1 - e);
-        final blurIn = light ? 0.0 : 5.0 * (1 - e);
+        // الداخلة بتبدأ متأخرة (آخر ٥٥٪ من المدة) عشان الشاشتين يتقاطعوا
+        // في نفس الوقت بدل ما واحدة تستبدل التانية.
+        final inT = ((e - 0.45) / 0.55).clamp(0.0, 1.0);
+        final inEase = Curves.easeOutCubic.transform(inT);
 
-        // الشاشة اللي بتتغطى: بتكبر شوية وبتضبب وتختفي.
-        final scale = 1 + 0.045 * x;
-        final blurOut = light ? 0.0 : 10.0 * x;
+        // الخارجة: بتفضل باينة وتذوب بالتدريج على المدة كلها.
+        // الخفوت منحنى طويل (مش تربيعي سريع)، والتضبيب بيوصل قمته في الآخر.
+        final outOpacity = 1 - x * x;
+        final outBlur = 10.0 * x * x * x;
+
+        final opacity = (inEase * outOpacity).clamp(0.0, 1.0);
+        final rise = 26.0 * (1 - inEase);
+        final blurIn = light ? 0.0 : 5.0 * (1 - inEase);
+        final blurOut = light ? 0.0 : outBlur;
         final blur = math.max(blurIn, blurOut);
+        final scale = 1 + 0.03 * x;
 
-        // كشف متدرّج من فوق لتحت: الكروت بتبان ورا بعضها بدل ما تظهر مرة واحدة.
-        // الكشف المتدرّج في الدفع بس — في الرجوع الشاشة بتنسحب زي ما هي.
+        // كشف متدرّج من فوق لتحت مع صعود المحتوى.
         final sweep = enter.status == AnimationStatus.forward && e < 0.999 && x < 0.001;
 
         Widget content = built!;
@@ -165,16 +170,20 @@ class _PlasmaTransition extends StatelessWidget {
           content = Opacity(opacity: opacity, child: content);
         }
 
-        // البلازما: تحت المحتوى، بتظهر مع بداية الانتقال وبتختفي لما
-        // الشاشة الجديدة توضح — مش طبقة لون فوق النص.
+        // البلازما: تحت المحتوى، منحنى جرس — تطلع من صفر بهدوء، تفضل خفيفة
+        // في النص الأول، قمتها عند ٦٥٪ من المدة، وبعدها تهدى مع وضوح
+        // الشاشة الجديدة. مفيش أي وميض لون في البداية.
         final showPlasma = e < 0.995 && x < 0.001;
+        final plasma = _bell(e);
         if (!showPlasma) return content;
         return Stack(
           fit: StackFit.expand,
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: RepaintBoundary(child: _PlasmaField(t: e)),
+                child: RepaintBoundary(
+                  child: Opacity(opacity: plasma, child: _PlasmaField(t: e)),
+                ),
               ),
             ),
             content,
@@ -183,6 +192,18 @@ class _PlasmaTransition extends StatelessWidget {
       },
     );
   }
+}
+
+/// شدة البلازما على مدى الانتقال: صفر في الأول، قمة عند ٦٥٪، وصفر في الآخر.
+double _bell(double t) {
+  const peakAt = 0.65;
+  if (t <= 0 || t >= 1) return 0;
+  if (t < peakAt) {
+    final k = t / peakAt;
+    return 0.9 * k * k;
+  }
+  final k = (t - peakAt) / (1 - peakAt);
+  return 0.9 * (1 - k) * (1 - k);
 }
 
 /// حقل البلازما: أربع بقع لون ناعمة بتتحرك ببطء، مرسومة بجريدنتات دائرية
