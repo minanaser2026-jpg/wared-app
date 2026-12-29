@@ -1,0 +1,48 @@
+name: export-walk
+
+# إثبات التصدير على محاكي حقيقي بمقاس جهاز المستخدم.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - name: Deps
+        run: flutter pub get
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: إثبات التصدير
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096
+          script: bash scripts/export_walk.sh screenshots
+      - name: الملفات
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-export
+          path: screenshots/
+          if-no-files-found: warn
