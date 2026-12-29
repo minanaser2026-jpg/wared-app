@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:wared/ui/screens/about_screen.dart';
 import 'package:wared/ui/screens/settings_screen.dart';
+import 'package:wared/main.dart' as app;
 import 'flow_helpers.dart' as fh;
 
 /// إثبات انتقال الشاشات على محاكي حقيقي: بنفتح التطبيق الحقيقي، بنضغط زرار
@@ -31,22 +32,17 @@ void main() {
     void onTimings(List<FrameTiming> t) => frames.addAll(t);
     SchedulerBinding.instance.addTimingsCallback(onTimings);
 
-    await f.boot(t);
-    // الرئيسية ممكن تتأخر لحظة بعد الإعداد، فبنستنى الزرار بدل ما نفترض.
-    var ready = await f.waitFor(t, find.byKey(const Key('btn_settings')), seconds: 30);
+    // التطبيق بيتشغّل ببناء WALK: بيزرع محل حقيقي في قاعدة البيانات، فبيفتح
+    // على الرئيسية على طول من غير شاشات البداية.
+    app.main();
+    await f.settle(t);
+    var ready = await f.waitFor(t, find.byKey(const Key('btn_settings')), seconds: 40);
     if (!ready) {
       await snap('not_home');
-      // محاولة أخيرة: نضغط أي زرار إتمام لسه على الشاشة (حفظ/ابدأ الآن/التالي).
-      for (final label in const ['حفظ', 'ابدأ الآن', 'التالي', 'تم']) {
-        final b = find.text(label);
-        if (b.evaluate().isNotEmpty) {
-          await t.tap(b.first, warnIfMissed: false);
-          await t.pumpAndSettle();
-          ready = await f.waitFor(t, find.byKey(const Key('btn_settings')), seconds: 10);
-          if (ready) break;
-        }
-      }
+      await f.goHome(t);
+      ready = find.byKey(const Key('btn_settings')).evaluate().isNotEmpty;
     }
+    if (!ready) f.dump(t, 'transition-not-home');
     expect(ready, isTrue, reason: 'الرئيسية لازم تكون جاهزة — الصور في الـartifact');
     await snap('home');
 
