@@ -22,6 +22,11 @@ class Db {
       printer_mac TEXT NOT NULL DEFAULT '',
       printer_name TEXT NOT NULL DEFAULT '',
       paper_mm INTEGER NOT NULL DEFAULT 80,
+      owner_pin_hash TEXT NOT NULL DEFAULT '',
+      owner_pin_salt TEXT NOT NULL DEFAULT '',
+      owner_pin_len INTEGER NOT NULL DEFAULT 6,
+      owner_pin_attempts INTEGER NOT NULL DEFAULT 0,
+      owner_pin_locked_until TEXT,
       created_at TEXT NOT NULL
     )''',
     '''CREATE TABLE customers(
@@ -153,7 +158,35 @@ class Db {
       entity TEXT NOT NULL,
       entity_id INTEGER,
       detail TEXT NOT NULL DEFAULT '',
+      employee_id INTEGER,
+      device_id TEXT NOT NULL DEFAULT '',
+      before_json TEXT NOT NULL DEFAULT '',
+      after_json TEXT NOT NULL DEFAULT '',
       at TEXT NOT NULL
+    )''',
+    '''CREATE TABLE roles(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      store_id INTEGER NOT NULL DEFAULT 1,
+      key TEXT NOT NULL,
+      name TEXT NOT NULL,
+      system INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )''',
+    '''CREATE TABLE role_permissions(
+      role_id INTEGER NOT NULL,
+      perm TEXT NOT NULL,
+      PRIMARY KEY(role_id, perm)
+    )''',
+    '''CREATE TABLE devices(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      store_id INTEGER NOT NULL DEFAULT 1,
+      uid TEXT NOT NULL,
+      name TEXT NOT NULL DEFAULT '',
+      employee_id INTEGER,
+      approved_at TEXT,
+      approved_by TEXT NOT NULL DEFAULT '',
+      revoked_at TEXT,
+      last_seen_at TEXT
     )''',
     '''CREATE TABLE employees(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -165,6 +198,12 @@ class Db {
       can_return INTEGER NOT NULL DEFAULT 1,
       can_see_profit INTEGER NOT NULL DEFAULT 0,
       can_discount_over_10 INTEGER NOT NULL DEFAULT 0,
+      role_id INTEGER,
+      pin_hash TEXT NOT NULL DEFAULT '',
+      pin_salt TEXT NOT NULL DEFAULT '',
+      pin_len INTEGER NOT NULL DEFAULT 4,
+      failed_attempts INTEGER NOT NULL DEFAULT 0,
+      locked_until TEXT,
       created_at TEXT NOT NULL
     )''',
     'CREATE INDEX idx_invoices_issued ON invoices(issued_at)',
@@ -288,7 +327,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 13,
+        version: 14,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -302,6 +341,7 @@ class Db {
           await _ensureDiscountColumns(db);
           await _ensureLineNoteColumn(db);
           await _ensureSuppliers(db);
+          await ensureStaffFoundation(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -339,6 +379,11 @@ class Db {
           if (oldVersion < 12) {
             await _ensureLineNoteColumn(db);
           }
+          if (oldVersion < 14) {
+            // أساس حسابات الموظفين: أدوار وصلاحيات، أجهزة معتمدة،
+            // كود مبصوم لكل موظف، وتدقيق فيه الموظف والجهاز.
+            await ensureStaffFoundation(db);
+          }
           if (oldVersion < 13) {
             // الموردين بقوا جدول بحساب لكل مورد، والمشتريات القديمة بتتربط بالاسم.
             await _ensureSuppliers(db);
@@ -364,6 +409,58 @@ class Db {
       ),
     );
     return _db!;
+  }
+
+  /// أساس حسابات الموظفين (إصدار ١٤): أدوار، صلاحيات، أجهزة، كود مبصوم،
+  /// وأعمدة تدقيق. كل خطوة لوحدها عشان الترقية تكمل لو حاجة موجودة.
+  static Future<void> ensureStaffFoundation(Database db) async {
+    for (final t in ['roles', 'role_permissions', 'devices']) {
+      try {
+        final ddl = _schema.firstWhere((x) => x.contains('CREATE TABLE $t('));
+        await db.execute(ddl);
+      } catch (_) {
+        // الجدول موجود
+      }
+    }
+    for (final col in [
+      'role_id INTEGER',
+      "pin_hash TEXT NOT NULL DEFAULT ''",
+      "pin_salt TEXT NOT NULL DEFAULT ''",
+      'pin_len INTEGER NOT NULL DEFAULT 4',
+      'failed_attempts INTEGER NOT NULL DEFAULT 0',
+      'locked_until TEXT',
+    ]) {
+      try {
+        await db.execute('ALTER TABLE employees ADD COLUMN $col');
+      } catch (_) {
+        // العمود موجود
+      }
+    }
+    for (final col in [
+      "owner_pin_hash TEXT NOT NULL DEFAULT ''",
+      "owner_pin_salt TEXT NOT NULL DEFAULT ''",
+      'owner_pin_len INTEGER NOT NULL DEFAULT 6',
+      'owner_pin_attempts INTEGER NOT NULL DEFAULT 0',
+      'owner_pin_locked_until TEXT',
+    ]) {
+      try {
+        await db.execute('ALTER TABLE stores ADD COLUMN $col');
+      } catch (_) {
+        // العمود موجود
+      }
+    }
+    for (final col in [
+      'employee_id INTEGER',
+      "device_id TEXT NOT NULL DEFAULT ''",
+      "before_json TEXT NOT NULL DEFAULT ''",
+      "after_json TEXT NOT NULL DEFAULT ''",
+    ]) {
+      try {
+        await db.execute('ALTER TABLE audit_log ADD COLUMN $col');
+      } catch (_) {
+        // العمود موجود
+      }
+    }
   }
 
   /// جدول الموردين (إصدار ١٣): كل مورد له حساب، والمشتريات بتتربط بيه.

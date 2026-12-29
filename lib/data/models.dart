@@ -478,6 +478,16 @@ class Employee {
   bool canReturn;
   bool canSeeProfit;
   bool canDiscountOver10;
+
+  /// الدور المرتبط بجدول الأدوار (owner / manager / cashier أو دور مخصص بعدين).
+  int? roleId;
+
+  /// الكود مبصوم: مفيش كود بيُخزن زي ما هو.
+  String pinHash;
+  String pinSalt;
+  int pinLen;
+  int failedAttempts;
+  DateTime? lockedUntil;
   DateTime createdAt;
 
   Employee({
@@ -490,8 +500,19 @@ class Employee {
     this.canReturn = true,
     this.canSeeProfit = false,
     this.canDiscountOver10 = false,
+    this.roleId,
+    this.pinHash = '',
+    this.pinSalt = '',
+    this.pinLen = 4,
+    this.failedAttempts = 0,
+    this.lockedUntil,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  bool get hasPin => pinHash.isNotEmpty;
+
+  bool get isLocked =>
+      lockedUntil != null && lockedUntil!.isAfter(DateTime.now());
 
   Map<String, Object?> toMap() => {
         'id': id == 0 ? null : id,
@@ -503,6 +524,12 @@ class Employee {
         'can_return': canReturn ? 1 : 0,
         'can_see_profit': canSeeProfit ? 1 : 0,
         'can_discount_over_10': canDiscountOver10 ? 1 : 0,
+        'role_id': roleId,
+        'pin_hash': pinHash,
+        'pin_salt': pinSalt,
+        'pin_len': pinLen,
+        'failed_attempts': failedAttempts,
+        'locked_until': lockedUntil?.toIso8601String(),
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -516,6 +543,14 @@ class Employee {
         canReturn: (m['can_return'] ?? 1) == 1,
         canSeeProfit: (m['can_see_profit'] ?? 0) == 1,
         canDiscountOver10: (m['can_discount_over_10'] ?? 0) == 1,
+        roleId: m['role_id'] as int?,
+        pinHash: (m['pin_hash'] ?? '') as String,
+        pinSalt: (m['pin_salt'] ?? '') as String,
+        pinLen: (m['pin_len'] ?? 4) as int,
+        failedAttempts: (m['failed_attempts'] ?? 0) as int,
+        lockedUntil: m['locked_until'] == null
+            ? null
+            : DateTime.tryParse(m['locked_until'] as String),
         createdAt: DateTime.parse(m['created_at'] as String),
       );
 

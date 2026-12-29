@@ -6,6 +6,8 @@ import '../core/invoice_link.dart';
 import '../core/tax.dart';
 import '../sync/engine.dart';
 import 'models.dart';
+import 'permissions.dart';
+import 'pin.dart';
 
 class InvoiceDraft {
   final List<InvoiceLine> lines;
@@ -972,6 +974,8 @@ class Repo {
   }
 
   Future<int> saveEmployee(Employee e) async {
+    await ensureSystemRoles();
+    if (e.roleId == null) e.roleId = await roleIdForKey(e.role);
     if (e.id == 0) {
       final id = await db.insert('employees', e.toMap());
       await _audit('أضاف موظفًا', 'employee', id, e.name);
@@ -980,6 +984,245 @@ class Repo {
     await db.update('employees', e.toMap(), where: 'id = ?', whereArgs: [e.id]);
     await _audit('عدّل صلاحيات ${e.name}', 'employee', e.id, e.roleLabel);
     return e.id;
+  }
+
+  // ---------- أدوار وصلاحيات الموظفين ----------
+
+  /// الأدوار الافتراضية التلاتة وصلاحياتها. بتتزرع مرة وتتحدّث لو ناقصة.
+  Future<void> ensureSystemRoles() async {
+    for (final (key, name, perms) in Perm.systemRoles) {
+      final found =
+          await db.query('roles', where: 'key = ?', whereArgs: [key], limit: 1);
+      final int id;
+      if (found.isEmpty) {
+        id = await db.insert('roles', {
+          'store_id': store.id,
+          'key': key,
+          'name': name,
+          'system': 1,
+          'created_at': clock().toIso8601String(),
+        });
+      } else {
+        id = found.first['id'] as int;
+      }
+      for (final p in perms) {
+        try {
+          await db.insert('role_permissions', {'role_id': id, 'perm': p});
+        } catch (_) {
+          // الصلاحية موجودة
+        }
+      }
+    }
+  }
+
+  Future<int?> roleIdForKey(String key) async {
+    final rows = await db.query('roles', where: 'key = ?', whereArgs: [key], limit: 1);
+    if (rows.isEmpty) return null;
+    return rows.first['id'] as int;
+  }
+
+  /// صلاحيات الموظف الفعلية. null = صاحب المحل (كل حاجة).
+  /// موظف موقوف = مفيش أي صلاحية.
+  Future<Set<String>> permissionsOf(int? employeeId) async {
+    if (employeeId == null) return Perm.owner;
+    final rows =
+        await db.query('employees', where: 'id = ?', whereArgs: [employeeId], limit: 1);
+    if (rows.isEmpty) return <String>{};
+    final e = Employee.fromMap(rows.first);
+    if (!e.active) return <String>{};
+    if (e.role == 'owner') return Perm.owner;
+    await ensureSystemRoles();
+    final rid = e.roleId ?? await roleIdForKey(e.role);
+    if (rid == null) return <String>{};
+    final pr = await db.query('role_permissions', where: 'role_id = ?', whereArgs: [rid]);
+    return {for (final r in pr) r['perm'] as String};
+  }
+
+  /// بيظبط كود دخول جديد لموظف وبيرجّع الكود نفسه مرة واحدة بس.
+  /// اللي بيتخزن بعد كده بصمة + ملح، والكود مايتقريش تاني من قاعدة البيانات.
+  Future<String> setEmployeePin(int id, {int digits = 4}) async {
+    final pin = PinCode.generate(digits);
+    final salt = PinCode.newSalt();
+    await db.update(
+        'employees',
+        {
+          'pin_hash': PinCode.hash(pin, salt),
+          'pin_salt': salt,
+          'pin_len': digits,
+          'failed_attempts': 0,
+          'locked_until': null,
+        },
+        where: 'id = ?',
+        whereArgs: [id]);
+    return pin;
+  }
+
+  /// التحقق من الكود مع حد للمحاولات وقفل مؤقت.
+  /// بيرجّع نتيجة واضحة بدل true/false عشان الشاشة تقول السبب.
+  Future<PinCheck> verifyEmployeePin(int id, String pin) async {
+    final rows =
+        await db.query('employees', where: 'id = ?', whereArgs: [id], limit: 1);
+    if (rows.isEmpty) return PinCheck.noSuchEmployee;
+    final e = Employee.fromMap(rows.first);
+    if (!e.active) return PinCheck.inactive;
+    if (e.pinHash.isEmpty || e.pinSalt.isEmpty) return PinCheck.noPin;
+    if (e.isLocked) return PinCheck.locked;
+    if (pin.length != e.pinLen) return PinCheck.wrong;
+
+    if (PinCode.matches(pin, e.pinSalt, e.pinHash)) {
+      if (e.failedAttempts != 0 || e.lockedUntil != null) {
+        await db.update('employees', {'failed_attempts': 0, 'locked_until': null},
+            where: 'id = ?', whereArgs: [id]);
+      }
+      return PinCheck.ok;
+    }
+
+    final attempts = e.failedAttempts + 1;
+    if (attempts >= 5) {
+      await db.update(
+          'employees',
+          {
+            'failed_attempts': 0,
+            'locked_until':
+                clock().add(const Duration(minutes: 5)).toIso8601String(),
+          },
+          where: 'id = ?',
+          whereArgs: [id]);
+      return PinCheck.lockedNow;
+    }
+    await db.update('employees', {'failed_attempts': attempts},
+        where: 'id = ?', whereArgs: [id]);
+    return PinCheck.wrong;
+  }
+
+  // ---------- الأجهزة المعتمدة ----------
+
+  /// اعتماد جهاز: أي جهاز جديد لازم صاحب المحل يعتمده قبل ما يشتغل.
+  Future<void> approveDevice(String uid, {String name = '', int? employeeId}) async {
+    final found = await db.query('devices', where: 'uid = ?', whereArgs: [uid], limit: 1);
+    if (found.isEmpty) {
+      await db.insert('devices', {
+        'store_id': store.id,
+        'uid': uid,
+        'name': name,
+        'employee_id': employeeId,
+        'approved_at': clock().toIso8601String(),
+        'approved_by': 'المالك',
+        'last_seen_at': clock().toIso8601String(),
+      });
+    } else {
+      await db.update(
+          'devices',
+          {
+            'name': name.isEmpty ? (found.first['name'] ?? '') : name,
+            'employee_id': employeeId ?? found.first['employee_id'],
+            'approved_at': clock().toIso8601String(),
+            'approved_by': 'المالك',
+            'revoked_at': null,
+          },
+          where: 'uid = ?',
+          whereArgs: [uid]);
+    }
+    await _audit('اعتمد جهازًا', 'device', null, name.isEmpty ? uid : name);
+  }
+
+  /// سحب جهاز: بيتوقف عن المزامنة فورًا.
+  Future<void> revokeDevice(String uid) async {
+    await db.update('devices', {'revoked_at': clock().toIso8601String()},
+        where: 'uid = ?', whereArgs: [uid]);
+    await _audit('سحب جهازًا', 'device', null, uid);
+  }
+
+  Future<bool> isDeviceApproved(String uid) async {
+    final rows = await db.query('devices', where: 'uid = ?', whereArgs: [uid], limit: 1);
+    if (rows.isEmpty) return false;
+    return rows.first['revoked_at'] == null;
+  }
+
+  Future<List<Map<String, Object?>>> devices() =>
+      db.query('devices', orderBy: 'approved_at DESC');
+
+  /// آخر ظهور للجهاز — الأساس اللي بيتحدد بيه أبطأ جهاز نشط.
+  Future<void> touchDevice(String uid) async {
+    await db.update('devices', {'last_seen_at': clock().toIso8601String()},
+        where: 'uid = ?', whereArgs: [uid]);
+  }
+
+  // ---------- كود صاحب المحل ----------
+
+  Future<bool> get hasOwnerPin async {
+    final rows = await db.query('stores',
+        columns: ['owner_pin_hash'], where: 'id = ?', whereArgs: [store.id], limit: 1);
+    if (rows.isEmpty) return false;
+    return ((rows.first['owner_pin_hash'] ?? '') as String).isNotEmpty;
+  }
+
+  /// بيظبط كود صاحب المحل وبيرجّعه مرة واحدة بس.
+  Future<String> setOwnerPin({int digits = 6}) async {
+    final pin = PinCode.generate(digits);
+    final salt = PinCode.newSalt();
+    await db.update(
+        'stores',
+        {
+          'owner_pin_hash': PinCode.hash(pin, salt),
+          'owner_pin_salt': salt,
+          'owner_pin_len': digits,
+          'owner_pin_attempts': 0,
+          'owner_pin_locked_until': null,
+        },
+        where: 'id = ?',
+        whereArgs: [store.id]);
+    await _audit('غيّر كود صاحب المحل', 'store', store.id, '');
+    return pin;
+  }
+
+  /// التحقق من كود صاحب المحل بنفس حدود المحاولات والقفل المؤقت.
+  Future<PinCheck> verifyOwnerPin(String pin) async {
+    final rows = await db.query('stores',
+        columns: [
+          'owner_pin_hash',
+          'owner_pin_salt',
+          'owner_pin_len',
+          'owner_pin_attempts',
+          'owner_pin_locked_until',
+        ],
+        where: 'id = ?',
+        whereArgs: [store.id],
+        limit: 1);
+    if (rows.isEmpty) return PinCheck.noPin;
+    final r = rows.first;
+    final hash = (r['owner_pin_hash'] ?? '') as String;
+    final salt = (r['owner_pin_salt'] ?? '') as String;
+    if (hash.isEmpty || salt.isEmpty) return PinCheck.noPin;
+    final len = (r['owner_pin_len'] ?? 6) as int;
+    final attempts = (r['owner_pin_attempts'] ?? 0) as int;
+    final lockedRaw = r['owner_pin_locked_until'] as String?;
+    final lockedUntil = lockedRaw == null ? null : DateTime.tryParse(lockedRaw);
+    if (lockedUntil != null && lockedUntil.isAfter(clock())) return PinCheck.locked;
+    if (pin.length != len) return PinCheck.wrong;
+    if (PinCode.matches(pin, salt, hash)) {
+      if (attempts != 0 || lockedRaw != null) {
+        await db.update('stores', {'owner_pin_attempts': 0, 'owner_pin_locked_until': null},
+            where: 'id = ?', whereArgs: [store.id]);
+      }
+      return PinCheck.ok;
+    }
+    final next = attempts + 1;
+    if (next >= 5) {
+      await db.update(
+          'stores',
+          {
+            'owner_pin_attempts': 0,
+            'owner_pin_locked_until':
+                clock().add(const Duration(minutes: 5)).toIso8601String(),
+          },
+          where: 'id = ?',
+          whereArgs: [store.id]);
+      return PinCheck.lockedNow;
+    }
+    await db.update('stores', {'owner_pin_attempts': next},
+        where: 'id = ?', whereArgs: [store.id]);
+    return PinCheck.wrong;
   }
 
   Future<String> ensureStoreCode() async {
@@ -1036,14 +1279,36 @@ class Repo {
     await db.delete('invoice_drafts', where: 'id = ?', whereArgs: [id]);
   }
 
-  Future<void> _audit(String action, String entity, int? id, String detail) async {
+  /// الموظف الذي يعمل على الجهاز الآن. null = صاحب المحل.
+  /// أي عملية بتتسجل في سجل التعديلات بتاخد الموظف والجهاز تلقائيًا.
+  int? currentEmployeeId;
+
+  /// معرّف الجهاز الحالي، بيتكتب مع كل سطر في سجل التعديلات.
+  String currentDeviceId = '';
+
+  Future<void> _audit(String action, String entity, int? id, String detail,
+      {int? employeeId,
+      String deviceId = '',
+      String before = '',
+      String after = ''}) async {
+    final emp = employeeId ?? currentEmployeeId;
+    var actor = 'المالك';
+    if (emp != null) {
+      final rows = await db
+          .query('employees', columns: ['name'], where: 'id = ?', whereArgs: [emp], limit: 1);
+      actor = rows.isEmpty ? 'موظف' : (rows.first['name'] as String);
+    }
     await db.insert('audit_log', {
       'store_id': store.id,
-      'actor': 'المالك',
+      'actor': actor,
       'action': action,
       'entity': entity,
       'entity_id': id,
       'detail': detail,
+      'employee_id': emp,
+      'device_id': deviceId.isEmpty ? currentDeviceId : deviceId,
+      'before_json': before,
+      'after_json': after,
       'at': clock().toIso8601String(),
     });
   }
