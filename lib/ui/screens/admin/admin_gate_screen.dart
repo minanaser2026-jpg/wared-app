@@ -161,7 +161,11 @@ class _Keypad extends StatelessWidget {
       ['7', '8', '9'],
       ['', '0', 'del'],
     ];
-    return Padding(
+    return LayoutBuilder(builder: (context, box) {
+      // ارتفاع المفاتيح بيتظبط على المساحة المتاحة عشان ما يحصلش تجاوز
+      // على الشاشات القصيرة.
+      final keyH = ((box.maxHeight - 4 * 14) / 4).clamp(40.0, 62.0);
+      return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -174,7 +178,7 @@ class _Keypad extends StatelessWidget {
                   for (final k in r)
                     Expanded(
                       child: k.isEmpty
-                          ? const SizedBox(height: 62)
+                          ? SizedBox(height: keyH)
                           : Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 7),
                               child: Material(
@@ -185,7 +189,7 @@ class _Keypad extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(T.rBtn),
                                   onTap: () => onTap(k),
                                   child: Container(
-                                    height: 62,
+                                    height: keyH,
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(T.rBtn),
                                       border: Border.all(color: T.hair(p.brightness)),
@@ -206,5 +210,6 @@ class _Keypad extends StatelessWidget {
         ],
       ),
     );
+    });
   }
 }
