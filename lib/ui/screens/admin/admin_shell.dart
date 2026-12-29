@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app.dart';
+import '../../../data/models.dart';
 import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
 import '../../widgets.dart';
@@ -83,10 +85,32 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
   }
 }
 
-/// الموافقات: لسه مفيش طلبات حقيقية بترد عليها في النسخة دي.
-/// الشاشة بتقول الحقيقة بدل ما تعرض أرقام وهمية.
-class AdminApprovalsScreen extends StatelessWidget {
+/// الموافقات: طلبات حقيقية من شاشة البيع (خصم فوق الحد أو إرجاع فاتورة).
+class AdminApprovalsScreen extends StatefulWidget {
   const AdminApprovalsScreen({super.key});
+
+  @override
+  State<AdminApprovalsScreen> createState() => _AdminApprovalsScreenState();
+}
+
+class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> {
+  List<ApprovalRequest> list = [];
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final rows = await AppScope.of(context).repo.pendingApprovals();
+    if (!mounted) return;
+    setState(() {
+      list = rows;
+      loading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,33 +122,101 @@ class AdminApprovalsScreen extends StatelessWidget {
           child: Row(
             children: [
               Text('الموافقات', style: ts(22, 800, p.ink)),
+              const Spacer(),
+              if (list.isNotEmpty)
+                WPill('${list.length} معلّقة', kind: PillKind.warn),
             ],
           ),
         ),
         Expanded(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  WIt('fact_check', kind: PillKind.ne, size: 56),
-                  const SizedBox(height: 14),
-                  Text('لا توجد طلبات موافقة الآن',
-                      style: ts(15, 700, p.ink), textAlign: TextAlign.center),
-                  const SizedBox(height: 6),
-                  Text(
-                    'لما موظف يطلب خصمًا فوق الحد أو إرجاع فاتورة، الطلب هيظهر هنا '
-                    'ويتقفل لحد ما توافق أو ترفض.',
-                    style: ts(12.5, 500, p.ink2),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
+          child: loading
+              ? const Center(child: CircularProgressIndicator())
+              : list.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 40),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            WIt('fact_check', kind: PillKind.ne, size: 56),
+                            const SizedBox(height: 14),
+                            Text('لا توجد طلبات موافقة الآن',
+                                style: ts(15, 700, p.ink), textAlign: TextAlign.center),
+                            const SizedBox(height: 6),
+                            Text(
+                              'لما موظف يطلب خصمًا فوق الحد أو إرجاع فاتورة، الطلب هيظهر هنا '
+                              'ويتقفل لحد ما توافق أو ترفض.',
+                              style: ts(12.5, 500, p.ink2),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
+                      itemCount: list.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, i) {
+                        final r = list[i];
+                        return WCard(
+                          padding: const EdgeInsets.all(13),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  WIt(r.kind == 'return' ? 'assignment_return' : 'percent',
+                                      kind: PillKind.warn),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(r.kindLabel, style: ts(13.5, 700, p.ink)),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${r.employeeName.isEmpty ? 'موظف' : r.employeeName}'
+                                          '${r.ref.isEmpty ? '' : ' · ${r.ref}'}',
+                                          style: ts(11.5, 500, p.ink2),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Money(r.amount, size: 15, weight: 800, color: p.ink),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: WBtn('موافقة',
+                                        height: 40,
+                                        onPressed: () => _decide(r.id, true)),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: WBtn('رفض',
+                                        height: 40,
+                                        primary: false,
+                                        onPressed: () => _decide(r.id, false)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
         ),
       ],
     );
+  }
+
+  Future<void> _decide(int id, bool approve) async {
+    await AppScope.of(context).repo.decideApproval(id, approve);
+    await _load();
   }
 }

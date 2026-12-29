@@ -150,6 +150,20 @@ class Db {
       cashier TEXT NOT NULL DEFAULT '',
       note TEXT NOT NULL DEFAULT ''
     )''',
+    '''CREATE TABLE approval_requests(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      store_id INTEGER NOT NULL DEFAULT 1,
+      kind TEXT NOT NULL,
+      employee_id INTEGER,
+      employee_name TEXT NOT NULL DEFAULT '',
+      amount INTEGER NOT NULL DEFAULT 0,
+      ref TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending',
+      decided_by TEXT NOT NULL DEFAULT '',
+      decided_at TEXT,
+      created_at TEXT NOT NULL
+    )''',
     '''CREATE TABLE audit_log(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       store_id INTEGER NOT NULL DEFAULT 1,
@@ -327,7 +341,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 14,
+        version: 15,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -342,6 +356,7 @@ class Db {
           await _ensureLineNoteColumn(db);
           await _ensureSuppliers(db);
           await ensureStaffFoundation(db);
+          await ensureApprovalRequests(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 3) {
@@ -378,6 +393,10 @@ class Db {
           }
           if (oldVersion < 12) {
             await _ensureLineNoteColumn(db);
+          }
+          if (oldVersion < 15) {
+            // طلبات الموافقة: خصم فوق الحد وإرجاع فاتورة.
+            await ensureApprovalRequests(db);
           }
           if (oldVersion < 14) {
             // أساس حسابات الموظفين: أدوار وصلاحيات، أجهزة معتمدة،
@@ -457,6 +476,33 @@ class Db {
     ]) {
       try {
         await db.execute('ALTER TABLE audit_log ADD COLUMN $col');
+      } catch (_) {
+        // العمود موجود
+      }
+    }
+  }
+
+  /// جدول طلبات الموافقة (إصدار ١٥): خصم فوق الحد أو إرجاع فاتورة.
+  /// الطلب بيتقفل لحد ما صاحب المحل أو المدير يوافق أو يرفض.
+  static Future<void> ensureApprovalRequests(Database db) async {
+    try {
+      await db.execute(_schema
+          .firstWhere((s) => s.contains('CREATE TABLE approval_requests(')));
+    } catch (_) {
+      // الجدول موجود
+    }
+    for (final c in [
+      ('employee_id', 'INTEGER'),
+      ('employee_name', "TEXT NOT NULL DEFAULT ''"),
+      ('amount', 'INTEGER NOT NULL DEFAULT 0'),
+      ('ref', "TEXT NOT NULL DEFAULT ''"),
+      ('note', "TEXT NOT NULL DEFAULT ''"),
+      ('status', "TEXT NOT NULL DEFAULT 'pending'"),
+      ('decided_by', "TEXT NOT NULL DEFAULT ''"),
+      ('decided_at', 'TEXT'),
+    ]) {
+      try {
+        await db.execute('ALTER TABLE approval_requests ADD COLUMN ${c.$1} ${c.$2}');
       } catch (_) {
         // العمود موجود
       }

@@ -671,3 +671,68 @@ class PurchaseLine {
         unitCost: (m['unit_cost'] as int?) ?? 0,
       );
 }
+
+/// طلب موافقة على عملية حساسة: خصم فوق الحد أو إرجاع فاتورة.
+class ApprovalRequest {
+  int id;
+  int storeId;
+  String kind; // discount | return
+  int? employeeId;
+  String employeeName;
+  int amount;
+  String ref;
+  String note;
+  String status; // pending | approved | rejected
+  String decidedBy;
+  DateTime? decidedAt;
+  DateTime createdAt;
+
+  ApprovalRequest({
+    this.id = 0,
+    this.storeId = 1,
+    required this.kind,
+    this.employeeId,
+    this.employeeName = '',
+    this.amount = 0,
+    this.ref = '',
+    this.note = '',
+    this.status = 'pending',
+    this.decidedBy = '',
+    this.decidedAt,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  bool get pending => status == 'pending';
+
+  String get kindLabel => kind == 'return' ? 'إرجاع فاتورة' : 'خصم فوق الحد';
+
+  Map<String, Object?> toMap() => {
+        'id': id == 0 ? null : id,
+        'store_id': storeId,
+        'kind': kind,
+        'employee_id': employeeId,
+        'employee_name': employeeName,
+        'amount': amount,
+        'ref': ref,
+        'note': note,
+        'status': status,
+        'decided_by': decidedBy,
+        'decided_at': decidedAt?.toIso8601String(),
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  static ApprovalRequest fromMap(Map<String, Object?> m) => ApprovalRequest(
+        id: m['id'] as int,
+        storeId: (m['store_id'] ?? 1) as int,
+        kind: (m['kind'] ?? 'discount') as String,
+        employeeId: m['employee_id'] as int?,
+        employeeName: (m['employee_name'] ?? '') as String,
+        amount: (m['amount'] ?? 0) as int,
+        ref: (m['ref'] ?? '') as String,
+        note: (m['note'] ?? '') as String,
+        status: (m['status'] ?? 'pending') as String,
+        decidedBy: (m['decided_by'] ?? '') as String,
+        decidedAt: m['decided_at'] == null ? null : DateTime.tryParse(m['decided_at'] as String),
+        createdAt: DateTime.tryParse((m['created_at'] ?? '') as String) ?? DateTime.now(),
+      );
+}

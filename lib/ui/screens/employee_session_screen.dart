@@ -64,6 +64,7 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
     if (!mounted) return;
     if (res == PinCheck.ok) {
       repo.currentEmployeeId = picked!.id;
+      repo.currentEmployeeName = picked!.name;
       final dev = repo.currentDeviceId;
       if (dev.isNotEmpty) await repo.touchDevice(dev);
       if (!mounted) return;

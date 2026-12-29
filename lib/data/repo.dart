@@ -901,6 +901,49 @@ class Repo {
     return rows.map(Expense.fromMap).toList();
   }
 
+  /// بيطلب موافقة على عملية حساسة (خصم فوق الحد أو إرجاع).
+  Future<int> requestApproval({
+    required String kind,
+    int amount = 0,
+    String ref = '',
+    String note = '',
+  }) async {
+    final req = ApprovalRequest(
+      storeId: store.id,
+      kind: kind,
+      employeeId: currentEmployeeId,
+      employeeName: currentEmployeeName,
+      amount: amount,
+      ref: ref,
+      note: note,
+      createdAt: clock(),
+    );
+    final id = await db.insert('approval_requests', req.toMap());
+    await _audit('طلب موافقة', 'approval', id, req.kindLabel);
+    return id;
+  }
+
+  /// الطلبات المعلّقة، الأحدث الأول.
+  Future<List<ApprovalRequest>> pendingApprovals() async {
+    final rows = await db.query('approval_requests',
+        where: 'status = ?', whereArgs: ['pending'], orderBy: 'created_at DESC');
+    return rows.map(ApprovalRequest.fromMap).toList();
+  }
+
+  /// الموافقة أو الرفض.
+  Future<void> decideApproval(int id, bool approve, {String by = 'صاحب المحل'}) async {
+    await db.update(
+        'approval_requests',
+        {
+          'status': approve ? 'approved' : 'rejected',
+          'decided_by': by,
+          'decided_at': clock().toIso8601String(),
+        },
+        where: 'id = ?',
+        whereArgs: [id]);
+    await _audit(approve ? 'وافق على طلب' : 'رفض طلب', 'approval', id, by);
+  }
+
   Future<Shift?> openShift() async {
     final rows = await db.query('shifts',
         where: 'closed_at IS NULL', orderBy: 'opened_at DESC', limit: 1);
@@ -1299,6 +1342,9 @@ class Repo {
   /// الموظف الذي يعمل على الجهاز الآن. null = صاحب المحل.
   /// أي عملية بتتسجل في سجل التعديلات بتاخد الموظف والجهاز تلقائيًا.
   int? currentEmployeeId;
+
+  /// اسم الموظف اللي عليه الجلسة الآن (بيتسجل مع أي عملية حساسة).
+  String currentEmployeeName = '';
 
   /// معرّف الجهاز الحالي، بيتكتب مع كل سطر في سجل التعديلات.
   String currentDeviceId = '';
