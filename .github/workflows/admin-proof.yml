@@ -41,7 +41,7 @@ jobs:
           script: |
             adb shell wm size 720x1280
             adb shell wm density 320
-            adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+            adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
             adb shell cmd uimode night yes || true
             sleep 3
             adb uninstall com.wared.app || true
