@@ -32,7 +32,13 @@ void main() {
     // النصوص بتتخزن في sharedStrings في الغالب، وبنجمع كل المحتوى وندوّر فيه.
     final all = StringBuffer();
     for (final f in archive.files) {
-      if (f.isFile) all.write(utf8.decode(f.content as List<int>, allowMalformed: true));
+      if (!f.isFile) continue;
+      try {
+        final raw = f.content as dynamic;
+        all.write(utf8.decode(List<int>.from(raw as Iterable), allowMalformed: true));
+      } catch (_) {
+        // ملفات ثنائية مش نصية — مش محتاجينها في الفحص
+      }
     }
     final content = all.toString();
     expect(content.contains('محمود عبد الله'), isTrue,
