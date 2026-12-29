@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.24
-  OLD_TAG: v1.0.24-47
-  OLD_BUILD: 47
-  PREV_VERSION: 1.0.23
-  PREV_TAG: v1.0.23-46
-  PREV_BUILD: 46
-  NEW_VERSION: 1.0.25
-  NEW_BUILD: 48
+  OLD_VERSION: 1.0.25
+  OLD_TAG: v1.0.25-48
+  OLD_BUILD: 48
+  PREV_VERSION: 1.0.24
+  PREV_TAG: v1.0.24-47
+  PREV_BUILD: 47
+  NEW_VERSION: 1.0.26
+  NEW_BUILD: 49
 
 jobs:
   release:

@@ -10,7 +10,7 @@ import 'package:flutter/rendering.dart';
 ///   on      — الانتقال الكامل (٦٢٠ مللي) وهو الافتراضي.
 ///   reduced — نسخة أرخص للأجهزة الضعيفة: ٣٥٠ مللي، من غير تضبيب.
 ///   off     — الشاشات تفتح زي الأول فوراً من غير أي انتقال (سلوك 1.0.22).
-const PlasmaMode kPlasmaMode = PlasmaMode.on;
+const PlasmaMode kPlasmaMode = PlasmaMode.off;
 
 enum PlasmaMode { on, reduced, off }
 
