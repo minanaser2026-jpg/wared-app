@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app.dart';
 import '../../../data/models.dart';
+import '../../../services/system_insets.dart';
 import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
 import '../../widgets.dart';
@@ -42,7 +43,10 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       backgroundColor: p.bg,
       body: SafeArea(bottom: false, child: _body()),
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        // نفس حساب شريط التنقل الرئيسي: هامش النظام الحقيقي + 10، وإلا الشريط
+        // بيتداخل مع أزرار التنقل في أندرويد.
+        padding: EdgeInsets.fromLTRB(
+            14, 0, 14, SystemInsets.bottomOf(context) + 10),
         child: Container(
           height: 72,
           decoration: BoxDecoration(

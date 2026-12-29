@@ -119,6 +119,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: _editStore,
                     ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'shield_person',
+                      key: const Key('settings_admin'),
+                      iconKind: PillKind.acc,
+                      title: 'الإدارة',
+                      subtitle: 'لوحة صاحب المحل — بكود خاص',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const AdminGateScreen())),
+                    ),
                   ],
                 ),
               ),
@@ -239,17 +250,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(PlasmaRoute(builder: (_) => const ExportScreen())),
-                    ),
-                    const WDivider(),
-                    SRow(
-                      icon: 'shield_person',
-                      key: const Key('settings_admin'),
-                      iconKind: PillKind.acc,
-                      title: 'الإدارة',
-                      subtitle: 'لوحة صاحب المحل — بكود خاص',
-                      showChevron: true,
-                      onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const AdminGateScreen())),
                     ),
                     const WDivider(),
                     SRow(
