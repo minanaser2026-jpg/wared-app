@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../data/repo.dart';
@@ -192,7 +193,7 @@ Uint8List csvBytes(ExportTable t) {
     }
   }
   final body = b.toString();
-  return Uint8List.fromList([0xEF, 0xBB, 0xBF, ...body.codeUnits]);
+  return Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(body)]);
 }
 
 String _csv(String v) {
