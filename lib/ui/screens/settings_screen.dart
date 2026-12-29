@@ -12,6 +12,7 @@ import 'audit_screen.dart';
 import 'customers_screen.dart';
 import 'suppliers_screen.dart';
 import 'employees_screen.dart';
+import '../widgets/owner_pin.dart';
 import 'staff_login_screen.dart';
 import 'expenses_screen.dart';
 import 'notifications_screen.dart';
@@ -248,6 +249,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () async {
                         if (app.isStaff) {
+                          // الرجوع لصاحب المحل بكوده هو، مش بضغطة.
+                          final ok = await askOwnerPin(context,
+                              reason: 'الجلسة الحالية باسم ${app.staff!.name}. '
+                                  'اكتب كود صاحب المحل للرجوع لوضعه.');
+                          if (!ok) return;
                           app.signOutStaff();
                           setState(() {});
                           return;

@@ -95,12 +95,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                Semantics(
-                  label: 'الإعدادات',
-                  button: true,
-                  child: WIconBtn('settings', key: const Key('btn_settings'), onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
-                ),
+                // الإعدادات لصاحب المحل بس: جلسة الموظف ممنوع توصلها خالص.
+                if (!app.isStaff)
+                  Semantics(
+                    label: 'الإعدادات',
+                    button: true,
+                    child: WIconBtn('settings', key: const Key('btn_settings'), onPressed: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+                  ),
                 if (low > 0) ...[
                   const SizedBox(width: 8),
                   WIconBtn('inventory', onPressed: () => widget.onNavigate(3), badge: true),

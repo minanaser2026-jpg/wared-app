@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../app.dart';
+import '../widgets/owner_pin.dart';
 import '../../core/format.dart';
 import '../../core/tax.dart';
 import '../../data/models.dart';
@@ -351,6 +352,15 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                       onPressed: lines.isEmpty
                           ? null
                           : () async {
+                              // خصم أكبر من ١٠٪ في جلسة موظف: لازم كود صاحب المحل.
+                              final app = AppScope.of(context);
+                              if (!app.canDiscountOver10 &&
+                                  discountMinor * 10 > gross) {
+                                final ok = await askOwnerPin(context,
+                                    reason: 'الخصم أكبر من ١٠٪ ومش من صلاحيات الجلسة دي. '
+                                        'صاحب المحل يأكد بكوده.');
+                                if (!ok) return;
+                              }
                               final id = await Navigator.of(context).push<int>(
                                 MaterialPageRoute(
                                   builder: (_) => ReviewInvoiceScreen(

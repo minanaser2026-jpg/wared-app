@@ -44,13 +44,18 @@ class AppState extends ChangeNotifier {
 
   void signInStaff(Employee e) {
     staff = e;
+    repo.actor = e.name;
     notifyListeners();
   }
 
   void signOutStaff() {
     staff = null;
+    repo.actor = 'المالك';
     notifyListeners();
   }
+
+  /// الرجوع لوضع صاحب المحل لازم كود صاحب المحل نفسه.
+  Future<bool> ownerPinOk(String pin) => repo.isOwnerPin(pin);
 
   /// حالة المزامنة الظاهرة في الواجهة (تسجيل الدخول، آخر مزامنة، العمليات المعلقة).
   late SyncController sync;

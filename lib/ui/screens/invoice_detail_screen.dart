@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../app.dart';
+import '../widgets/owner_pin.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../theme/theme.dart';
@@ -227,6 +228,13 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   }
 
   Future<void> _return(Invoice i) async {
+    final app = AppScope.of(context);
+    // الإرجاع مش مسموح للموظف ده: بيتطلب كود صاحب المحل في اللحظة.
+    if (!app.canReturn) {
+      final ok = await askOwnerPin(context,
+          reason: 'إرجاع الفواتير مش من صلاحيات الجلسة دي. صاحب المحل يأكد بكوده.');
+      if (!ok) return;
+    }
     final reason = TextEditingController();
     final p = Pal.of(context);
     final ok = await showDialog<bool>(
