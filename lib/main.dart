@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'app.dart';
 import 'dev/walk_hooks.dart';
 import 'dev/walk_seed.dart';
@@ -18,6 +19,17 @@ SemanticsHandle? walkSemantics;
 void main() {
   runZonedGuarded(() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // شريط الحالة بيتغطى بلون الصفحة نفسه بدل الشريط الرمادي اللي كان بيظهر فوق
+  // لوحة الإدارة: التطبيق بيرسم تحت شريط الحالة وشريط التنقل، والشاشات بتحمي
+  // نفسها بـ SafeArea.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Color(0x00000000),
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: Color(0x00000000),
+    systemNavigationBarIconBrightness: Brightness.dark,
+  ));
   // أي استثناء في الواجهة أو في مهمة غير متزامنة يتطبع في اللوج بصيغة ثابتة،
   // عشان الفحص على المحاكي يشوف السبب الحقيقي بدل شاشة فاضية.
   // بنطبع الخطأ وبعدين بنسلّمه للمعالج القديم (مهم في اختبارات الجهاز،
