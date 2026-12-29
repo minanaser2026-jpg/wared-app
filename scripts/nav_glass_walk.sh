@@ -48,8 +48,11 @@ for n in 1 2 3; do
   sleep 2
 
   adb shell rm -f "/sdcard/nav$n.mp4" >/dev/null 2>&1
-  adb shell "screenrecord --time-limit 9 --bit-rate 4000000 --size ${W}x${H} /sdcard/nav$n.mp4 >/dev/null 2>&1 &" 
+  # من غير --size: التسجيل بمقاس الشاشة الأصلي وبعدين بنصغّره.
+  # تحديد مقاس غريب كان بيوقّع مشغّل الفيديو على المحاكي.
+  adb shell "screenrecord --time-limit 9 --bit-rate 6000000 /sdcard/nav$n.mp4 >/dev/null 2>&1 &"
   sleep 2
+  if ! adb get-state >/dev/null 2>&1; then echo "DEVICE-LOST-BEFORE-RECORD $n"; exit 1; fi
   # تنقل بين التابات: الفواتير ← الأصناف ← التقارير ← الرئيسية، مع تمرير خفيف
   tap $((W*30/100)) $((H-64))
   sleep 2
@@ -63,6 +66,7 @@ for n in 1 2 3; do
   sleep 2
   adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
   sleep 3
+  if ! adb get-state >/dev/null 2>&1; then echo "DEVICE-LOST-AFTER-RECORD $n"; exit 1; fi
   adb pull "/sdcard/nav$n.mp4" "$OUT/$n.mp4" 2>&1 | tail -1
   ls -la "$OUT/$n.mp4" 2>/dev/null || echo "NO VIDEO $n"
 done

@@ -53,7 +53,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072 -camera-back none -camera-front none
           script: bash scripts/nav_glass_walk.sh out 728x1578 320 threebutton screenshots
 
       - name: الفيديوهات
