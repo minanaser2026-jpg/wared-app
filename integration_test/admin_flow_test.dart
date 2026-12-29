@@ -51,9 +51,11 @@ void main() {
 
     final admin = find.byKey(const Key('settings_admin'));
     // صف الإدارة تحت في قسم المحل — بننزل لحد ما يظهر.
-    for (var i = 0; i < 12 && admin.evaluate().isEmpty; i++) {
-      await t.drag(find.byType(Scrollable).first, const Offset(0, -260));
-      await t.pump(const Duration(milliseconds: 260));
+    for (var i = 0; i < 10 && admin.evaluate().isEmpty; i++) {
+      final list = find.byType(Scrollable);
+      if (list.evaluate().isEmpty) break;
+      await t.fling(list.last, const Offset(0, -420), 1400);
+      await t.pumpAndSettle();
     }
     await t.pumpAndSettle();
     await t.tap(admin, warnIfMissed: false);
