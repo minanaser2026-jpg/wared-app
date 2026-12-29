@@ -61,7 +61,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     final store = AppScope.of(context).store;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: p.bg,
         statusBarIconBrightness: p.dark ? Brightness.light : Brightness.dark,
         statusBarBrightness: p.dark ? Brightness.dark : Brightness.light,
         // شريط التنقل السفلي بنفس لون الصفحة: من غير كده النظام بيرسمه أسود

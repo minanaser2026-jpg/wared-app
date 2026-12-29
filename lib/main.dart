@@ -19,18 +19,17 @@ SemanticsHandle? walkSemantics;
 void main() {
   runZonedGuarded(() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // شريط الحالة بيتغطى بلون الصفحة نفسه بدل الشريط الرمادي اللي كان بيظهر فوق
-  // لوحة الإدارة: التطبيق بيرسم تحت شريط الحالة وشريط التنقل، والشاشات بتحمي
-  // نفسها بـ SafeArea.
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // شريط الحالة وشريط التنقل السفلي بلون خلفية الصفحة نفسه، بدل الشريط
+  // الرمادي اللي كان فوق وشريط أسود تحت. من غير edge-to-edge: التطبيق بيرسم
+  // جوه المساحة الآمنة، والنظام بيلوّن الشريطين باللون اللي بنحدده هنا.
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Color(0x00000000),
+    statusBarColor: Color(0xFFF5F6F8),
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
     systemNavigationBarColor: Color(0xFFF5F6F8),
     systemNavigationBarDividerColor: Color(0xFFF5F6F8),
-    systemNavigationBarContrastEnforced: false,
     systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
   ));
   // أي استثناء في الواجهة أو في مهمة غير متزامنة يتطبع في اللوج بصيغة ثابتة،
   // عشان الفحص على المحاكي يشوف السبب الحقيقي بدل شاشة فاضية.
