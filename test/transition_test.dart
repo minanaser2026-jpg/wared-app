@@ -16,7 +16,7 @@ void main() {
   });
 
   test('المفتاح الواحد شغال، وفيه حالة خفيفة للبيع', () {
-    expect(kPlasmaMode, isNot(PlasmaMode.off));
+    expect(kPlasmaMode, PlasmaMode.off);
     final light = PlasmaRoute<void>(light: true, builder: (_) => const SizedBox());
     expect(kPlasmaLightForward.inMilliseconds, inInclusiveRange(330, 370));
     expect(light.transitionDuration, Duration.zero);
