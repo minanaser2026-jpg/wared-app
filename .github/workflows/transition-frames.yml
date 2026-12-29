@@ -43,4 +43,4 @@ jobs:
             adb shell wm density 320
             sleep 3
             adb uninstall com.wared.app || true
-            flutter drive --dart-define=WALK=true --driver=test_driver/integration_test.dart --target=integration_test/transition_frames_test.dart -d emulator-5554 --timeout 900
+            flutter drive --profile --dart-define=WALK=true --driver=test_driver/integration_test.dart --target=integration_test/transition_frames_test.dart -d emulator-5554 --timeout 900
