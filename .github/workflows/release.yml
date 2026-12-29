@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.26
-  OLD_TAG: v1.0.26-49
-  OLD_BUILD: 49
-  PREV_VERSION: 1.0.25
-  PREV_TAG: v1.0.25-48
-  PREV_BUILD: 48
-  NEW_VERSION: 1.0.27
-  NEW_BUILD: 50
+  OLD_VERSION: 1.0.27
+  OLD_TAG: v1.0.27-50
+  OLD_BUILD: 50
+  PREV_VERSION: 1.0.26
+  PREV_TAG: v1.0.26-49
+  PREV_BUILD: 49
+  NEW_VERSION: 1.0.28
+  NEW_BUILD: 51
 
 jobs:
   release:
@@ -90,7 +90,9 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "تجهيز داخلي لحسابات الموظفين: أدوار وصلاحيات وكود دخول لكل موظف، وبيتفتح في التحديث القادم. شاشاتك الحالية زي ما هي." \
+              --notes "إصلاح: شريط تنقل لوحة الإدارة مبقاش يتداخل مع أزرار التنقل في أندرويد.
+
+«الإدارة» انتقلت لقسم المحل أول الإعدادات." \
               out/new/*
           fi
 
@@ -98,7 +100,7 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "تجهيز داخلي لحسابات الموظفين — لا تغيير في الشاشات الحالية" \
+            --note "إصلاح شريط تنقل لوحة الإدارة، ونقل «الإدارة» لقسم المحل" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
