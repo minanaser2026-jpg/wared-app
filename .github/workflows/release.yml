@@ -90,9 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "إصلاح: شريط تنقل لوحة الإدارة مبقاش يتداخل مع أزرار التنقل في أندرويد.
-
-«الإدارة» انتقلت لقسم المحل أول الإعدادات." \
+              --notes "إصلاح شريط تنقل لوحة الإدارة، ونقل «الإدارة» لقسم المحل أول الإعدادات." \
               out/new/*
           fi
 
