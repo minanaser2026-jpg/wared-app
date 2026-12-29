@@ -320,7 +320,7 @@ class InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   Future<void> _newInvoice() async {
-    await Navigator.of(context).push(PlasmaRoute(builder: (_) => const NewInvoiceScreen()));
+    await Navigator.of(context).push(PlasmaRoute(light: true, builder: (_) => const NewInvoiceScreen()));
     _load();
   }
 }

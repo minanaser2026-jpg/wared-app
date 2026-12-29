@@ -15,8 +15,12 @@ void main() {
     expect(r, isA<MaterialPageRoute<void>>());
   });
 
-  test('المفتاح الواحد شغال', () {
-    expect(kPlasmaTransitions, isTrue);
+  test('المفتاح الواحد شغال، وفيه حالة خفيفة للبيع', () {
+    expect(kPlasmaMode, isNot(PlasmaMode.off));
+    final light = PlasmaRoute<void>(light: true, builder: (_) => const SizedBox());
+    expect(light.transitionDuration.inMilliseconds, inInclusiveRange(220, 260));
+    expect(light.transitionDuration.inMilliseconds,
+        lessThan(kPlasmaForward.inMilliseconds));
   });
 
   testWidgets('وسط الانتقال فيه بلازما وتضبيب، وبعد ما يخلص مفيش أي طبقة زيادة',

@@ -354,6 +354,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                           : () async {
                               final id = await Navigator.of(context).push<int>(
                                 PlasmaRoute(
+                                  light: true,
                                   builder: (_) => ReviewInvoiceScreen(
                                     draftId: widget.draftRow?.id,
                                     draft: InvoiceDraft(

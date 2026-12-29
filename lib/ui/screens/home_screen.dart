@@ -331,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _newInvoice() async {
     final id = await Navigator.of(context)
-        .push<int>(PlasmaRoute(builder: (_) => const NewInvoiceScreen()));
+        .push<int>(PlasmaRoute(light: true, builder: (_) => const NewInvoiceScreen()));
     if (id != null) _load();
   }
 

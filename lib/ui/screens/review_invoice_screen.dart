@@ -250,7 +250,7 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
       if (did != null) await app.repo.deleteInvoiceDraft(did);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
-          PlasmaRoute(builder: (_) => InvoiceSavedScreen(invoiceId: inv.id)));
+          PlasmaRoute(light: true, builder: (_) => InvoiceSavedScreen(invoiceId: inv.id)));
     } catch (e) {
       if (!mounted) return;
       setState(() {

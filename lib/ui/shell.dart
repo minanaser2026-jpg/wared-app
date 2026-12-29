@@ -180,7 +180,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// زر + في النص: فاتورة جديدة على طول (مش تاب).
   Future<void> _newInvoice() async {
     await Navigator.of(context).push(
-        PlasmaRoute(builder: (_) => const NewInvoiceScreen()));
+        PlasmaRoute(light: true, builder: (_) => const NewInvoiceScreen()));
     _invoicesKey.currentState?.reload();
   }
 

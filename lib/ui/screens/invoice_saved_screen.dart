@@ -97,7 +97,7 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                                 subtitle: 'حراري 80 مم · نسخة المستهلك',
                                 showChevron: true,
                                 onTap: () => Navigator.of(context).push(
-                                    PlasmaRoute(builder: (_) => ReceiptScreen(invoiceId: i.id))),
+                                    PlasmaRoute(light: true, builder: (_) => ReceiptScreen(invoiceId: i.id))),
                               ),
                               const WDivider(),
                               SRow(

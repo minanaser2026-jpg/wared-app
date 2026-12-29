@@ -5,10 +5,14 @@ import 'package:flutter/material.dart';
 
 /// انتقال الشاشات الموحّد: بلازما ناعمة تحت المحتوى + صعود وكشف متدرّج.
 ///
-/// مفتاح واحد بس لإيقاف الانتقال بالكامل لو عمل مشكلة على جهاز قديم:
-/// غيّر [kPlasmaTransitions] لـ false، وبترجع الشاشات تفتح زي الأول
-/// من غير أي تعديل تاني في أي ملف.
-const bool kPlasmaTransitions = true;
+/// مفتاح واحد بثلاث حالات، وده المكان الوحيد اللي بيتغيّر:
+///   on      — الانتقال الكامل (٤٢٠ مللي، ضباب كامل) وهو الافتراضي.
+///   reduced — نسخة أرخص للأجهزة الضعيفة: ٢٤٠ مللي، من غير ضباب متحرّك
+///             (كبر وخفوت + البلازما زي ما هي). نفس التصميم بتكلفة أقل.
+///   off     — الشاشات تفتح زي الأول من غير أي انتقال.
+const PlasmaMode kPlasmaMode = PlasmaMode.on;
+
+enum PlasmaMode { on, reduced, off }
 
 /// مدد الانتقال. قصيرة عن قصد: ده تنقّل بين شاشات مش عرض.
 ///
@@ -16,8 +20,15 @@ const bool kPlasmaTransitions = true;
 /// عشان نقدر نصوّر لحظات الانتقال على جهاز حقيقي بالزمن الحقيقي. البناء
 /// العادي دايمًا ٤٢٠.
 const int kTransitionMs = int.fromEnvironment('TRANSITION_MS', defaultValue: 420);
+
+/// مدة الانتقال الكامل. بتتغيّر في بناء الإثبات بس (تباطؤ للتصوير).
 final Duration kPlasmaForward = Duration(milliseconds: kTransitionMs);
 final Duration kPlasmaReverse = Duration(milliseconds: (kTransitionMs * 0.72).round());
+
+/// تدفّق البيع (فاتورة ← دفع ← رجوع) بيستخدم نسخة أخف وأسرع عشان الكاشير
+/// ما يحسّش بأي تعطيل وهو بيرد على عميل.
+const Duration kPlasmaLightForward = Duration(milliseconds: 240);
+const Duration kPlasmaLightReverse = Duration(milliseconds: 200);
 
 /// مسار بيستخدم نفس سلوك MaterialPageRoute بالحرف، والفرق الوحيد إن
 /// مدة الانتقال بقت من هنا بدل ٣٠٠ مللي الثابتة.
@@ -27,13 +38,28 @@ class PlasmaRoute<T> extends MaterialPageRoute<T> {
     super.settings,
     super.fullscreenDialog,
     super.maintainState,
+    this.light = false,
   });
 
-  @override
-  Duration get transitionDuration => kPlasmaForward;
+  /// مسار تدفّق البيع: نفس الحركة بضباب أخف ومدة ٢٤٠ مللي.
+  final bool light;
+
+  static bool get _systemSaysInstant =>
+      WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
 
   @override
-  Duration get reverseTransitionDuration => kPlasmaReverse;
+  Duration get transitionDuration => _systemSaysInstant
+      ? Duration.zero
+      : light
+          ? kPlasmaLightForward
+          : kPlasmaForward;
+
+  @override
+  Duration get reverseTransitionDuration => _systemSaysInstant
+      ? Duration.zero
+      : light
+          ? kPlasmaLightReverse
+          : kPlasmaReverse;
 }
 
 /// الانتقال نفسه، مسجّل مرة واحدة في الثيم فبيشتغل على كل المسارات.
@@ -48,10 +74,14 @@ class PlasmaPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (!kPlasmaTransitions) return child;
+    if (kPlasmaMode == PlasmaMode.off) return child;
+    // إعداد أندرويد «إزالة الحركة» بيتحترم بالحرف: الشاشة تظهر فوراً.
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    final light = route is PlasmaRoute && (route as PlasmaRoute).light;
     return _PlasmaTransition(
       enter: animation,
       exit: secondaryAnimation,
+      light: light || kPlasmaMode == PlasmaMode.reduced,
       child: child,
     );
   }
@@ -62,11 +92,15 @@ class _PlasmaTransition extends StatelessWidget {
     required this.enter,
     required this.exit,
     required this.child,
+    this.light = false,
   });
 
   final Animation<double> enter;
   final Animation<double> exit;
   final Widget child;
+
+  /// النسخة الخفيفة: مفيش ضباب متحرّك، والحركة كلها كبر وخفوت وصعود.
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
@@ -81,11 +115,11 @@ class _PlasmaTransition extends StatelessWidget {
         // والضباب بيزول عنها في آخر الطريق.
         final opacity = (e * (1 - 0.85 * x)).clamp(0.0, 1.0);
         final rise = 26.0 * (1 - e);
-        final blurIn = 5.0 * (1 - e);
+        final blurIn = light ? 0.0 : 5.0 * (1 - e);
 
         // الشاشة اللي بتتغطى: بتكبر شوية وبتضبب وتختفي.
         final scale = 1 + 0.045 * x;
-        final blurOut = 10.0 * x;
+        final blurOut = light ? 0.0 : 10.0 * x;
         final blur = math.max(blurIn, blurOut);
 
         // كشف متدرّج من فوق لتحت: الكروت بتبان ورا بعضها بدل ما تظهر مرة واحدة.
