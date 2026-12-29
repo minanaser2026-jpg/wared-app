@@ -50,10 +50,12 @@ void main() {
     await snap('settings');
 
     final admin = find.byKey(const Key('settings_admin'));
-    if (admin.evaluate().isEmpty) {
-      await t.dragUntilVisible(admin, find.byType(Scrollable).first, const Offset(0, -160),
-          maxIteration: 20);
+    // صف الإدارة تحت في قسم المحل — بننزل لحد ما يظهر.
+    for (var i = 0; i < 12 && admin.evaluate().isEmpty; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -260));
+      await t.pump(const Duration(milliseconds: 260));
     }
+    await t.pumpAndSettle();
     await t.tap(admin, warnIfMissed: false);
     await t.pumpAndSettle();
     final onGate = await f.waitFor(t, find.text('اكتب كود صاحب المحل للدخول'), seconds: 8);
