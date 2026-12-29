@@ -69,7 +69,7 @@ class _GlassNavBarState extends State<GlassNavBar> with SingleTickerProviderStat
     ('monitoring', 'التقارير'),
   ];
 
-  double get _blur => switch (widget.style) { 1 => 16, 2 => 22, _ => 30 };
+  double get _blur => switch (widget.style) { 1 => 11, 2 => 15, _ => 20 };
   double get _fill => switch (widget.style) { 1 => 0.62, 2 => 0.46, _ => 0.34 };
 
   @override
