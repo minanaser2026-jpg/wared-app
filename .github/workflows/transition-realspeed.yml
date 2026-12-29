@@ -42,9 +42,8 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
           script: |
-            # دقة أقل = screencap أسرع = إطارات أكتر جوه الـ٦٢٠ مللي
-            adb shell wm size 480x854
-            adb shell wm density 240
+            adb shell wm size 720x1280
+            adb shell wm density 320
             adb shell settings put global hide_error_dialogs 1 || true
             mkdir -p screenshots
             adb uninstall com.wared.app || true
@@ -54,10 +53,10 @@ jobs:
             adb exec-out screencap -p > screenshots/r_00_before.png || true
             # اللمسة والتصوير في نفس أمر الجهاز: من غير رحلة adb بين كل صورة.
             # raw بدل PNG عشان الحفظ على الجهاز يبقى أسرع بكتير.
-            adb shell 'input tap 191 126; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do screencap -p /sdcard/s$i.png; done'
+            adb shell 'input tap 191 126; sleep 0.30; screencap -p /sdcard/s01.png; screencap -p /sdcard/s02.png; screencap -p /sdcard/s03.png; screencap -p /sdcard/s04.png'
             sleep 2
             adb exec-out screencap -p > screenshots/r_99_after.png || true
-            for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do adb pull /sdcard/s$i.png screenshots/r_$i.png >/dev/null 2>&1 || true; done
+            for i in 01 02 03 04; do adb pull /sdcard/s$i.png screenshots/r_$i.png >/dev/null 2>&1 || true; done
                         ls -l screenshots | head -20
       - name: الصور
         if: always()
