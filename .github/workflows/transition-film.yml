@@ -1,0 +1,71 @@
+name: transition-film
+
+# فيلم حقيقي للانتقال: بناء إثبات مبطّأ ١٠ مرات (٤٢٠٠ مللي بدل ٤٢٠)،
+# تسجيل شاشة الجهاز بـscreenrecord أثناء لمسة حقيقية، واستخراج الإطارات.
+# مفيش flutter drive هنا — التسجيل من الجهاز نفسه.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - name: Deps
+        run: flutter pub get
+      - name: Build proof APK (slow transition)
+        run: flutter build apk --debug --dart-define=WALK=true --dart-define=TRANSITION_MS=4200
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Film on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 320
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb uninstall com.wared.app || true
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb shell am start -n com.wared.app/.MainActivity
+            sleep 25
+            adb exec-out screencap -p > screenshots/00_launch.png || true
+            mkdir -p screenshots
+            adb exec-out screencap -p > screenshots/00_launch.png || true
+            adb shell screenrecord --time-limit 12 --bit-rate 8000000 /sdcard/push.mp4 &
+            sleep 2
+            adb shell input tap 40 60
+            sleep 8
+            adb shell pkill -INT screenrecord || true
+            sleep 3
+            adb pull /sdcard/push.mp4 screenshots/push.mp4 || true
+            adb exec-out screencap -p > screenshots/99_after_push.png || true
+            ls -l screenshots || true
+      - name: الصور
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-transition-film
+          path: screenshots/
+          if-no-files-found: warn
