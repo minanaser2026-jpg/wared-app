@@ -64,6 +64,14 @@ void main() {
     }
 
     final g = find.byKey(const Key('sync_google'));
+    if (g.evaluate().isEmpty) {
+      try {
+        await t.scrollUntilVisible(g, 300,
+            scrollable: find.byType(Scrollable).first, maxScrolls: 20);
+      } catch (e) {
+        debugPrint('SCROLL-FAIL> $e');
+      }
+    }
     expect(g, findsOneWidget, reason: 'زرار الدخول بجوجل لازم يكون موجود');
     await t.tap(g, warnIfMissed: false);
     // بنستنى واجهة جوجل تطلع (نافذة نظام) — مش بنقدر نقراها، فبنصوّر الجهاز
