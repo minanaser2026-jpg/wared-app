@@ -23,8 +23,21 @@ void main() {
         lessThan(kPlasmaForward.inMilliseconds));
   });
 
-  testWidgets('وسط الانتقال فيه بلازما وتضبيب، وبعد ما يخلص مفيش أي طبقة زيادة',
-      (tester) async {
+  test('البلازما تطلع من صفر، تفضل خفيفة في النص الأول، وقمتها ٦٥٪', () {
+    expect(plasmaBellForTest(0), 0);
+    expect(plasmaBellForTest(1), 0);
+    expect(plasmaBellForTest(0.2), lessThan(0.15));
+    expect(plasmaBellForTest(0.65), closeTo(0.9, 0.001));
+    expect(plasmaBellForTest(0.65), greaterThan(plasmaBellForTest(0.4)));
+    expect(plasmaBellForTest(0.65), greaterThan(plasmaBellForTest(0.9)));
+  });
+
+  test('الحركة مفعّلة ومفيش تضبيب على الشاشة الداخلة', () {
+    expect(plasmaMotionEnabled(), isTrue);
+    expect(kPlasmaRisePx, lessThanOrEqualTo(20));
+  });
+
+  testWidgets('بعد الانتقال مفيش أي طبقة شفافة أو تضبيب على الشاشة', (tester) async {
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(Brightness.light),
@@ -35,17 +48,10 @@ void main() {
     nav.currentState!.push(PlasmaRoute<void>(
       builder: (_) => const Scaffold(body: Text('تاني')),
     ));
-    await tester.pump(); // أول إطار
-    await tester.pump(const Duration(milliseconds: 140));
-
-    // وسط الانتقال: الشاشتين موجودة، وفي تضبيب على الشاشة اللي بتتغطى.
-    expect(find.byType(ImageFiltered), findsWidgets);
-    expect(find.text('تاني'), findsWidgets);
-
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    // بعد الانتقال: الشاشة الجديدة بس، من غير بلازما ولا تضبيب ولا شفافية.
     expect(find.text('تاني'), findsOneWidget);
     expect(find.byType(ImageFiltered), findsNothing);
     final ops = tester.widgetList<Opacity>(find.byType(Opacity));

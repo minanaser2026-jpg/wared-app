@@ -2,36 +2,28 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
-/// انتقال الشاشات الموحّد: بلازما ناعمة تحت المحتوى + صعود وكشف متدرّج.
+/// انتقال الشاشات الموحّد: بلازما ناعمة تحت المحتوى + ذوبان تدريجي.
 ///
 /// مفتاح واحد بثلاث حالات، وده المكان الوحيد اللي بيتغيّر:
-///   on      — الانتقال الكامل (٤٢٠ مللي، ضباب كامل) وهو الافتراضي.
-///   reduced — نسخة أرخص للأجهزة الضعيفة: ٢٤٠ مللي، من غير ضباب متحرّك
-///             (كبر وخفوت + البلازما زي ما هي). نفس التصميم بتكلفة أقل.
-///   off     — الشاشات تفتح زي الأول من غير أي انتقال.
+///   on      — الانتقال الكامل (٦٢٠ مللي) وهو الافتراضي.
+///   reduced — نسخة أرخص للأجهزة الضعيفة: ٣٥٠ مللي، من غير تضبيب.
+///   off     — الشاشات تفتح زي الأول فوراً من غير أي انتقال (سلوك 1.0.22).
 const PlasmaMode kPlasmaMode = PlasmaMode.on;
 
 enum PlasmaMode { on, reduced, off }
 
-/// مدد الانتقال. قصيرة عن قصد: ده تنقّل بين شاشات مش عرض.
-///
-/// [kTransitionMs] بيتغيّر في بناء الإثبات بس (--dart-define=TRANSITION_MS)
-/// عشان نقدر نصوّر لحظات الانتقال على جهاز حقيقي بالزمن الحقيقي. البناء
-/// العادي دايمًا ٤٢٠.
+/// مدة الانتقال. بتتغيّر في بناء الإثبات بس (--dart-define=TRANSITION_MS).
 const int kTransitionMs = int.fromEnvironment('TRANSITION_MS', defaultValue: 620);
-
-/// مدة الانتقال الكامل. بتتغيّر في بناء الإثبات بس (تباطؤ للتصوير).
 final Duration kPlasmaForward = Duration(milliseconds: kTransitionMs);
 final Duration kPlasmaReverse = Duration(milliseconds: (kTransitionMs * 0.72).round());
 
-/// تدفّق البيع (فاتورة ← دفع ← رجوع) بيستخدم نسخة أخف وأسرع عشان الكاشير
-/// ما يحسّش بأي تعطيل وهو بيرد على عميل.
+/// تدفّق البيع (فاتورة ← دفع ← رجوع) أقصر عشان الكاشير ما يحسّش ببطء.
 const Duration kPlasmaLightForward = Duration(milliseconds: 350);
 const Duration kPlasmaLightReverse = Duration(milliseconds: 280);
 
-/// مسار بيستخدم نفس سلوك MaterialPageRoute بالحرف، والفرق الوحيد إن
-/// مدة الانتقال بقت من هنا بدل ٣٠٠ مللي الثابتة.
+/// مسار بيستخدم نفس سلوك MaterialPageRoute بالحرف، والفارق الوحيد المدة.
 class PlasmaRoute<T> extends MaterialPageRoute<T> {
   PlasmaRoute({
     required super.builder,
@@ -41,21 +33,21 @@ class PlasmaRoute<T> extends MaterialPageRoute<T> {
     this.light = false,
   });
 
-  /// مسار تدفّق البيع: نفس الحركة بضباب أخف ومدة ٢٤٠ مللي.
+  /// مسار تدفّق البيع: نفس الحركة بمدة أقصر.
   final bool light;
 
   static bool get _systemSaysInstant =>
       WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
 
   @override
-  Duration get transitionDuration => _systemSaysInstant
+  Duration get transitionDuration => _systemSaysInstant || kPlasmaMode == PlasmaMode.off
       ? Duration.zero
       : light
           ? kPlasmaLightForward
           : kPlasmaForward;
 
   @override
-  Duration get reverseTransitionDuration => _systemSaysInstant
+  Duration get reverseTransitionDuration => _systemSaysInstant || kPlasmaMode == PlasmaMode.off
       ? Duration.zero
       : light
           ? kPlasmaLightReverse
@@ -87,7 +79,16 @@ class PlasmaPageTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
-class _PlasmaTransition extends StatelessWidget {
+/// الانتقال.
+///
+/// قاعدة الأداء: مفيش أي شجرة حيّة بتترسم كل إطار.
+///  - الشاشة الخارجة بتتصوّر صورة مرة واحدة (RepaintBoundary.toImage بنصف
+///    الدقة) وشجرتها الحية بتتخفي، والصورة الثابتة هي اللي بتكبر وتضبب وتذوب.
+///    تضبيب صورة نصف دقة أرخص بمرات من تضبيب شجرة حيّة.
+///  - الشاشة الداخلة بتفضل مركّبة على تصميمها النهائي، وبتتكشف بطبقة قص
+///    وشفافية واحدة — من غير تضبيب ومن غير إعادة بناء عناصرها.
+///  - البلازما بترسم مرة واحدة، واللي بيتحرك هو شفافيتها بس.
+class _PlasmaTransition extends StatefulWidget {
   const _PlasmaTransition({
     required this.enter,
     required this.exit,
@@ -98,103 +99,193 @@ class _PlasmaTransition extends StatelessWidget {
   final Animation<double> enter;
   final Animation<double> exit;
   final Widget child;
-
-  /// النسخة الخفيفة: مفيش ضباب متحرّك، والحركة كلها كبر وخفوت وصعود.
   final bool light;
+
+  @override
+  State<_PlasmaTransition> createState() => _PlasmaTransitionState();
+}
+
+class _PlasmaTransitionState extends State<_PlasmaTransition> {
+  final GlobalKey _boundaryKey = GlobalKey();
+  ui.Image? _frozen;
+  bool _capturing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.exit.addStatusListener(_onExitStatus);
+    widget.enter.addStatusListener(_onEnterStatus);
+  }
+
+  @override
+  void dispose() {
+    widget.exit.removeStatusListener(_onExitStatus);
+    widget.enter.removeStatusListener(_onEnterStatus);
+    _frozen?.dispose();
+    super.dispose();
+  }
+
+  void _onExitStatus(AnimationStatus s) {
+    // الشاشة دي اتغطت: نجمّد صورتها مرة واحدة.
+    if (s == AnimationStatus.forward) _capture();
+    if (s == AnimationStatus.dismissed) _release();
+  }
+
+  void _onEnterStatus(AnimationStatus s) {
+    // رجوع لشاشة كانت متغطية: نرجّع الشجرة الحية.
+    if (s == AnimationStatus.dismissed) _release();
+  }
+
+  void _release() {
+    if (_frozen == null) return;
+    final img = _frozen;
+    _frozen = null;
+    if (mounted) setState(() {});
+    img?.dispose();
+  }
+
+  Future<void> _capture() async {
+    if (_capturing || _frozen != null) return;
+    final ro = _boundaryKey.currentContext?.findRenderObject();
+    if (ro is! RenderRepaintBoundary) return;
+    _capturing = true;
+    try {
+      // نصف الدقة: كفاية للذوبان، وبتخفّض تكلفة التضبيب لربع البكسلات.
+      final img = await ro.toImage(pixelRatio: 0.5);
+      if (!mounted) {
+        img.dispose();
+        return;
+      }
+      setState(() => _frozen = img);
+    } catch (_) {
+      // لو التصوير فشل، بنكمل بالشجرة الحية — مش بنكسر الانتقال.
+    } finally {
+      _capturing = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([enter, exit]),
-      child: child,
-      builder: (context, built) {
-        final e = enter.value.clamp(0.0, 1.0);
-        final x = exit.value.clamp(0.0, 1.0);
+      animation: Listenable.merge([widget.enter, widget.exit]),
+      builder: (context, _) {
+        final e = widget.enter.value.clamp(0.0, 1.0);
+        final x = widget.exit.value.clamp(0.0, 1.0);
 
-        // الداخلة بتبدأ متأخرة (آخر ٥٥٪ من المدة) عشان الشاشتين يتقاطعوا
-        // في نفس الوقت بدل ما واحدة تستبدل التانية.
+        // الداخلة بتبدأ في آخر ٥٥٪ من المدة: الشاشتين بيتقاطعوا بدل ما
+        // واحدة تستبدل التانية.
         final inT = ((e - 0.45) / 0.55).clamp(0.0, 1.0);
         final inEase = Curves.easeOutCubic.transform(inT);
 
-        // الخارجة: بتفضل باينة وتذوب بالتدريج على المدة كلها.
-        // الخفوت منحنى طويل (مش تربيعي سريع)، والتضبيب بيوصل قمته في الآخر.
-        final outOpacity = 1 - x * x;
-        final outBlur = 10.0 * x * x * x;
+        final frozen = _frozen;
+        final covering = x > 0.001;
 
-        final opacity = (inEase * outOpacity).clamp(0.0, 1.0);
-        final rise = 26.0 * (1 - inEase);
-        final blurIn = light ? 0.0 : 5.0 * (1 - inEase);
-        final blurOut = light ? 0.0 : outBlur;
-        final blur = math.max(blurIn, blurOut);
-        final scale = 1 + 0.03 * x;
-
-        // كشف متدرّج من فوق لتحت مع صعود المحتوى.
-        final sweep = enter.status == AnimationStatus.forward && e < 0.999 && x < 0.001;
-
-        Widget content = built!;
-        if (blur > 0.06) {
-          content = ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(
-              sigmaX: blur,
-              sigmaY: blur,
-              tileMode: TileMode.decal,
-            ),
-            child: content,
-          );
-        }
-        if (rise > 0.5) {
-          content = Transform.translate(offset: Offset(0, rise), child: content);
-        }
-        if (scale != 1.0) {
-          content = Transform.scale(scale: scale, child: content);
-        }
-        if (sweep) {
-          content = ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) {
-              // حد الكشف بينزل من ٤٥٪ لآخر الشاشة، بحرف ناعم عرضه ١٨٪.
-              final edge = 0.45 + 0.75 * e;
-              final a = (edge - 0.18).clamp(0.0, 1.0);
-              final b = edge.clamp(0.0, 1.0);
-              return LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: const [Colors.white, Colors.white, Colors.transparent],
-                stops: [0.0, a, b],
-              ).createShader(r);
-            },
-            child: content,
-          );
-        }
-        if (opacity < 0.999) {
-          content = Opacity(opacity: opacity, child: content);
+        // لو الشاشة دي بتتغطى وصورتها جاهزة: الصورة الثابتة هي اللي بتتحرك.
+        if (covering && frozen != null) {
+          return _FrozenView(image: frozen, progress: x, light: widget.light);
         }
 
-        // البلازما: تحت المحتوى، منحنى جرس — تطلع من صفر بهدوء، تفضل خفيفة
-        // في النص الأول، قمتها عند ٦٥٪ من المدة، وبعدها تهدى مع وضوح
-        // الشاشة الجديدة. مفيش أي وميض لون في البداية.
-        final showPlasma = e < 0.995 && x < 0.001;
+        // غير كده: الشاشة الحية بتتكشف بطبقة قص وشفافية واحدة.
         final plasma = _bell(e);
-        if (!showPlasma) return content;
-        return Stack(
+        Widget content = Stack(
           fit: StackFit.expand,
           children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: RepaintBoundary(
-                  child: Opacity(opacity: plasma, child: _PlasmaField(t: e)),
+            if (e < 0.999)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(opacity: plasma, child: const _PlasmaField()),
                 ),
               ),
+            Opacity(
+              opacity: inEase.clamp(0.0, 1.0),
+              child: _Reveal(
+                progress: inEase,
+                child: RepaintBoundary(key: _boundaryKey, child: widget.child),
+              ),
             ),
-            content,
           ],
         );
+        return content;
       },
     );
   }
 }
 
-/// شدة البلازما على مدى الانتقال: صفر في الأول، قمة عند ٦٥٪، وصفر في الآخر.
+/// كشف الشاشة الداخلة: قص من فوق لتحت + رفعة صغيرة، من غير تضبيب
+/// ومن غير أي إعادة بناء لجوه الشاشة.
+class _Reveal extends StatelessWidget {
+  const _Reveal({required this.progress, required this.child});
+
+  final double progress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (progress >= 0.999) return child;
+    final lift = 18.0 * (1 - progress);
+    return ClipRect(
+      clipper: _RevealClipper(progress),
+      child: Transform.translate(offset: Offset(0, lift), child: child),
+    );
+  }
+}
+
+class _RevealClipper extends CustomClipper<Rect> {
+  const _RevealClipper(this.progress);
+
+  final double progress;
+
+  @override
+  Rect getClip(Size size) {
+    final h = size.height * progress.clamp(0.0, 1.0);
+    return Rect.fromLTWH(0, 0, size.width, h);
+  }
+
+  @override
+  bool shouldReclip(_RevealClipper old) => old.progress != progress;
+}
+
+/// الشاشة الخارجة المجمّدة: صورة ثابتة بتكبر ٣٪ وتضبب بالتدريج وتذوب.
+/// التضبيب بيحصل على صورة نصف الدقة نفسها، فتكلفته ربع تكلفة تضبيب
+/// الشاشة الكاملة، وبعدها بتتكبر — أنعم وأرخص.
+class _FrozenView extends StatelessWidget {
+  const _FrozenView({
+    required this.image,
+    required this.progress,
+    required this.light,
+  });
+
+  final ui.Image image;
+  final double progress;
+  final bool light;
+
+  @override
+  Widget build(BuildContext context) {
+    final x = progress.clamp(0.0, 1.0);
+    final sigma = light ? 0.0 : 6.0 * x * x;
+    Widget view = RawImage(
+      image: image,
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.low,
+    );
+    if (sigma > 0.1) {
+      view = ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: sigma,
+          sigmaY: sigma,
+          tileMode: TileMode.decal,
+        ),
+        child: view,
+      );
+    }
+    return Opacity(
+      opacity: (1 - x * x).clamp(0.0, 1.0),
+      child: Transform.scale(scale: 1 + 0.03 * x, child: view),
+    );
+  }
+}
+
+/// شدة البلازما: صفر في الأول، خفيفة في النص الأول، قمة عند ٦٥٪، وصفر في الآخر.
 double _bell(double t) {
   const peakAt = 0.65;
   if (t <= 0 || t >= 1) return 0;
@@ -206,23 +297,21 @@ double _bell(double t) {
   return 0.9 * (1 - k) * (1 - k);
 }
 
-/// حقل البلازما: أربع بقع لون ناعمة بتتحرك ببطء، مرسومة بجريدنتات دائرية
-/// من غير صور ولا شيدرز، عشان تشتغل بسلاسة على أجهزة متوسطة.
+/// حقل البلازما: أربع بقع لون ناعمة، بترسم مرة واحدة ومابتترسمش تاني —
+/// اللي بيتحرك هو شفافيتها بس.
 class _PlasmaField extends StatelessWidget {
-  const _PlasmaField({required this.t});
-
-  final double t;
+  const _PlasmaField();
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _PlasmaPainter(t), size: Size.infinite);
+    return const RepaintBoundary(
+      child: CustomPaint(painter: _PlasmaPainter(), size: Size.infinite),
+    );
   }
 }
 
 class _PlasmaPainter extends CustomPainter {
-  _PlasmaPainter(this.t);
-
-  final double t;
+  const _PlasmaPainter();
 
   static const _blobs = <(Color, double, double, double)>[
     // اللون، مركز أفقي، مركز رأسي، نصف القطر كنسبة من العرض
@@ -239,7 +328,6 @@ class _PlasmaPainter extends CustomPainter {
     final h = size.height;
     final paint = Paint();
 
-    // أرضية فاتحة جداً عشان البلازما تبان ناعمة مش بقع متقطعة.
     canvas.drawRect(
       Offset.zero & size,
       Paint()..color = const Color(0xFFF7F8FC),
@@ -247,18 +335,14 @@ class _PlasmaPainter extends CustomPainter {
 
     for (var i = 0; i < _blobs.length; i++) {
       final (color, cx, cy, r) = _blobs[i];
-      final phase = t * math.pi * 1.4 + i * math.pi / 2;
-      final dx = math.sin(phase) * 0.05 * w;
-      final dy = math.cos(phase * 0.85) * 0.04 * h;
-      final center = Offset(cx * w + dx, cy * h + dy);
-      final radius = r * w * (0.95 + 0.06 * math.sin(phase * 0.6));
-
+      final center = Offset(cx * w, cy * h);
+      final radius = r * w;
       paint.shader = ui.Gradient.radial(
         center,
         radius,
         [
-          color.withValues(alpha: 0.42),
-          color.withValues(alpha: 0.16),
+          color.withValues(alpha: 0.40),
+          color.withValues(alpha: 0.15),
           color.withValues(alpha: 0.0),
         ],
         const [0.0, 0.42, 1.0],
@@ -268,5 +352,15 @@ class _PlasmaPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PlasmaPainter old) => old.t != t;
+  bool shouldRepaint(_PlasmaPainter old) => false;
 }
+
+/// مسافة صغيرة بين القيم — مستخدمة في الاختبارات.
+double plasmaBellForTest(double t) => _bell(t);
+
+/// للاختبارات: هل القيمة دي بتخلي الانتقال شغال؟
+bool plasmaMotionEnabled() => kPlasmaMode != PlasmaMode.off;
+
+/// للاختبارات: أقصى مسافة صعود للمحتوى الداخل.
+const double kPlasmaRisePx = 18;
+final double kPlasmaMaxBlurSigma = math.max(0.0, 6.0);
