@@ -17,18 +17,21 @@ grep -E 'EXPORT-' "$OUT/export.log" || true
 echo "=== نتيجة الاختبار: $RC"
 
 echo "=== الملفات على الجهاز"
-adb shell ls -l "/sdcard/Download/WARED ONE" 2>&1 | tr -d '\r' | tail -10
+adb shell "ls -l '/sdcard/Download/WARED ONE'" 2>&1 | tr -d '\r' | tail -10
+adb shell "find /sdcard/Download -name 'wared-*' 2>/dev/null" | tr -d '\r' | tail -10
 
-XLSX=$(adb shell ls "/sdcard/Download/WARED ONE" 2>/dev/null | tr -d '\r' | grep -m1 '\.xlsx$')
-CSV=$(adb shell ls "/sdcard/Download/WARED ONE" 2>/dev/null | tr -d '\r' | grep -m1 '\.csv$')
+XLSX=$(adb shell "find /sdcard/Download -name '*.xlsx' 2>/dev/null" | tr -d '\r' | head -1)
+CSV=$(adb shell "find /sdcard/Download -name '*.csv' 2>/dev/null" | tr -d '\r' | head -1)
 if [ -n "$XLSX" ]; then
-  adb pull "/sdcard/Download/WARED ONE/$XLSX" "$OUT/$XLSX" >/dev/null 2>&1
+  adb pull "$XLSX" "$OUT/$(basename "$XLSX")" >/dev/null 2>&1
+  XLSX="$OUT/$(basename "$XLSX")"
   echo "PULLED-XLSX $XLSX $(stat -c%s "$OUT/$XLSX" 2>/dev/null)"
   unzip -l "$OUT/$XLSX" 2>/dev/null | head -8
   unzip -p "$OUT/$XLSX" xl/worksheets/sheet1.xml 2>/dev/null | head -c 400; echo
 fi
 if [ -n "$CSV" ]; then
-  adb pull "/sdcard/Download/WARED ONE/$CSV" "$OUT/$CSV" >/dev/null 2>&1
+  adb pull "$CSV" "$OUT/$(basename "$CSV")" >/dev/null 2>&1
+  CSV="$OUT/$(basename "$CSV")"
   echo "PULLED-CSV $CSV $(stat -c%s "$OUT/$CSV" 2>/dev/null)"
   head -c 200 "$OUT/$CSV"; echo
 fi
