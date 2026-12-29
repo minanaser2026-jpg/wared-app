@@ -511,8 +511,12 @@ class Employee {
 
   bool get hasPin => pinHash.isNotEmpty;
 
-  bool get isLocked =>
-      lockedUntil != null && lockedUntil!.isAfter(DateTime.now());
+  bool get isLocked => isLockedAt(DateTime.now());
+
+  /// القفل بيتقاس بالساعة اللي بيحددها المستدعي، عشان الاختبارات
+  /// والتطبيق يستخدموا نفس المنطق.
+  bool isLockedAt(DateTime now) =>
+      lockedUntil != null && lockedUntil!.isAfter(now);
 
   Map<String, Object?> toMap() => {
         'id': id == 0 ? null : id,

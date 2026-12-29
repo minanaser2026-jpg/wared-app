@@ -1066,7 +1066,7 @@ class Repo {
     final e = Employee.fromMap(rows.first);
     if (!e.active) return PinCheck.inactive;
     if (e.pinHash.isEmpty || e.pinSalt.isEmpty) return PinCheck.noPin;
-    if (e.isLocked) return PinCheck.locked;
+    if (e.isLockedAt(clock())) return PinCheck.locked;
     if (pin.length != e.pinLen) return PinCheck.wrong;
 
     if (PinCode.matches(pin, e.pinSalt, e.pinHash)) {
