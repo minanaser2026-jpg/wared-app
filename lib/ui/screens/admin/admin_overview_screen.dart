@@ -7,6 +7,7 @@ import '../../../data/reports_repo.dart';
 import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
 import '../../widgets.dart';
+import 'admin_devices_screen.dart';
 
 /// نظرة عامة على المحل: مبيعات اليوم، الوردية الحالية، الفريق، وآخر نشاط.
 /// كل رقم هنا مقروء من قاعدة البيانات الحقيقية — مفيش أرقام تجريبية.
@@ -76,6 +77,10 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   ],
                 ),
               ),
+              WIconBtn('devices', onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const AdminDevicesScreen()),
+                  )),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
