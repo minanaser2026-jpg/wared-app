@@ -53,7 +53,7 @@ jobs:
             adb shell settings put secure navigation_mode 0 || true
             sleep 3
             adb uninstall com.wared.app || true
-            flutter drive --dart-define=WALK=true --driver=test_driver/integration_test.dart --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200 || { echo "RETRY>"; adb shell am force-stop com.wared.app || true; sleep 5; flutter drive --dart-define=WALK=true --driver=test_driver/integration_test.dart --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200; }
+            flutter drive --dart-define=WALK=true --dart-define=TRANSITION_MS=4200 --driver=test_driver/integration_test.dart --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200 || { echo "RETRY>"; adb shell am force-stop com.wared.app || true; sleep 5; flutter drive --dart-define=WALK=true --dart-define=TRANSITION_MS=4200 --driver=test_driver/integration_test.dart --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200; }
             ls -l screenshots || true
       - name: الصور
         if: always()

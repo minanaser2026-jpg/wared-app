@@ -11,8 +11,13 @@ import 'package:flutter/material.dart';
 const bool kPlasmaTransitions = true;
 
 /// مدد الانتقال. قصيرة عن قصد: ده تنقّل بين شاشات مش عرض.
-const Duration kPlasmaForward = Duration(milliseconds: 420);
-const Duration kPlasmaReverse = Duration(milliseconds: 300);
+///
+/// [kTransitionMs] بيتغيّر في بناء الإثبات بس (--dart-define=TRANSITION_MS)
+/// عشان نقدر نصوّر لحظات الانتقال على جهاز حقيقي بالزمن الحقيقي. البناء
+/// العادي دايمًا ٤٢٠.
+const int kTransitionMs = int.fromEnvironment('TRANSITION_MS', defaultValue: 420);
+final Duration kPlasmaForward = Duration(milliseconds: kTransitionMs);
+final Duration kPlasmaReverse = Duration(milliseconds: (kTransitionMs * 0.72).round());
 
 /// مسار بيستخدم نفس سلوك MaterialPageRoute بالحرف، والفرق الوحيد إن
 /// مدة الانتقال بقت من هنا بدل ٣٠٠ مللي الثابتة.

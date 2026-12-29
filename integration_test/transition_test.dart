@@ -7,6 +7,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:wared/ui/screens/about_screen.dart';
 import 'package:wared/ui/screens/settings_screen.dart';
 import 'package:wared/main.dart' as app;
+import 'package:wared/ui/transition/plasma_transition.dart';
 import 'flow_helpers.dart' as fh;
 
 /// إثبات انتقال الشاشات على محاكي حقيقي: بنفتح التطبيق الحقيقي، بنضغط زرار
@@ -61,15 +62,18 @@ void main() {
     frames.clear();
     await t.tap(find.byKey(const Key('btn_settings')), warnIfMissed: false);
     await t.pump();
-    const marks = [0, 60, 120, 180, 240, 300, 360, 420];
-    var elapsed = 0;
-    for (final m in marks) {
-      if (m > elapsed) {
-        await t.pump(Duration(milliseconds: m - elapsed));
-        elapsed = m;
-      }
-      await snap('push_${m}ms');
+    // الزمن هنا حقيقي: على الجهاز pump مش بيوقف الساعة، فالانتقال بيكمل
+    // أثناء الصورة. عشان كده بناء الإثبات بيبطّأ المدة ١٠ مرات
+    // (--dart-define=TRANSITION_MS=4200) وبنصوّر على فترات حقيقية.
+    final step = (kTransitionMs / 7).round();
+    final sw = Stopwatch()..start();
+    for (var i = 1; i <= 7; i++) {
+      final target = step * i;
+      final wait = target - sw.elapsedMilliseconds;
+      if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
+      await snap('push_${target}ms');
     }
+    await t.pumpAndSettle();
     await t.pumpAndSettle();
     await snap('settings_open');
     expect(find.byType(SettingsScreen), findsOneWidget,
@@ -78,14 +82,12 @@ void main() {
     // ---- رجوع ----
     frames.clear();
     Navigator.of(t.element(find.byType(Scaffold).first)).pop();
-    await t.pump();
-    elapsed = 0;
-    for (final m in const [0, 60, 120, 180, 240, 300]) {
-      if (m > elapsed) {
-        await t.pump(Duration(milliseconds: m - elapsed));
-        elapsed = m;
-      }
-      await snap('pop_${m}ms');
+    final sw2 = Stopwatch()..start();
+    for (var i = 1; i <= 5; i++) {
+      final target = (kTransitionMs * 0.72 / 5 * i).round();
+      final wait = target - sw2.elapsedMilliseconds;
+      if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
+      await snap('pop_${target}ms');
     }
     await t.pumpAndSettle();
     await snap('back_home');
@@ -95,6 +97,13 @@ void main() {
     // ---- دفع تاني من جوّه الإعدادات (شاشة جوه شاشة) ----
     await t.tap(find.byKey(const Key('btn_settings')), warnIfMissed: false);
     await t.pumpAndSettle();
+    try {
+      await t.dragUntilVisible(find.byKey(const Key('settings_about')),
+          find.byType(Scrollable).first, const Offset(0, -120),
+          maxIteration: 12);
+    } catch (e) {
+      debugPrint('SCROLL> $e');
+    }
     await t.tap(find.byKey(const Key('settings_about')), warnIfMissed: false);
     await t.pump();
     await t.pump(const Duration(milliseconds: 160));
