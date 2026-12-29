@@ -1176,6 +1176,23 @@ class Repo {
     return pin;
   }
 
+  /// بيحفظ كود صاحب المحل اللي اختاره بنفسه (أول مرة بيدخله بنفسه).
+  Future<void> setOwnerPinValue(String pin) async {
+    final salt = PinCode.newSalt();
+    await db.update(
+        'stores',
+        {
+          'owner_pin_hash': PinCode.hash(pin, salt),
+          'owner_pin_salt': salt,
+          'owner_pin_len': pin.length,
+          'owner_pin_attempts': 0,
+          'owner_pin_locked_until': null,
+        },
+        where: 'id = ?',
+        whereArgs: [store.id]);
+    await _audit('ضبط كود صاحب المحل', 'store', store.id, '');
+  }
+
   /// التحقق من كود صاحب المحل بنفس حدود المحاولات والقفل المؤقت.
   Future<PinCheck> verifyOwnerPin(String pin) async {
     final rows = await db.query('stores',
