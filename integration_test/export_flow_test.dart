@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wared/data/models.dart';
+import 'package:wared/data/repo.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:wared/app.dart';
 import 'package:wared/core/export_tables.dart';
