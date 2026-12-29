@@ -32,8 +32,11 @@ void main() {
     expect(plasmaBellForTest(0.65), greaterThan(plasmaBellForTest(0.9)));
   });
 
-  test('الحركة مفعّلة ومفيش تضبيب على الشاشة الداخلة', () {
-    expect(plasmaMotionEnabled(), isTrue);
+  test('الحركة مقفولة في نسخة الرجوع (1.0.26)', () {
+    // الفرع ده هو نسخة الرجوع: المفتاح مقفول، فالشاشات تفتح فوراً زي 1.0.22.
+    expect(plasmaMotionEnabled(), isFalse);
+    expect(PlasmaRoute<void>(builder: (_) => const SizedBox()).transitionDuration,
+        Duration.zero);
     expect(kPlasmaRisePx, lessThanOrEqualTo(20));
   });
 
