@@ -27,7 +27,9 @@ void main() {
     statusBarColor: Color(0x00000000),
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0x00000000),
+    systemNavigationBarColor: Color(0xFFF5F6F8),
+    systemNavigationBarDividerColor: Color(0xFFF5F6F8),
+    systemNavigationBarContrastEnforced: false,
     systemNavigationBarIconBrightness: Brightness.dark,
   ));
   // أي استثناء في الواجهة أو في مهمة غير متزامنة يتطبع في اللوج بصيغة ثابتة،
