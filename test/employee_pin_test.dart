@@ -83,10 +83,19 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('wared_pin');
     final path = '${dir.path}/old.db';
 
-    // قاعدة بنسخة ١٣ من غير عمود الكود
-    final old = await databaseFactoryFfi.openDatabase(path,
-        options: OpenDatabaseOptions(version: 13, onCreate: (db, v) async {
-      await db.execute('''CREATE TABLE employees(
+    // قاعدة كاملة بنسخة ١٤، وبعدين بنرجّعها لنسخة ١٣ (من غير عمود الكود)
+    // عشان نجرّب الترقية الحقيقية.
+    final v14 = await Db.open(path: path, factory: databaseFactoryFfi);
+    await v14.insert('employees', {
+      'name': 'موظف قديم',
+      'created_at': DateTime(2026, 1, 1).toIso8601String(),
+    });
+    try {
+      await v14.execute('ALTER TABLE employees DROP COLUMN pin');
+    } catch (_) {
+      // نسخة SQLite قديمة: نعيد بناء الجدول من غير العمود
+      await v14.execute('ALTER TABLE employees RENAME TO employees_old');
+      await v14.execute('''CREATE TABLE employees(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         store_id INTEGER NOT NULL DEFAULT 1,
         name TEXT NOT NULL,
@@ -98,15 +107,14 @@ void main() {
         can_discount_over_10 INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
       )''');
-      // جدول المحل موجود من أول نسخة، وبنحتاجه عشان نقرا المحل بعد الترقية.
-      await db.execute(
-          "CREATE TABLE stores(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '')");
-    }));
-    await old.insert('employees', {
-      'name': 'موظف قديم',
-      'created_at': DateTime(2026, 1, 1).toIso8601String(),
-    });
-    await old.close();
+      await v14.execute('''INSERT INTO employees(id, store_id, name, role, active,
+        can_invoice, can_return, can_see_profit, can_discount_over_10, created_at)
+        SELECT id, store_id, name, role, active, can_invoice, can_return,
+        can_see_profit, can_discount_over_10, created_at FROM employees_old''');
+      await v14.execute('DROP TABLE employees_old');
+    }
+    await v14.execute('PRAGMA user_version = 13');
+    await v14.close();
 
     final db = await Db.open(path: path, factory: databaseFactoryFfi);
     final rows = await db.query('employees');
