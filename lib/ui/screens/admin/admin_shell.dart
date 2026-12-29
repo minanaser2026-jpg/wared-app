@@ -6,7 +6,7 @@ import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
 import '../../widgets.dart';
 import '../audit_screen.dart';
-import '../reports_screen.dart';
+import 'admin_reports_screen.dart';
 import 'admin_employees_screen.dart';
 import 'admin_overview_screen.dart';
 
@@ -32,7 +32,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         0 => const AdminOverviewScreen(),
         1 => const AdminEmployeesScreen(),
         2 => const AdminApprovalsScreen(),
-        _ => const ReportsScreen(),
+        _ => const AdminReportsScreen(),
       };
 
   @override
