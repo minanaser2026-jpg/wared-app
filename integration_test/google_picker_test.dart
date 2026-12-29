@@ -51,8 +51,14 @@ void main() {
     } catch (e) {
       debugPrint('SCROLL-FAIL> $e');
     }
+    await t.ensureVisible(syncRow.first);
+    await t.pumpAndSettle();
     await t.tap(syncRow.first, warnIfMissed: false);
     await t.pumpAndSettle();
+    final onSync = await f.waitFor(
+        t, find.text('نسخة على السحابة بين أجهزة المحل'), seconds: 10);
+    if (!onSync) f.dump(t, 'sync-screen');
+    expect(onSync, isTrue, reason: 'شاشة المزامنة لازم تفتح');
     await snap('sync');
 
     // تسجيل خروج لو فيه جلسة
