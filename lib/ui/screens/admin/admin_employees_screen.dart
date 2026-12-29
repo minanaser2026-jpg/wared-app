@@ -7,6 +7,7 @@ import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
 import '../../widgets.dart';
 import '../employees_screen.dart';
+import 'admin_permissions_screen.dart';
 
 /// الموظفون في منطقة الإدارة: قائمة بكل الفريق مع الحالة، وفتح ملف الموظف.
 class AdminEmployeesScreen extends StatefulWidget {
@@ -189,8 +190,13 @@ class _AdminEmployeesScreenState extends State<AdminEmployeesScreen> {
     );
   }
 
-  // التعديل والصلاحيات بيتمّوا في شاشة الموظفين الموجودة (نفس منطق المرحلة الأولى).
-  Future<void> _open(Employee e) => _edit();
+  // فتح ملف الموظف بيوري صلاحياته بالتصميم المعتمد.
+  Future<void> _open(Employee e) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => AdminPermissionsScreen(employee: e),
+    ));
+    await _load();
+  }
 
   Future<void> _addEmployee() => _edit();
 
