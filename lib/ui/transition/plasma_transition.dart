@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-/// انتقال الشاشات الموحّد: بلازما ناعمة + صعود المحتوى.
+/// انتقال الشاشات الموحّد: بلازما ناعمة تحت المحتوى + صعود وكشف متدرّج.
 ///
 /// مفتاح واحد بس لإيقاف الانتقال بالكامل لو عمل مشكلة على جهاز قديم:
 /// غيّر [kPlasmaTransitions] لـ false، وبترجع الشاشات تفتح زي الأول
@@ -72,20 +72,23 @@ class _PlasmaTransition extends StatelessWidget {
         final e = Curves.easeOutCubic.transform(enter.value.clamp(0.0, 1.0));
         final x = Curves.easeInCubic.transform(exit.value.clamp(0.0, 1.0));
 
-        // الشاشة الداخلة بتصعد مكانها وتوضح، والشاشة اللي بتتغطى بتكبر
-        // شوية وتفقد وضوحها. الاتنين في نفس الأداة عشان الاتجاهين متطابقين.
-        final opacity = (e * (1 - 0.9 * x)).clamp(0.0, 1.0);
-        final scale = (1 - 0.015 * (1 - e)) * (1 + 0.035 * x);
-        final blur = (3.0 * x + 2.2 * (1 - e)).clamp(0.0, 3.5);
-        final rise = 24.0 * (1 - e);
+        // الشاشة الداخلة: توضح بالتدريج فوق البلازما، وتصعد مكانها،
+        // والضباب بيزول عنها في آخر الطريق.
+        final opacity = (e * (1 - 0.85 * x)).clamp(0.0, 1.0);
+        final rise = 26.0 * (1 - e);
+        final blurIn = 5.0 * (1 - e);
 
-        // البلازما بتطلع وتهدى مع نص الانتقال، وبعدها الشاشة بتقف على
-        // سطحها العادي — مفيش أي لون فوق المحتوى بعد ما الانتقال يخلص.
-        final p = x > 0.001 ? x : (1 - e);
-        final plasma = (math.sin(math.pi * p) * 0.55).clamp(0.0, 1.0);
+        // الشاشة اللي بتتغطى: بتكبر شوية وبتضبب وتختفي.
+        final scale = 1 + 0.045 * x;
+        final blurOut = 10.0 * x;
+        final blur = math.max(blurIn, blurOut);
+
+        // كشف متدرّج من فوق لتحت: الكروت بتبان ورا بعضها بدل ما تظهر مرة واحدة.
+        // الكشف المتدرّج في الدفع بس — في الرجوع الشاشة بتنسحب زي ما هي.
+        final sweep = enter.status == AnimationStatus.forward && e < 0.999 && x < 0.001;
 
         Widget content = built!;
-        if (blur > 0.05) {
+        if (blur > 0.06) {
           content = ImageFiltered(
             imageFilter: ui.ImageFilter.blur(
               sigmaX: blur,
@@ -101,21 +104,41 @@ class _PlasmaTransition extends StatelessWidget {
         if (scale != 1.0) {
           content = Transform.scale(scale: scale, child: content);
         }
+        if (sweep) {
+          content = ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) {
+              // حد الكشف بينزل من ٤٥٪ لآخر الشاشة، بحرف ناعم عرضه ١٨٪.
+              final edge = 0.45 + 0.75 * e;
+              final a = (edge - 0.18).clamp(0.0, 1.0);
+              final b = edge.clamp(0.0, 1.0);
+              return LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [Colors.white, Colors.white, Colors.transparent],
+                stops: [0.0, a, b],
+              ).createShader(r);
+            },
+            child: content,
+          );
+        }
         if (opacity < 0.999) {
           content = Opacity(opacity: opacity, child: content);
         }
 
-        if (plasma < 0.01) return content;
+        // البلازما: تحت المحتوى، بتظهر مع بداية الانتقال وبتختفي لما
+        // الشاشة الجديدة توضح — مش طبقة لون فوق النص.
+        final showPlasma = e < 0.995 && x < 0.001;
+        if (!showPlasma) return content;
         return Stack(
           fit: StackFit.expand,
           children: [
-            content,
-            IgnorePointer(
-              child: Opacity(
-                opacity: plasma,
-                child: RepaintBoundary(child: _PlasmaField(t: p)),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(child: _PlasmaField(t: e)),
               ),
             ),
+            content,
           ],
         );
       },
@@ -143,10 +166,10 @@ class _PlasmaPainter extends CustomPainter {
 
   static const _blobs = <(Color, double, double, double)>[
     // اللون، مركز أفقي، مركز رأسي، نصف القطر كنسبة من العرض
-    (Color(0xFF2549FF), 0.24, 0.30, 0.95),
-    (Color(0xFF7C5CFF), 0.78, 0.22, 0.85),
-    (Color(0xFF23C4A7), 0.62, 0.78, 0.90),
-    (Color(0xFFFFB020), 0.18, 0.84, 0.75),
+    (Color(0xFF2549FF), 0.16, 0.72, 1.05),
+    (Color(0xFF6E5BFF), 0.88, 0.55, 0.95),
+    (Color(0xFF23C4A7), 0.55, 0.10, 0.85),
+    (Color(0xFFFF9DB0), 0.95, 0.95, 0.70),
   ];
 
   @override
@@ -156,24 +179,29 @@ class _PlasmaPainter extends CustomPainter {
     final h = size.height;
     final paint = Paint();
 
+    // أرضية فاتحة جداً عشان البلازما تبان ناعمة مش بقع متقطعة.
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFFF7F8FC),
+    );
+
     for (var i = 0; i < _blobs.length; i++) {
       final (color, cx, cy, r) = _blobs[i];
-      // حركة دائرية بسيطة: كل بقعة بتبدأ من مكان مختلف وبتلف بسرعة مختلفة.
-      final phase = t * math.pi * 2 + i * math.pi / 2;
-      final dx = math.sin(phase) * 0.06 * w;
-      final dy = math.cos(phase * 0.9) * 0.05 * h;
+      final phase = t * math.pi * 1.4 + i * math.pi / 2;
+      final dx = math.sin(phase) * 0.05 * w;
+      final dy = math.cos(phase * 0.85) * 0.04 * h;
       final center = Offset(cx * w + dx, cy * h + dy);
-      final radius = r * w * (0.92 + 0.08 * math.sin(phase * 0.7));
+      final radius = r * w * (0.95 + 0.06 * math.sin(phase * 0.6));
 
       paint.shader = ui.Gradient.radial(
         center,
         radius,
         [
-          color.withValues(alpha: 0.55),
-          color.withValues(alpha: 0.18),
+          color.withValues(alpha: 0.42),
+          color.withValues(alpha: 0.16),
           color.withValues(alpha: 0.0),
         ],
-        const [0.0, 0.45, 1.0],
+        const [0.0, 0.42, 1.0],
       );
       canvas.drawCircle(center, radius, paint);
     }
