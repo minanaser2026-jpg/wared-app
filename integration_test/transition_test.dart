@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,7 @@ void main() {
       debugPrint('SNAP> $n');
     } catch (e) {
       f.failures.add('صورة $n: $e');
+      debugPrint('SNAP-FAIL> $n: $e');
     }
   }
 
@@ -36,6 +39,14 @@ void main() {
     // على الرئيسية على طول من غير شاشات البداية.
     app.main();
     await f.settle(t);
+    // صور الجهاز على أندرويد محتاجة تحويل سطح الرسم لصورة الأول.
+    if (Platform.isAndroid) {
+      try {
+        await binding.convertFlutterSurfaceToImage();
+      } catch (e) {
+        debugPrint('SURFACE-FAIL> $e');
+      }
+    }
     var ready = await f.waitFor(t, find.byKey(const Key('btn_settings')), seconds: 40);
     if (!ready) {
       await snap('not_home');
@@ -66,7 +77,7 @@ void main() {
 
     // ---- رجوع ----
     frames.clear();
-    t.pageBack();
+    Navigator.of(t.element(find.byType(Scaffold).first)).pop();
     await t.pump();
     elapsed = 0;
     for (final m in const [0, 60, 120, 180, 240, 300]) {
@@ -91,7 +102,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(AboutScreen), findsOneWidget);
     await snap('about_open');
-    t.pageBack();
+    Navigator.of(t.element(find.byType(Scaffold).first)).pop();
     await t.pumpAndSettle();
     await snap('about_back');
 
