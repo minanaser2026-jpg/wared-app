@@ -236,6 +236,13 @@ class SyncController extends ChangeNotifier {
     notifyListeners();
     try {
       final g = GoogleSignIn(scopes: const ['email']);
+      // لازم اختيار الحساب يظهر كل مرة: بنمسح الجلسة المخزّنة الأول عشان
+      // جوجل ما تدخلش بالحساب القديم من غير ما تسأل.
+      try {
+        await g.signOut();
+      } catch (_) {
+        // مفيش جلسة مخزّنة أصلًا
+      }
       final account = await g.signIn();
       if (account == null) {
         error = 'تم إلغاء تسجيل الدخول بجوجل';
@@ -347,6 +354,15 @@ class SyncController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    // الخروج من التطبيق لازم يخرج من جلسة جوجل كمان، وإلا الدخول اللي بعده
+    // بيرجع لنفس الحساب من غير ما يسأل.
+    try {
+      final g = GoogleSignIn(scopes: const ['email']);
+      await g.signOut();
+      await g.disconnect();
+    } catch (_) {
+      // مفيش جلسة جوجل مفتوحة
+    }
     await FirebaseAuth.instance.signOut();
     engine.remote = NotConfiguredRemote();
     email = null;
