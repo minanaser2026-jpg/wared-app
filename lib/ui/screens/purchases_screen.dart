@@ -6,6 +6,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'new_purchase_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class PurchasesScreen extends StatefulWidget {
   const PurchasesScreen({super.key});
@@ -96,7 +97,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                                 subtitle: arDate(list[i].at),
                                 trailing: Money(list[i].total, currency: cur, size: 15),
                                 onTap: () async {
-                                  await Navigator.of(context).push(MaterialPageRoute(
+                                  await Navigator.of(context).push(PlasmaRoute(
                                       builder: (_) => PurchaseDetailScreen(id: list[i].id)));
                                   _load();
                                 },
@@ -115,7 +116,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                   key: const Key('btn_new_purchase'),
                   onPressed: () async {
                     await Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const NewPurchaseScreen()));
+                        .push(PlasmaRoute(builder: (_) => const NewPurchaseScreen()));
                     _load();
                   }),
             ),

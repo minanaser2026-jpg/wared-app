@@ -18,6 +18,7 @@ import 'screens/update_screen.dart';
 import '../services/updater.dart';
 import 'widgets/update_notice.dart';
 import 'widgets.dart';
+import './transition/plasma_transition.dart';
 
 class Shell extends StatefulWidget {
   final int initial;
@@ -51,7 +52,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (!mounted) return;
       if (AppScope.of(context).store.name.isEmpty) {
         debugPrint('UPDATE> trigger=initState محلش فاضي — أونبوردنج');
-        Navigator.of(context).push(MaterialPageRoute(
+        Navigator.of(context).push(PlasmaRoute(
             builder: (_) => const OnboardingScreen()));
         return;
       }
@@ -161,7 +162,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         upd,
         onNow: () {
           Navigator.of(context).pop();
-          Navigator.of(context).push(MaterialPageRoute(
+          Navigator.of(context).push(PlasmaRoute(
               builder: (_) => const UpdateScreen(autoStart: true)));
         },
         onLater: () {
@@ -179,7 +180,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// زر + في النص: فاتورة جديدة على طول (مش تاب).
   Future<void> _newInvoice() async {
     await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
+        PlasmaRoute(builder: (_) => const NewInvoiceScreen()));
     _invoicesKey.currentState?.reload();
   }
 

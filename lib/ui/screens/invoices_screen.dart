@@ -10,6 +10,7 @@ import '../widgets.dart';
 import 'invoice_detail_screen.dart';
 import 'new_invoice_screen.dart';
 import '../../services/system_insets.dart';
+import '../transition/plasma_transition.dart';
 
 class InvoicesScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
@@ -252,7 +253,7 @@ class InvoicesScreenState extends State<InvoicesScreen> {
                         ),
                         onTap: () async {
                           await Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => InvoiceDetailScreen(id: list[i].id)));
+                              PlasmaRoute(builder: (_) => InvoiceDetailScreen(id: list[i].id)));
                           _load();
                         },
                       ),
@@ -297,7 +298,7 @@ class InvoicesScreenState extends State<InvoicesScreen> {
 
   /// بنفتح المسودة في شاشة الفاتورة بنفس أصنافها وخصمها.
   Future<void> _resumeDraft(InvoiceDraftRow d) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => NewInvoiceScreen(draftRow: d)));
+    await Navigator.of(context).push(PlasmaRoute(builder: (_) => NewInvoiceScreen(draftRow: d)));
     _load();
   }
 
@@ -319,7 +320,7 @@ class InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   Future<void> _newInvoice() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
+    await Navigator.of(context).push(PlasmaRoute(builder: (_) => const NewInvoiceScreen()));
     _load();
   }
 }

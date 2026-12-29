@@ -10,6 +10,7 @@ import 'invoices_screen.dart';
 import 'new_invoice_screen.dart';
 import 'new_item_screen.dart';
 import 'settings_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
@@ -99,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: 'الإعدادات',
                   button: true,
                   child: WIconBtn('settings', key: const Key('btn_settings'), onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+                      .push(PlasmaRoute(builder: (_) => const SettingsScreen()))),
                 ),
                 if (low > 0) ...[
                   const SizedBox(width: 8),
@@ -256,7 +257,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openInvoices(String filter) async {
-    await Navigator.of(context).push(MaterialPageRoute(
+    await Navigator.of(context).push(PlasmaRoute(
         builder: (_) => InvoicesScreen(onNavigate: widget.onNavigate, initialFilter: filter)));
     _load();
   }
@@ -330,12 +331,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _newInvoice() async {
     final id = await Navigator.of(context)
-        .push<int>(MaterialPageRoute(builder: (_) => const NewInvoiceScreen()));
+        .push<int>(PlasmaRoute(builder: (_) => const NewInvoiceScreen()));
     if (id != null) _load();
   }
 
   Future<void> _newItem() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewItemScreen()));
+    await Navigator.of(context).push(PlasmaRoute(builder: (_) => const NewItemScreen()));
     _load();
   }
 }

@@ -7,6 +7,7 @@ import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'new_invoice_screen.dart';
 import 'receipt_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class InvoiceDetailScreen extends StatefulWidget {
   final int id;
@@ -67,7 +68,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     subtitle: arDateTime(i.issuedAt),
                     actions: [
                       WIconBtn('receipt',
-                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          onPressed: () => Navigator.of(context).push(PlasmaRoute(
                               builder: (_) => ReceiptScreen(invoiceId: i.id)))),
                     ],
                   ),
@@ -208,7 +209,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                         pad: 10,
                         icon: 'receipt',
                         onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => ReceiptScreen(invoiceId: i.id)))),
+                            PlasmaRoute(builder: (_) => ReceiptScreen(invoiceId: i.id)))),
                   ),
                 ],
               ),
@@ -221,7 +222,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
   /// نسخ فاتورة قديمة: نفس الأصناف والكميات والأسعار في فاتورة جديدة.
   void _duplicate(List<InvoiceLine> lines) {
-    Navigator.of(context).push(MaterialPageRoute(
+    Navigator.of(context).push(PlasmaRoute(
       builder: (_) => NewInvoiceScreen(initialLines: lines),
     ));
   }

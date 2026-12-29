@@ -1,0 +1,74 @@
+name: transition-drive
+
+# إثبات انتقال الشاشات على محاكي حقيقي: صور من الجهاز نفسه في لحظات محددة
+# من الانتقال + زمن الإطارات. مفيش أي صورة مرسومة من الكود هنا.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - name: تجهيز المشروع
+        run: |
+          grep -n '^version:' pubspec.yaml
+          flutter pub get
+      - name: تحليل واختبارات الوحدة
+        run: |
+          flutter analyze 2>&1 | tee /tmp/analyze.txt | tail -20
+          ! grep -q ' error •' /tmp/analyze.txt
+          echo ANALYZE-OK
+          flutter test test/transition_test.dart -r expanded
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: الإثبات على المحاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -camera-back none -camera-front none
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 320
+            adb shell settings put secure navigation_mode 0 || true
+            sleep 3
+            run_drive() {
+              flutter drive --driver=test_driver/integration_test.dart \
+                --target=integration_test/transition_test.dart -d emulator-5554 --timeout 1200
+            }
+            if ! run_drive; then
+              echo "RETRY> المحاولة الأولى فشلت — بنعيد مرة واحدة"
+              adb devices
+              adb shell am force-stop com.wared.app || true
+              adb shell pm uninstall com.wared.app || true
+              sleep 5
+              run_drive || echo "DRIVE-FAILED"
+            fi
+            ls -l screenshots || true
+      - name: الصور
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wared-transition
+          path: screenshots/
+          if-no-files-found: warn

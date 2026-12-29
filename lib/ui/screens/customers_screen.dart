@@ -6,6 +6,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'customer_detail_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -141,7 +142,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                               ],
                             ),
                             onTap: () async {
-                              await Navigator.of(context).push(MaterialPageRoute(
+                              await Navigator.of(context).push(PlasmaRoute(
                                   builder: (_) => CustomerDetailScreen(id: list[i].id)));
                               _load();
                             },

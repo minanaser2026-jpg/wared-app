@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
+import '../transition/plasma_transition.dart';
 
 /// شاشة مسح الباركود بالكاميرا.
 /// بترجّع الكود اللي اتقرأ، أو null لو المستخدم قفل الشاشة.
@@ -158,5 +159,5 @@ class _ScanScreenState extends State<ScanScreen> {
 /// فتح شاشة المسح وترجيع الكود أو null.
 Future<String?> scanBarcode(BuildContext context, {String title = 'امسح الباركود'}) {
   return Navigator.of(context)
-      .push<String>(MaterialPageRoute(builder: (_) => ScanScreen(title: title)));
+      .push<String>(PlasmaRoute(builder: (_) => ScanScreen(title: title)));
 }

@@ -8,6 +8,7 @@ import '../widgets.dart';
 import 'privacy_screen.dart';
 import 'terms_screen.dart';
 import '../../services/system_insets.dart';
+import '../transition/plasma_transition.dart';
 
 /// الدعم والمساعدة — تواصل، حذف الحساب، وأسئلة شائعة من واقع التطبيق.
 class SupportScreen extends StatelessWidget {
@@ -87,7 +88,7 @@ class SupportScreen extends StatelessWidget {
                       title: 'سياسة الخصوصية',
                       showChevron: true,
                       onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
+                          PlasmaRoute<void>(builder: (_) => const PrivacyScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -95,7 +96,7 @@ class SupportScreen extends StatelessWidget {
                       title: 'شروط الاستخدام',
                       showChevron: true,
                       onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => const TermsScreen())),
+                          PlasmaRoute<void>(builder: (_) => const TermsScreen())),
                     ),
                     const WDivider(),
                     SRow(

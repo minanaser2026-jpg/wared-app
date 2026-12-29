@@ -9,6 +9,7 @@ import '../widgets.dart';
 import 'import_items_screen.dart';
 import 'item_detail_screen.dart';
 import 'new_item_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class ItemsScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
@@ -132,7 +133,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                   onSecondary: q.isEmpty
                       ? () async {
                           await Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const ImportItemsScreen()));
+                              PlasmaRoute(builder: (_) => const ImportItemsScreen()));
                           _load();
                         }
                       : null,
@@ -179,7 +180,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                         ),
                         onTap: () async {
                           await Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => ItemDetailScreen(id: items[i].id)));
+                              PlasmaRoute(builder: (_) => ItemDetailScreen(id: items[i].id)));
                           _load();
                         },
                       ),
@@ -194,7 +195,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
   }
 
   Future<void> _add() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewItemScreen()));
+    await Navigator.of(context).push(PlasmaRoute(builder: (_) => const NewItemScreen()));
     _load();
   }
 }

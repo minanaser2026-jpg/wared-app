@@ -15,6 +15,7 @@ import '../widgets.dart';
 import '../widgets/google_mark.dart';
 import 'privacy_screen.dart';
 import 'terms_screen.dart';
+import '../transition/plasma_transition.dart';
 
 /// شاشة المزامنة السحابية: تسجيل الدخول + الحالة الحقيقية (آخر مزامنة، عمليات معلقة).
 /// كل الأرقام هنا من محرك المزامنة نفسه — مفيش حالة وهمية.
@@ -787,7 +788,7 @@ class _SyncScreenState extends State<SyncScreen> {
         children: [
           _legalLink('سياسة الخصوصية', p, () {
             Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const PrivacyScreen()));
+                PlasmaRoute<void>(builder: (_) => const PrivacyScreen()));
           }),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -795,7 +796,7 @@ class _SyncScreenState extends State<SyncScreen> {
           ),
           _legalLink('شروط الاستخدام', p, () {
             Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const TermsScreen()));
+                PlasmaRoute<void>(builder: (_) => const TermsScreen()));
           }),
         ],
       );

@@ -6,6 +6,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'new_item_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final int id;
@@ -57,7 +58,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     actions: [
                       WIconBtn('edit', onPressed: () async {
                         await Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => NewItemScreen(existing: it)));
+                            PlasmaRoute(builder: (_) => NewItemScreen(existing: it)));
                         _load();
                       }),
                     ],

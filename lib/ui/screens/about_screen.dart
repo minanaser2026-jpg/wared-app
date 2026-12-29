@@ -13,6 +13,7 @@ import 'support_screen.dart';
 import 'terms_screen.dart';
 import '../../services/system_insets.dart';
 import '../nav_metrics.dart';
+import '../transition/plasma_transition.dart';
 
 /// «عن التطبيق» — بيانات التطبيق والإصدار وجهة الاتصال والروابط القانونية
 /// وما الجديد في هذا الإصدار. كل الأرقام بتتقرأ من التطبيق نفسه أو من
@@ -167,7 +168,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       subtitle: 'الأسئلة الشائعة وطلب المساعدة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const SupportScreen())),
+                          .push(PlasmaRoute(builder: (_) => const SupportScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -176,7 +177,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       title: 'سياسة الخصوصية',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+                          .push(PlasmaRoute(builder: (_) => const PrivacyScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -185,7 +186,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       title: 'شروط الاستخدام',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const TermsScreen())),
+                          .push(PlasmaRoute(builder: (_) => const TermsScreen())),
                     ),
                   ],
                 ),

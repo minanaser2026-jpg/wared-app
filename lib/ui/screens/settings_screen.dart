@@ -28,6 +28,7 @@ import 'about_screen.dart';
 import 'update_screen.dart';
 import '../../services/system_insets.dart';
 import '../widgets/country_sheet.dart';
+import '../transition/plasma_transition.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -85,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () async {
                         await Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const StoreSetupScreen()));
+                            PlasmaRoute(builder: (_) => const StoreSetupScreen()));
                         if (mounted) setState(() {});
                       },
                     ),
@@ -140,7 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'فواتير الشراء من الموردين والمخزون',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const PurchasesScreen())),
+                          .push(PlasmaRoute(builder: (_) => const PurchasesScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -150,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'طباعة الإيصال ومقاس الورق',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const PrinterScreen())),
+                          .push(PlasmaRoute(builder: (_) => const PrinterScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -160,7 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'التذكيرات اليومية والإشعارات',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                          .push(PlasmaRoute(builder: (_) => const NotificationsScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -170,7 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'حساب واحد ونسخة سحابية بين الأجهزة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const SyncScreen())),
+                          .push(PlasmaRoute(builder: (_) => const SyncScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -180,7 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'دفتر العملاء والأرصدة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const CustomersScreen())),
+                          .push(PlasmaRoute(builder: (_) => const CustomersScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -190,7 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'الموردين وأرصدتهم ومشترياتك منهم',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const SuppliersScreen())),
+                          .push(PlasmaRoute(builder: (_) => const SuppliersScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -199,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'سجل التعديلات على الفواتير والبيانات',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const AuditScreen())),
+                          .push(PlasmaRoute(builder: (_) => const AuditScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -208,7 +209,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'مطابقة النقدية وإغلاق الوردية',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const ShiftScreen())),
+                          .push(PlasmaRoute(builder: (_) => const ShiftScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -217,7 +218,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'مصاريف الشهر والتوزيع',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const ExpensesScreen())),
+                          .push(PlasmaRoute(builder: (_) => const ExpensesScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -226,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'ضريبة المبيعات والمشتريات والصافي',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const TaxReportScreen())),
+                          .push(PlasmaRoute(builder: (_) => const TaxReportScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -236,7 +237,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'ملفات Excel و PDF للفواتير والعملاء والمخزون',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const ExportScreen())),
+                          .push(PlasmaRoute(builder: (_) => const ExportScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -245,7 +246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'إدارة الفريق والصلاحيات',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const EmployeesScreen())),
+                          .push(PlasmaRoute(builder: (_) => const EmployeesScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -255,7 +256,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'ما يُحفظ على الجهاز وما يُرسل إلى السحابة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+                          .push(PlasmaRoute(builder: (_) => const PrivacyScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -265,7 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'شروط الخدمة والاشتراك والمسؤوليات',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const TermsScreen())),
+                          .push(PlasmaRoute(builder: (_) => const TermsScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -275,7 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'تواصل معنا وأسئلة شائعة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const SupportScreen())),
+                          .push(PlasmaRoute(builder: (_) => const SupportScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -322,7 +323,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'خطة المحل · عبر جوجل بلاي',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+                          .push(PlasmaRoute(builder: (_) => const SubscriptionScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -332,7 +333,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'التحقق من وجود تحديثات جديدة',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const UpdateScreen())),
+                          .push(PlasmaRoute(builder: (_) => const UpdateScreen())),
                     ),
                     const WDivider(),
                     SRow(
@@ -343,7 +344,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'الإصدار وما الجديد والسياسات والتراخيص',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const AboutScreen())),
+                          .push(PlasmaRoute(builder: (_) => const AboutScreen())),
                     ),
                   ],
                 ),

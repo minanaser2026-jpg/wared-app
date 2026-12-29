@@ -8,6 +8,7 @@ import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'invoice_saved_screen.dart';
 import '../../services/system_insets.dart';
+import '../transition/plasma_transition.dart';
 
 class ReviewInvoiceScreen extends StatefulWidget {
   final InvoiceDraft draft;
@@ -249,7 +250,7 @@ class _ReviewInvoiceScreenState extends State<ReviewInvoiceScreen> {
       if (did != null) await app.repo.deleteInvoiceDraft(did);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => InvoiceSavedScreen(invoiceId: inv.id)));
+          PlasmaRoute(builder: (_) => InvoiceSavedScreen(invoiceId: inv.id)));
     } catch (e) {
       if (!mounted) return;
       setState(() {

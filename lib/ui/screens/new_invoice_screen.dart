@@ -12,6 +12,7 @@ import 'new_item_screen.dart';
 import 'review_invoice_screen.dart';
 import '../../services/system_insets.dart';
 import 'scan_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class NewInvoiceScreen extends StatefulWidget {
   final Customer? customer;
@@ -352,7 +353,7 @@ class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
                           ? null
                           : () async {
                               final id = await Navigator.of(context).push<int>(
-                                MaterialPageRoute(
+                                PlasmaRoute(
                                   builder: (_) => ReviewInvoiceScreen(
                                     draftId: widget.draftRow?.id,
                                     draft: InvoiceDraft(
@@ -570,7 +571,7 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
   /// صنف جديد من غير ما تسيب الفاتورة: بنفتح شاشة الصنف، وأول ما ترجع
   /// الشيت بيعيد التحميل فالصنف الجديد يبان ويتضاف للفاتورة على طول.
   Future<void> _createItem() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NewItemScreen()));
+    await Navigator.of(context).push(PlasmaRoute(builder: (_) => const NewItemScreen()));
     if (!mounted) return;
     setState(() => loading = true);
     await _load();

@@ -24,6 +24,7 @@ import 'sync/remote.dart';
 import 'theme/theme.dart';
 import 'theme/tokens.dart';
 import 'ui/screens/launch_screen.dart';
+import './ui/transition/plasma_transition.dart';
 
 class AppState extends ChangeNotifier {
   Database? db;
@@ -256,7 +257,7 @@ class _WaredAppState extends State<WaredApp> {
           info,
           onNow: () {
             Navigator.of(ctx).pop();
-            Navigator.of(ctx).push(MaterialPageRoute(
+            Navigator.of(ctx).push(PlasmaRoute(
                 builder: (_) => const UpdateScreen(autoStart: true)));
           },
           onLater: () {

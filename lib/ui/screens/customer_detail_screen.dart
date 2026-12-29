@@ -6,6 +6,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'new_invoice_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   final int id;
@@ -114,7 +115,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: WBtn('فاتورة جديدة', height: 46, onPressed: () async {
-                                  await Navigator.of(context).push(MaterialPageRoute(
+                                  await Navigator.of(context).push(PlasmaRoute(
                                       builder: (_) => NewInvoiceScreen(customer: c)));
                                   _load();
                                 }),

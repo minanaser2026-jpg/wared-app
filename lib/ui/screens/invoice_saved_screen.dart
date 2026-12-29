@@ -9,6 +9,7 @@ import '../widgets.dart';
 import 'invoice_detail_screen.dart';
 import 'new_invoice_screen.dart';
 import 'receipt_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class InvoiceSavedScreen extends StatefulWidget {
   final int invoiceId;
@@ -96,7 +97,7 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                                 subtitle: 'حراري 80 مم · نسخة المستهلك',
                                 showChevron: true,
                                 onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => ReceiptScreen(invoiceId: i.id))),
+                                    PlasmaRoute(builder: (_) => ReceiptScreen(invoiceId: i.id))),
                               ),
                               const WDivider(),
                               SRow(
@@ -105,7 +106,7 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                                 subtitle: 'نسخة كاملة بالبيانات القانونية',
                                 showChevron: true,
                                 onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => InvoiceDetailScreen(id: i.id))),
+                                    PlasmaRoute(builder: (_) => InvoiceDetailScreen(id: i.id))),
                               ),
                             ],
                           ),
@@ -120,7 +121,7 @@ class _InvoiceSavedScreenState extends State<InvoiceSavedScreen> {
                         WBtn('فاتورة جديدة', icon: 'add', onPressed: () async {
                           final nav = Navigator.of(context);
                           nav.popUntil((r) => r.isFirst);
-                          await nav.push(MaterialPageRoute(
+                          await nav.push(PlasmaRoute(
                               builder: (_) => const NewInvoiceScreen()));
                         }),
                         const SizedBox(height: 10),

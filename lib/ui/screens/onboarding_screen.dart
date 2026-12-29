@@ -4,6 +4,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import 'store_setup_screen.dart';
+import '../transition/plasma_transition.dart';
 
 /// ٦.٢٢ – ٦.٢٥ الأونبوردنج: أربع خطوات
 class OnboardingScreen extends StatefulWidget {
@@ -168,6 +169,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _finish() {
     Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const StoreSetupScreen(firstRun: true)));
+        PlasmaRoute(builder: (_) => const StoreSetupScreen(firstRun: true)));
   }
 }

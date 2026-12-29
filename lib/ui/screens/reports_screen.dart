@@ -8,6 +8,7 @@ import '../nav_metrics.dart';
 import '../widgets.dart';
 import 'customers_screen.dart';
 import 'tax_report_screen.dart';
+import '../transition/plasma_transition.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -85,7 +86,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                 ),
                 WIconBtn('groups', onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const CustomersScreen()))),
+                    .push(PlasmaRoute(builder: (_) => const CustomersScreen()))),
               ],
             ),
           ),
@@ -220,7 +221,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     trailing: Money(tax, currency: cur, size: 15),
                     showChevron: true,
                     onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const TaxReportScreen())),
+                        .push(PlasmaRoute(builder: (_) => const TaxReportScreen())),
                   ),
                   const WDivider(),
                   SRow(
