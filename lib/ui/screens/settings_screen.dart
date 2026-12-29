@@ -12,6 +12,7 @@ import 'audit_screen.dart';
 import 'customers_screen.dart';
 import 'suppliers_screen.dart';
 import 'employees_screen.dart';
+import 'export_screen.dart';
 import 'expenses_screen.dart';
 import 'notifications_screen.dart';
 import 'privacy_screen.dart';
@@ -226,6 +227,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(MaterialPageRoute(builder: (_) => const TaxReportScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'download',
+                      key: const Key('settings_export'),
+                      title: 'تصدير البيانات',
+                      subtitle: 'ملفات Excel و PDF للفواتير والعملاء والمخزون',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const ExportScreen())),
                     ),
                     const WDivider(),
                     SRow(
