@@ -478,8 +478,6 @@ class Employee {
   bool canReturn;
   bool canSeeProfit;
   bool canDiscountOver10;
-  /// كود دخول من ٤ أرقام — الموظف بيدخل بيه من شاشة الموظفين.
-  String pin;
   DateTime createdAt;
 
   Employee({
@@ -492,7 +490,6 @@ class Employee {
     this.canReturn = true,
     this.canSeeProfit = false,
     this.canDiscountOver10 = false,
-    this.pin = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -506,7 +503,6 @@ class Employee {
         'can_return': canReturn ? 1 : 0,
         'can_see_profit': canSeeProfit ? 1 : 0,
         'can_discount_over_10': canDiscountOver10 ? 1 : 0,
-        'pin': pin,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -520,12 +516,8 @@ class Employee {
         canReturn: (m['can_return'] ?? 1) == 1,
         canSeeProfit: (m['can_see_profit'] ?? 0) == 1,
         canDiscountOver10: (m['can_discount_over_10'] ?? 0) == 1,
-        pin: (m['pin'] ?? '') as String,
         createdAt: DateTime.parse(m['created_at'] as String),
       );
-
-  /// هل الموظف عنده كود دخول جاهز؟
-  bool get hasPin => pin.length == 4;
 
   String get roleLabel => role == 'owner' ? 'المالك' : role == 'manager' ? 'مدير' : 'كاشير';
 }

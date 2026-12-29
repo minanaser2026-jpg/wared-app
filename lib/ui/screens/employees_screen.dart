@@ -75,8 +75,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                             SRow(
                               leading: WAvatar(list[i].name),
                               title: list[i].name,
-                              subtitle: '${list[i].roleLabel} · ${list[i].canInvoice ? 'يصدر فواتير' : 'بلا إصدار'}'
-                                  '${list[i].hasPin ? ' · كود ${list[i].pin}' : ''}',
+                              subtitle: '${list[i].roleLabel} · ${list[i].canInvoice ? 'يصدر فواتير' : 'بلا إصدار'}',
                               trailing: list[i].role == 'owner'
                                   ? const WPill('المالك', kind: PillKind.acc)
                                   : list[i].active
@@ -221,25 +220,6 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             children: [
               Text('صلاحيات ${e.name}', style: ts(19, 600, p.ink)),
               const SizedBox(height: 8),
-              SRow(
-                title: 'كود الدخول',
-                subtitle: 'الموظف بيدخل بيه من شاشة الموظفين',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(d.pin.isEmpty ? '—' : d.pin,
-                        style: ts(17, 700, p.ink, spacing: 3),
-                        textDirection: TextDirection.ltr),
-                    const SizedBox(width: 10),
-                    WIconBtn('refresh', onPressed: () async {
-                      final pin = await app.repo.resetEmployeePin(d.id);
-                      d.pin = pin;
-                      setLocal(() {});
-                      _load();
-                    }),
-                  ],
-                ),
-              ),
               _toggle('إصدار الفواتير', d.canInvoice, (v) => setLocal(() => d.canInvoice = v)),
               _toggle('إرجاع فاتورة', d.canReturn, (v) => setLocal(() => d.canReturn = v)),
               _toggle('الاطلاع على الأرباح', d.canSeeProfit, (v) => setLocal(() => d.canSeeProfit = v)),

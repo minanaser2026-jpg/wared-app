@@ -11,7 +11,6 @@ import 'screens/home_screen.dart';
 import 'screens/invoices_screen.dart';
 import 'screens/items_screen.dart';
 import 'screens/reports_screen.dart';
-import 'screens/staff_login_screen.dart';
 import 'screens/new_invoice_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/store_setup_screen.dart';
@@ -41,26 +40,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final h = box.size.height;
     NavHeightScope.measured.value = h;
     if (h > 0 && (h - _navH).abs() > 0.5 && mounted) setState(() => _navH = h);
-  }
-
-  /// قفل تلقائي: لو موظف سايب الجهاز من غير لمس، الجلسة بتتقفل
-  /// وترجع لشاشة الكود. صاحب المحل مش بيتقفل عليه حاجة.
-  Timer? _idleTimer;
-  static const _idleLimit = Duration(minutes: 3);
-
-  void _bumpIdle() {
-    final app = AppScope.of(context);
-    if (!app.isStaff) return;
-    _idleTimer?.cancel();
-    _idleTimer = Timer(_idleLimit, _lockStaff);
-  }
-
-  void _lockStaff() {
-    final app = AppScope.of(context);
-    if (!app.isStaff || !mounted) return;
-    app.signOutStaff();
-    Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => const StaffLoginScreen(), fullscreenDialog: true));
   }
 
   @override
@@ -105,7 +84,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _idleTimer?.cancel();
     _updateTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -206,13 +184,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   void go(int i) {
-    final app = AppScope.of(context);
-    // التقارير والأرباح لصاحب المحل أو موظف مسموح له صراحة.
-    if (i == 4 && !app.canSeeProfit) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('التقارير مش متاحة في الجلسة دي. صاحب المحل يقدر يفتحها.')));
-      return;
-    }
     setState(() => _i = i);
     // التابات بتفضل حيّة (IndexedStack)، فقائمة الفواتير لازم تقرا تاني لما تتفتح،
     // وإلا فاتورة اتسجلت من تاب تاني مش هتظهر.
@@ -279,9 +250,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       child: Scaffold(
         // الجسم بيقف فوق شريط التنقل: مفيش أي محتوى بيتغطى بالشريط في أي وضع تمرير.
         extendBody: false,
-        body: Listener(
-          onPointerDown: (_) => _bumpIdle(),
-          child: NavHeightScope(
+        body: NavHeightScope(
           height: _navH,
           child: Builder(builder: (ctx) {
             WidgetsBinding.instance.addPostFrameCallback((_) => _measureNav());
@@ -292,15 +261,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               child: IndexedStack(index: _i, children: pages),
             );
           }),
-          ),
         ),
         bottomNavigationBar: KeyedSubtree(
           key: _navKey,
-          child: NavBar(
-              index: _i,
-              onTap: go,
-              onAdd: _newInvoice,
-              showReports: app.canSeeProfit),
+          child: NavBar(index: _i, onTap: go, onAdd: _newInvoice),
         ),
       ),
     );
@@ -311,11 +275,7 @@ class NavBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
   final VoidCallback? onAdd;
-
-  /// تاب التقارير بيظهر لصاحب المحل أو لموظف مسموح له بالأرباح بس.
-  final bool showReports;
-  const NavBar({super.key, required this.index, required this.onTap, this.onAdd,
-      this.showReports = true});
+  const NavBar({super.key, required this.index, required this.onTap, this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -344,9 +304,7 @@ class NavBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             for (var i = 0; i < items.length; i++)
-              if (i == 4 && !showReports)
-                const SizedBox.shrink()
-              else if (i == 2)
+              if (i == 2)
                 // التحريك بره الـGestureDetector: لو جواه، منطقة اللمس والـsemantics
                 // بتفضل في مكانها الأصلي والرسم بس هو اللي بيتحرك (٢١ بكسل على 1080).
                 Transform.translate(
