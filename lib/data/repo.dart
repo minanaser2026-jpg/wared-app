@@ -494,6 +494,15 @@ class Repo {
     await _audit('سجّل دفعة', 'payment', pay.customerId, (pay.amount / 100).toStringAsFixed(2));
   }
 
+  /// فواتير فترة محددة — للتصدير والتقارير.
+  Future<List<Invoice>> invoicesBetween(DateTime from, DateTime to) async {
+    final rows = await db.query('invoices',
+        where: 'issued_at >= ? AND issued_at < ?',
+        whereArgs: [from.toIso8601String(), to.toIso8601String()],
+        orderBy: 'issued_at ASC');
+    return rows.map(Invoice.fromMap).toList();
+  }
+
   Future<List<Invoice>> invoices({String filter = 'all', String query = '', int limit = 200}) async {
     final where = <String>[];
     final args = <Object?>[];
