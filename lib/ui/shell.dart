@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app.dart';
 import '../services/system_insets.dart';
-import 'nav_glass.dart';
 import 'nav_metrics.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
@@ -250,8 +249,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       },
       child: Scaffold(
         // الجسم بيقف فوق شريط التنقل: مفيش أي محتوى بيتغطى بالشريط في أي وضع تمرير.
-        // في نسخ الشريط الزجاجي بس بنمدد الجسم تحته عشان الزجاج يبان عليه المحتوى.
-        extendBody: kNavStyle > 0,
+        extendBody: false,
         body: NavHeightScope(
           height: _navH,
           child: Builder(builder: (ctx) {
@@ -266,9 +264,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         ),
         bottomNavigationBar: KeyedSubtree(
           key: _navKey,
-          child: kNavStyle > 0
-              ? GlassNavBar(index: _i, onTap: go, onAdd: _newInvoice, style: kNavStyle)
-              : NavBar(index: _i, onTap: go, onAdd: _newInvoice),
+          child: NavBar(index: _i, onTap: go, onAdd: _newInvoice),
         ),
       ),
     );
