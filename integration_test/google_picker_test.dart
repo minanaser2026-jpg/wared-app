@@ -76,12 +76,10 @@ void main() {
     await snap('before_tap');
     await t.tap(gText.first, warnIfMissed: false);
     debugPrint('TAPPED-GOOGLE');
-    // بنسيب واجهة جوجل تظهر — الـworkflow بيصوّر شاشة الجهاز في الوقت ده.
-    for (var i = 0; i < 24; i++) {
-      await t.pump(const Duration(milliseconds: 500));
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-    }
-    await snap('after_tap');
+    // واجهة جوجل نافذة نظام بتغطي التطبيق، فالتطبيق بيوقف الرسم: أي pump هنا
+    // بيعلّق للأبد. بنستنى بالوقت بس، والـworkflow بيصوّر شاشة الجهاز.
+    debugPrint('HOLD-FOR-CAPTURE');
+    await Future<void>.delayed(const Duration(seconds: 25));
     debugPrint('GACC-DONE');
   });
 }

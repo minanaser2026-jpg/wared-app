@@ -44,7 +44,7 @@ jobs:
             adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
             sleep 3
             adb uninstall com.wared.app || true
-            flutter drive --dart-define=WALK=true --driver=test_driver/integration_test.dart --target=integration_test/admin_flow_test.dart -d emulator-5554 --timeout 1200
+            bash scripts/admin_proof_capture.sh
       - name: الصور
         if: always()
         uses: actions/upload-artifact@v4

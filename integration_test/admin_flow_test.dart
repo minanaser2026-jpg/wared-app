@@ -114,6 +114,9 @@ void main() {
       await snap('approvals');
     }
 
+    debugPrint('HOLD-FOR-CAPTURE');
+    // بنسيب الشاشة ثابتة شوية عشان تصوير الجهاز الحقيقي يلحق يلقطها.
+    await Future<void>.delayed(const Duration(seconds: 12));
     debugPrint('ADMIN-DONE');
     // بناء المسار بيفتح مقبض semantics؛ لازم يتقفل قبل نهاية الاختبار.
     app.walkSemantics?.dispose();
