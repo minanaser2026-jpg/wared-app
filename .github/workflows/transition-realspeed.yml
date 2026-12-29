@@ -53,12 +53,11 @@ jobs:
             adb exec-out screencap -p > screenshots/r_00_before.png || true
             # اللمسة والتصوير في نفس أمر الجهاز: من غير رحلة adb بين كل صورة.
             # raw بدل PNG عشان الحفظ على الجهاز يبقى أسرع بكتير.
-            adb shell 'input tap 191 126; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do screencap /sdcard/s$i.raw; done'
+            adb shell 'input tap 191 126; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do screencap -p /sdcard/s$i.png; done'
             sleep 2
             adb exec-out screencap -p > screenshots/r_99_after.png || true
-            for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do adb pull /sdcard/s$i.raw /tmp/s$i.raw >/dev/null 2>&1 || true; done
-            for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do ffmpeg -v error -f rawvideo -pix_fmt rgba -s 720x1280 -i /tmp/s$i.raw -frames:v 1 screenshots/r_$i.png -y || true; done
-            ls -l screenshots | head -20
+            for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do adb pull /sdcard/s$i.png screenshots/r_$i.png >/dev/null 2>&1 || true; done
+                        ls -l screenshots | head -20
       - name: الصور
         if: always()
         uses: actions/upload-artifact@v4
