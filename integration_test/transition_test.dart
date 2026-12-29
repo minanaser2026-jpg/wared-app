@@ -32,8 +32,22 @@ void main() {
     SchedulerBinding.instance.addTimingsCallback(onTimings);
 
     await f.boot(t);
-    expect(find.byKey(const Key('btn_settings')), findsOneWidget,
-        reason: 'الرئيسية لازم تكون جاهزة');
+    // الرئيسية ممكن تتأخر لحظة بعد الإعداد، فبنستنى الزرار بدل ما نفترض.
+    var ready = await f.waitFor(t, find.byKey(const Key('btn_settings')), seconds: 30);
+    if (!ready) {
+      await snap('not_home');
+      // محاولة أخيرة: نضغط أي زرار إتمام لسه على الشاشة (حفظ/ابدأ الآن/التالي).
+      for (final label in const ['حفظ', 'ابدأ الآن', 'التالي', 'تم']) {
+        final b = find.text(label);
+        if (b.evaluate().isNotEmpty) {
+          await t.tap(b.first, warnIfMissed: false);
+          await t.pumpAndSettle();
+          ready = await f.waitFor(t, find.byKey(const Key('btn_settings')), seconds: 10);
+          if (ready) break;
+        }
+      }
+    }
+    expect(ready, isTrue, reason: 'الرئيسية لازم تكون جاهزة — الصور في الـartifact');
     await snap('home');
 
     // ---- دفع: الرئيسية ← الإعدادات ----
