@@ -46,23 +46,21 @@ jobs:
             adb shell wm size 720x1280
             adb shell wm density 320
             adb shell settings put global hide_error_dialogs 1 || true
+            mkdir -p screenshots
             adb uninstall com.wared.app || true
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell am start -n com.wared.app/.MainActivity
             sleep 25
-            mkdir -p screenshots
             adb exec-out screencap -p > screenshots/00_launch.png || true
-            adb exec-out screencap -p > screenshots/00_launch.png || true
-            adb shell screenrecord --time-limit 12 --bit-rate 8000000 /sdcard/push.mp4 &
-            sleep 2
-            # زرار الإعدادات في رأس الرئيسية (يمين الشاشة في RTL) — مكانه من صورة 00_launch
-            adb shell input tap 191 126
-            sleep 8
-            adb shell pkill -INT screenrecord || true
+            # screenrecord بيرجّع إطار ثابت على المحاكي بالبرمجيات، فبنصوّر
+            # بـscreencap متتالية أثناء انتقال مبطّأ ١٠ مرات (٤٢٠٠ مللي).
+            ( adb shell input tap 191 126 ) &
+            for i in $(seq -w 1 12); do
+              adb exec-out screencap -p > screenshots/f_$i.png || true
+            done
             sleep 3
-            adb pull /sdcard/push.mp4 screenshots/push.mp4 || true
-            adb exec-out screencap -p > screenshots/99_after_push.png || true
-            ls -l screenshots || true
+            adb exec-out screencap -p > screenshots/99_after.png || true
+            ls -l screenshots | head -20
       - name: الصور
         if: always()
         uses: actions/upload-artifact@v4

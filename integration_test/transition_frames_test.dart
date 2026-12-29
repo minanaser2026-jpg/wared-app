@@ -14,7 +14,8 @@ void main() {
 
   testWidgets('زمن الإطارات', (t) async {
     final frames = <FrameTiming>[];
-    SchedulerBinding.instance.addTimingsCallback(frames.addAll);
+    void onTimings(List<FrameTiming> x) => frames.addAll(x);
+    SchedulerBinding.instance.addTimingsCallback(onTimings);
 
     app.main();
     await f.settle(t);
@@ -67,10 +68,7 @@ void main() {
       }
     }
 
-    SchedulerBinding.instance.removeTimingsCallback(onTimingsRef(frames));
+    SchedulerBinding.instance.removeTimingsCallback(onTimings);
     debugPrint('FRAMES-DONE');
   });
 }
-
-void Function(List<FrameTiming>) onTimingsRef(List<FrameTiming> sink) =>
-    (List<FrameTiming> t) => sink.addAll(t);
