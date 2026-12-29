@@ -50,12 +50,13 @@ jobs:
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell am start -n com.wared.app/.MainActivity
             sleep 25
-            adb exec-out screencap -p > screenshots/00_launch.png || true
             mkdir -p screenshots
+            adb exec-out screencap -p > screenshots/00_launch.png || true
             adb exec-out screencap -p > screenshots/00_launch.png || true
             adb shell screenrecord --time-limit 12 --bit-rate 8000000 /sdcard/push.mp4 &
             sleep 2
-            adb shell input tap 40 60
+            # زرار الإعدادات في رأس الرئيسية (يمين الشاشة في RTL) — مكانه من صورة 00_launch
+            adb shell input tap 191 126
             sleep 8
             adb shell pkill -INT screenrecord || true
             sleep 3
