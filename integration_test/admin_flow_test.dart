@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -25,6 +27,13 @@ void main() {
   testWidgets('منطقة الإدارة', (t) async {
     app.main();
     await f.settle(t);
+    if (Platform.isAndroid) {
+      try {
+        await binding.convertFlutterSurfaceToImage();
+      } catch (e) {
+        debugPrint('SURFACE-FAIL> $e');
+      }
+    }
     var ready = await f.waitFor(t, find.byKey(const Key('btn_settings')), seconds: 40);
     if (!ready) {
       await f.goHome(t);
@@ -47,11 +56,14 @@ void main() {
     }
     await t.tap(admin, warnIfMissed: false);
     await t.pumpAndSettle();
+    final onGate = await f.waitFor(t, find.text('اكتب كود صاحب المحل للدخول'), seconds: 8);
+    if (!onGate) f.dump(t, 'admin-row');
+    expect(onGate, isTrue, reason: 'بوابة الإدارة لازم تفتح من صف الإدارة');
     await snap('gate');
 
     // أول مرة: الكود اللي بنكتبه هو اللي بيتحفظ
     for (final d in ['1', '2', '3', '4', '5', '6']) {
-      final k = find.byKey(Key('pad_$d'));
+      final k = find.byKey(Key('gate_$d'));
       if (k.evaluate().isEmpty) break;
       await t.tap(k.first, warnIfMissed: false);
       await t.pump(const Duration(milliseconds: 60));
@@ -59,8 +71,10 @@ void main() {
     await t.pumpAndSettle();
     await snap('after_pin');
 
-    // لازم نكون في منطقة الإدارة
-    expect(find.text('لوحة الإدارة'), findsWidgets, reason: 'منطقة الإدارة لازم تفتح');
+    // لازم نكون في منطقة الإدارة (نظرة عامة فيها «مبيعات اليوم»)
+    final inAdmin = await f.waitFor(t, find.text('مبيعات اليوم'), seconds: 8);
+    if (!inAdmin) f.dump(t, 'after-pin');
+    expect(inAdmin, isTrue, reason: 'منطقة الإدارة لازم تفتح بعد الكود');
     await t.pump(const Duration(milliseconds: 400));
     await snap('overview');
 

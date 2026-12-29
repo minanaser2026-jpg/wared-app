@@ -181,6 +181,7 @@ class _Keypad extends StatelessWidget {
                                 color: p.surf,
                                 borderRadius: BorderRadius.circular(T.rBtn),
                                 child: InkWell(
+                                  key: Key('gate_$k'),
                                   borderRadius: BorderRadius.circular(T.rBtn),
                                   onTap: () => onTap(k),
                                   child: Container(
