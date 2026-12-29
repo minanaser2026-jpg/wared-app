@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.20
-  OLD_TAG: v1.0.20-43
-  OLD_BUILD: 43
-  PREV_VERSION: 1.0.19
-  PREV_TAG: v1.0.19-42
-  PREV_BUILD: 42
-  NEW_VERSION: 1.0.21
-  NEW_BUILD: 44
+  OLD_VERSION: 1.0.21
+  OLD_TAG: v1.0.21-44
+  OLD_BUILD: 44
+  PREV_VERSION: 1.0.20
+  PREV_TAG: v1.0.20-43
+  PREV_BUILD: 43
+  NEW_VERSION: 1.0.22
+  NEW_BUILD: 45
 
 jobs:
   release:
@@ -90,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "الموردين: قائمة موردين بأرصدة كل مورد، وإضافة مورد جديد، واختيار المورد في فاتورة الشراء بدل كتابة اسمه. وإصلاح نافذة المورد عشان كل حقولها تبان على الشاشات الصغيرة." \
+              --notes "تصدير البيانات: من الإعدادات ← تصدير البيانات، تختار الفواتير أو العملاء أو الموردين أو المخزون أو الأرباح، وتطلعها ملف Excel أو PDF بيتحفظ في التنزيلات." \
               out/new/*
           fi
 
@@ -98,7 +98,7 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "الموردين بأرصدة كل مورد، واختيار المورد في فاتورة الشراء" \
+            --note "تصدير البيانات: Excel و PDF للفواتير والعملاء والموردين والمخزون والأرباح" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
