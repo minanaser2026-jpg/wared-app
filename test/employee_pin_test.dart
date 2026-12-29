@@ -98,6 +98,9 @@ void main() {
         can_discount_over_10 INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
       )''');
+      // جدول المحل موجود من أول نسخة، وبنحتاجه عشان نقرا المحل بعد الترقية.
+      await db.execute(
+          "CREATE TABLE stores(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '')");
     }));
     await old.insert('employees', {
       'name': 'موظف قديم',
