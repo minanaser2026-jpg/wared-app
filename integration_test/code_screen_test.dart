@@ -61,12 +61,15 @@ void main() {
     expect(onCode, isTrue, reason: 'شاشة الكود لازم تفتح');
 
     // ١) اللصق: الحافظة فيها «48» والضغط المطول على الخانات بيوزّعها.
-    await Clipboard.setData(const ClipboardData(text: '48'));
+    await Clipboard.setData(const ClipboardData(text: '٤٨-كود'));
     await t.pump(const Duration(milliseconds: 300));
-    await t.longPress(find.byKey(const Key('code_box_0')), warnIfMissed: false);
+    final hold = await t.startGesture(t.getCenter(find.byType(CodeBoxes)));
+    await t.pump(const Duration(milliseconds: 700));
+    await hold.up();
     await t.pump(const Duration(milliseconds: 900));
     final pasted = find.text('4').evaluate().isNotEmpty && find.text('8').evaluate().isNotEmpty;
-    debugPrint('PASTED-OK> $pasted');
+    final said = find.text('تم اللصق').evaluate().isNotEmpty;
+    debugPrint('PASTED-OK> $pasted · MSG> $said');
     await snap('after_paste');
 
     // ٢) كيبورد الأرقام داخل الشاشة: ضغط 9 و 9 يكمل الكود.

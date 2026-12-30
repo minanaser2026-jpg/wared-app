@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app.dart';
@@ -23,6 +25,24 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
   String _digits = '';
   String? _error;
   bool _busy = false;
+
+  /// رسالة اللصق تحت الخانات، بتختفي لوحدها.
+  String? _pasteMsg;
+  Timer? _pasteTimer;
+
+  void _showPaste(String msg) {
+    _pasteTimer?.cancel();
+    setState(() => _pasteMsg = msg);
+    _pasteTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _pasteMsg = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _pasteTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> _press(String d) async {
     if (_busy) return;
@@ -101,14 +121,19 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
                 length: _len,
                 value: _digits,
                 hasError: _error != null,
+                onFeedback: _showPaste,
                 onPasted: (v) {
-                  setState(() => _digits = v);
+                  setState(() {
+                    _digits = v;
+                    _error = null;
+                  });
                   if (v.length == _len) _submit(v);
                 },
               ),
             ),
             const SizedBox(height: 8),
-            Text('٦ أرقام', style: ts(12, 500, p.ink3)),
+            Text(_pasteMsg ?? '٦ أرقام',
+                style: ts(12, 500, _pasteMsg != null ? p.acc : p.ink3)),
             if (_error != null) ...[
               const SizedBox(height: 10),
               Padding(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,13 +10,14 @@ import 'widgets.dart';
 /// صف خانات الكود على نمط التطبيقات الكبيرة: رقم كبير فوق خط رفيع، والخانة
 /// النشطة ليها خط ومؤشر بلون التطبيق. الكتابة من الكيبورد الخاص بالشاشة،
 /// والضغط المطول على الصف بيلصق الكود من الحافظة ويوزّع أرقامه من الشمال.
-class CodeBoxes extends StatelessWidget {
+class CodeBoxes extends StatefulWidget {
   const CodeBoxes({
     super.key,
     required this.length,
     required this.value,
     required this.onPasted,
     this.hasError = false,
+    this.onFeedback,
   });
 
   final int length;
@@ -22,18 +25,88 @@ class CodeBoxes extends StatelessWidget {
   final ValueChanged<String> onPasted;
   final bool hasError;
 
-  Future<void> _paste(BuildContext context) async {
-    final data = await Clipboard.getData('text/plain');
-    final digits = (data?.text ?? '').replaceAll(RegExp('[^0-9]'), '');
-    if (digits.isEmpty) return;
-    final merged = value + digits;
-    onPasted(merged.length > length ? merged.substring(0, length) : merged);
+  /// رسالة قصيرة للمستخدم: «تم اللصق» أو إن الحافظة مفيهاش كود.
+  final ValueChanged<String>? onFeedback;
+
+  @override
+  State<CodeBoxes> createState() => _CodeBoxesState();
+}
+
+class _CodeBoxesState extends State<CodeBoxes> {
+  /// ضغط مطول بنديره بنفسنا بدل ما نعتمد على الـgesture arena: جوه قائمة
+  /// بتتحرك، الـscroll بيسرق الإيماءة وأول حركة صغيرة بتلغي الضغط المطول —
+  /// وده اللي كان بيخلي اللصق مايشتغلش على تليفون مينا.
+  Timer? _timer;
+  Offset? _down;
+
+  static const _holdMs = 420;
+  static const _slop = 26.0;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startHold(PointerDownEvent e) {
+    _down = e.position;
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: _holdMs), _paste);
+  }
+
+  void _move(PointerMoveEvent e) {
+    final start = _down;
+    if (start != null && (e.position - start).distance > _slop) {
+      _timer?.cancel();
+      _down = null;
+    }
+  }
+
+  void _end() {
+    _timer?.cancel();
+    _down = null;
+  }
+
+  Future<void> _paste() async {
+    if (!mounted) return;
+    String raw = '';
+    try {
+      raw = (await Clipboard.getData('text/plain'))?.text ?? '';
+    } catch (_) {
+      raw = '';
+    }
+    final digits = _latinDigits(raw).replaceAll(RegExp('[^0-9]'), '');
+    if (digits.isEmpty) {
+      widget.onFeedback?.call('مفيش كود في الحافظة');
+      return;
+    }
+    final filled = digits.length > widget.length ? digits.substring(0, widget.length) : digits;
+    widget.onPasted(filled);
+    widget.onFeedback?.call('تم اللصق');
+  }
+
+  /// الأرقام العربية (٠١٢…) والفارسية (۰۱۲…) بتتحوّل لأرقام لاتينية قبل
+  /// الفلترة، لأن الكود اللي بيتنسخ من رسالة واتساب غالبًا بأرقام عربية.
+  static String _latinDigits(String s) {
+    final b = StringBuffer();
+    for (final ch in s.split('')) {
+      final c = ch.codeUnitAt(0);
+      if (c >= 0x0660 && c <= 0x0669) {
+        b.write(c - 0x0660);
+      } else if (c >= 0x06F0 && c <= 0x06F9) {
+        b.write(c - 0x06F0);
+      } else {
+        b.write(ch);
+      }
+    }
+    return b.toString();
   }
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final text = value;
+    final text = widget.value;
+    final length = widget.length;
     final active = text.length < length ? text.length : length - 1;
 
     return LayoutBuilder(builder: (ctx, box) {
@@ -44,9 +117,12 @@ class CodeBoxes extends StatelessWidget {
       final slot = ((maxW - (length - 1) * gap) / length).clamp(26.0, 56.0);
       final totalW = length * slot + (length - 1) * gap;
 
-      return GestureDetector(
+      return Listener(
         behavior: HitTestBehavior.opaque,
-        onLongPress: () => _paste(context),
+        onPointerDown: _startHold,
+        onPointerMove: _move,
+        onPointerUp: (_) => _end(),
+        onPointerCancel: (_) => _end(),
         child: SizedBox(
           width: totalW,
           height: 58,
@@ -70,7 +146,7 @@ class CodeBoxes extends StatelessWidget {
                         child: Center(
                           child: filled
                               ? Text(text[i], style: ts(26, 700, p.ink))
-                              : (isActive && !hasError)
+                              : (isActive && !widget.hasError)
                                   ? Container(width: 2.5, height: 26, color: p.acc)
                                   : const SizedBox.shrink(),
                         ),
@@ -80,7 +156,7 @@ class CodeBoxes extends StatelessWidget {
                         height: 2,
                         width: slot,
                         decoration: BoxDecoration(
-                          color: hasError
+                          color: widget.hasError
                               ? p.bad
                               : isActive
                                   ? p.acc

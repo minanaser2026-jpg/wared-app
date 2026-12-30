@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:wared/main.dart' as app;
@@ -62,6 +63,18 @@ void main() {
     if (!onGate) f.dump(t, 'gate');
     expect(onGate, isTrue, reason: 'بوابة الإدارة لازم تفتح');
     await t.pump(const Duration(milliseconds: 400));
+    // لصق حقيقي: الحافظة فيها كود، وضغط مطول على الخانات بيملاها.
+    await Clipboard.setData(const ClipboardData(text: '٩١٢ ٣٤٥'));
+    await t.pump(const Duration(milliseconds: 200));
+    final hold = await t.startGesture(t.getCenter(boxes.first));
+    await t.pump(const Duration(milliseconds: 700));
+    await hold.up();
+    await t.pump(const Duration(milliseconds: 500));
+    final filled = ['9', '1', '2', '3', '4', '5']
+        .every((d) => find.text(d).evaluate().isNotEmpty);
+    final said = find.text('تم اللصق').evaluate().isNotEmpty;
+    debugPrint('GATE-PASTE-OK> $filled · MSG> $said');
+    await snap('gate_paste');
     await snap('gate');
     debugPrint('GATE-READY');
     await Future<void>.delayed(const Duration(seconds: 10));

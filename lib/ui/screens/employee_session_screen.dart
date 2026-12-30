@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
@@ -42,6 +44,24 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
   }
 
   int get _pinLen => picked?.pinLen ?? 4;
+
+  /// رسالة اللصق: «تم اللصق» أو إن الحافظة مفيهاش كود. بتختفي لوحدها.
+  String? _pasteMsg;
+  Timer? _pasteTimer;
+
+  void _showPaste(String msg) {
+    _pasteTimer?.cancel();
+    setState(() => _pasteMsg = msg);
+    _pasteTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _pasteMsg = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _pasteTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> _press(String d) async {
     if (busy || picked == null) return;
@@ -203,12 +223,23 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             length: _pinLen,
             value: digits,
             hasError: error != null,
+            onFeedback: _showPaste,
             onPasted: (v) {
-              setState(() => digits = v);
+              setState(() {
+                digits = v;
+                error = null;
+              });
               if (v.length == _pinLen) _submit(v);
             },
           ),
         ),
+        if (_pasteMsg != null && error == null) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            child: Text(_pasteMsg!, textAlign: TextAlign.center, style: ts(12.5, 600, p.acc)),
+          ),
+        ],
         if (error != null) ...[
           const SizedBox(height: 12),
           Padding(
