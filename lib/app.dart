@@ -16,6 +16,9 @@ import 'data/models.dart';
 import 'data/repo.dart';
 import 'services/country_detect.dart';
 import 'sync/engine.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'sync/join_service.dart';
 import 'sync/firebase_boot.dart';
 import 'sync/handlers.dart';
 import 'sync/models.dart';
@@ -122,6 +125,38 @@ class AppState extends ChangeNotifier {
     return engine;
   }
 
+  /// رقم المتجر في السحابة (uid بتاع صاحب المحل). بيتحدد لما الجهاز ينضم.
+  String? remoteStoreId;
+
+  /// بيركّب كاتب مستند الكود + بينزّل بصمة كود الموظف على جهازه هو.
+  Future<void> wirePinDocs(String storeId, {bool pullOwn = false}) async {
+    remoteStoreId = storeId;
+    final join = JoinService(FirebaseFirestore.instance);
+    repo.pinDocWriter = (memberUid, hash, salt, len) async {
+      await join.writePin(storeId, memberUid, hash: hash, salt: salt, len: len);
+    };
+    if (pullOwn) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        final me = await repo.employeeForMember(uid);
+        if (me != null && !me.hasPin) {
+          final doc = await join.readPin(storeId, uid);
+          if (doc != null) {
+            await repo.cacheOwnPin(uid, doc.hash, doc.salt, doc.len);
+          }
+        }
+      }
+    }
+  }
+
+  /// الموظف على جهازه: بينزّل بصمة كوده من مستنده في السحابة لو لسه مش عنده.
+  Future<void> pullOwnPin() async {
+    final storeId = remoteStoreId;
+    if (storeId == null) return;
+    await wirePinDocs(storeId, pullOwn: true);
+    notifyListeners();
+  }
+
   /// الانضمام لمحل موجود: بعد ما صاحب المحل يوافق، الجهاز بيبقى عضو في المتجر
   /// ده — بنوصّل المزامنة بالمتجر بتاعه ونسحب البيانات.
   Future<void> switchStore(String storeId) async {
@@ -130,6 +165,7 @@ class AppState extends ChangeNotifier {
       repo.sync!.remote = remote;
       repo.sync!.onLocalChange = sync.scheduleAfterSave;
       await repo.sync!.sync();
+      await wirePinDocs(storeId, pullOwn: true);
       dataVersion++;
       notifyListeners();
     } catch (_) {

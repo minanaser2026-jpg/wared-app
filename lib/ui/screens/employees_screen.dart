@@ -39,6 +39,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     var reqs = <({String uid, String name})>[];
     if (uid != null) {
       await join.registerShopCode(c);
+      // مستندات أكواد الموظفين بتتكتب في متجر صاحب المحل (uid بتاعه).
+      await AppScope.of(context).wirePinDocs(uid);
       reqs = await join.pendingRequests(uid);
     }
     if (!mounted) return;
@@ -56,6 +58,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final join = JoinService(FirebaseFirestore.instance);
     if (ok) {
       await join.approve(uid, r.uid);
+      // بنربط جهاز الموظف بصف موظف بالاسم اللي كتبه وقت الطلب.
+      await AppScope.of(context).repo.linkEmployeeToMember(r.uid, r.name);
       // الموظف بيظهر في القايمة بعد أول مزامنة.
       await AppScope.of(context).repo.sync?.sync();
     } else {

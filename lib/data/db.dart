@@ -218,6 +218,7 @@ class Db {
       pin_len INTEGER NOT NULL DEFAULT 4,
       failed_attempts INTEGER NOT NULL DEFAULT 0,
       locked_until TEXT,
+      member_uid TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     )''',
     'CREATE INDEX idx_invoices_issued ON invoices(issued_at)',
@@ -347,7 +348,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 15,
+        version: 16,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -382,6 +383,14 @@ class Db {
             }
             await _ensureSyncColumns(db);
             await _ensureUidColumns(db);
+          }
+          if (oldVersion < 16) {
+            try {
+              await db.execute(
+                  "ALTER TABLE employees ADD COLUMN member_uid TEXT NOT NULL DEFAULT ''");
+            } catch (_) {
+              // العمود موجود
+            }
           }
           if (oldVersion < 6) {
             await _ensurePrinterColumns(db);

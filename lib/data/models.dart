@@ -490,6 +490,10 @@ class Employee {
   DateTime? lockedUntil;
   DateTime createdAt;
 
+  /// معرّف جهاز الموظف (uid بتاع حسابه) بعد ما صاحب المحل يوافق على طلبه.
+  /// البصمة والملح بيتكتبوا في مستنده هو في السحابة، مش في العملية المتزامنة.
+  String memberUid;
+
   Employee({
     this.id = 0,
     this.storeId = 1,
@@ -506,6 +510,7 @@ class Employee {
     this.pinLen = 4,
     this.failedAttempts = 0,
     this.lockedUntil,
+    this.memberUid = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -534,6 +539,7 @@ class Employee {
         'pin_len': pinLen,
         'failed_attempts': failedAttempts,
         'locked_until': lockedUntil?.toIso8601String(),
+        'member_uid': memberUid,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -555,6 +561,7 @@ class Employee {
         lockedUntil: m['locked_until'] == null
             ? null
             : DateTime.tryParse(m['locked_until'] as String),
+        memberUid: (m['member_uid'] ?? '') as String,
         createdAt: DateTime.parse(m['created_at'] as String),
       );
 

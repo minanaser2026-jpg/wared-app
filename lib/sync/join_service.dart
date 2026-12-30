@@ -131,6 +131,50 @@ class JoinService {
     }
   }
 
+  /// بصمة كود الموظف بتتكتب في مستنده هو في السحابة — القواعد بتسمح
+  /// لصاحب المحل أو الموظف نفسه يقرا المستند ده بس.
+  Future<bool> writePin(String storeId, String uid,
+      {required String hash, required String salt, required int len}) async {
+    if (uid.isEmpty) return false;
+    try {
+      await _db.collection('stores').doc(storeId).collection('employees').doc(uid).set({
+        'pin_hash': hash,
+        'pin_salt': salt,
+        'pin_len': len,
+        'updated_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return true;
+    } catch (e) {
+      debugPrint('JOIN> writePin failed: $e');
+      return false;
+    }
+  }
+
+  /// الموظف بيقرا كوده هو (بصمته) من مستنده.
+  Future<({String hash, String salt, int len})?> readPin(String storeId, String uid) async {
+    if (uid.isEmpty) return null;
+    try {
+      final doc = await _db
+          .collection('stores')
+          .doc(storeId)
+          .collection('employees')
+          .doc(uid)
+          .get();
+      final d = doc.data();
+      if (d == null) return null;
+      final hash = (d['pin_hash'] ?? '') as String;
+      if (hash.isEmpty) return null;
+      return (
+        hash: hash,
+        salt: (d['pin_salt'] ?? '') as String,
+        len: ((d['pin_len'] ?? 4) as num).toInt(),
+      );
+    } catch (e) {
+      debugPrint('JOIN> readPin failed: $e');
+      return null;
+    }
+  }
+
   Future<bool> reject(String storeId, String uid) async {
     try {
       await _db

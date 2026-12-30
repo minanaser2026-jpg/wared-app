@@ -64,7 +64,12 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
   }
 
   Future<void> _load() async {
-    final repo = AppScope.of(context).repo;
+    final app = AppScope.of(context);
+    final repo = app.repo;
+    // لو الجهاز ده جهاز موظف، بصمة كوده بتتقرا من مستنده في السحابة أول مرة.
+    try {
+      await app.pullOwnPin();
+    } catch (_) {}
     final rows = await repo.employees();
     if (!mounted) return;
     setState(() {

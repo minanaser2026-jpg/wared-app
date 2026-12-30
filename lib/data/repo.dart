@@ -1057,12 +1057,22 @@ class Repo {
     final rows = await db.query('employees', where: 'id = ?', whereArgs: [id], limit: 1);
     if (rows.isEmpty) return;
     final uid = await uidFor('employees', id);
+    // بصمة الكود وملحه **مش** بيسافروا مع العملية: كل الأعضاء بيقروا sync_ops،
+    // وكود ٤ أرقام ببصمة واحدة بيتكسر في لمح البصر. البصمة بتتكتب في مستند
+    // الموظف نفسه (stores/{storeId}/employees/{uid}) المقصور على صاحب المحل
+    // والموظف صاحب الكود.
+    final payload = Map<String, Object?>.from(rows.first)
+      ..remove('pin_hash')
+      ..remove('pin_salt')
+      ..remove('pin_len')
+      ..['id'] = id
+      ..['uid'] = uid;
     await sync!.record(
       deviceId: sync!.deviceId,
       kind: 'upsert',
       tbl: 'employees',
       rowId: uid,
-      payload: {...rows.first, 'id': id, 'uid': uid},
+      payload: payload,
     );
   }
 
@@ -1118,6 +1128,61 @@ class Repo {
     return {for (final r in pr) r['perm'] as String};
   }
 
+  /// كاتب مستند الكود في السحابة. التطبيق بيركّبه بعد ما يعرف رقم المتجر.
+  /// (البصمة ما بتسافرش في sync_ops خلاص.)
+  Future<void> Function(String memberUid, String hash, String salt, int len)? pinDocWriter;
+
+  /// الموظف المرتبط بجهاز معيّن (uid)، أو null.
+  Future<Employee?> employeeForMember(String memberUid) async {
+    if (memberUid.isEmpty) return null;
+    final rows = await db.query('employees',
+        where: 'member_uid = ?', whereArgs: [memberUid], limit: 1);
+    if (rows.isEmpty) return null;
+    return Employee.fromMap(rows.first);
+  }
+
+  /// بعد موافقة صاحب المحل: نربط جهاز الموظف (uid) بصف موظف.
+  /// لو فيه صف بنفس الاسم لسه مش مربوط بنستخدمه، وإلا بنعمل صف جديد.
+  Future<int> linkEmployeeToMember(String memberUid, String name) async {
+    if (memberUid.isEmpty) return 0;
+    final existing = await employeeForMember(memberUid);
+    if (existing != null) return existing.id;
+    final byName = await db.query('employees',
+        where: "member_uid = '' AND name = ?", whereArgs: [name], limit: 1);
+    final int id;
+    if (byName.isNotEmpty) {
+      id = byName.first['id'] as int;
+      await db.update('employees', {'member_uid': memberUid},
+          where: 'id = ?', whereArgs: [id]);
+    } else {
+      id = await db.insert('employees', {
+        'store_id': store.id,
+        'name': name.isEmpty ? 'موظف' : name,
+        'role': 'cashier',
+        'active': 1,
+        'can_invoice': 1,
+        'can_return': 1,
+        'can_see_profit': 0,
+        'can_discount_over_10': 0,
+        'member_uid': memberUid,
+        'created_at': clock().toIso8601String(),
+      });
+    }
+    await _recordEmployee(id);
+    return id;
+  }
+
+  /// الموظف على جهازه: بننزّل بصمة كوده من مستنده في السحابة ونخزنها محليًا،
+  /// عشان يقدر يدخل وهو أوفلاين بعد كده.
+  Future<void> cacheOwnPin(String memberUid, String hash, String salt, int len) async {
+    if (memberUid.isEmpty || hash.isEmpty) return;
+    await db.update(
+        'employees',
+        {'pin_hash': hash, 'pin_salt': salt, 'pin_len': len},
+        where: 'member_uid = ?',
+        whereArgs: [memberUid]);
+  }
+
   /// بيظبط كود دخول جديد لموظف وبيرجّع الكود نفسه مرة واحدة بس.
   /// اللي بيتخزن بعد كده بصمة + ملح، والكود مايتقريش تاني من قاعدة البيانات.
   Future<String> setEmployeePin(int id, {int digits = 4}) async {
@@ -1139,7 +1204,18 @@ class Repo {
         },
         where: 'id = ?',
         whereArgs: [id]);
-    // البصمة والملح لازم يسافروا كمان، وإلا الموظف مايقدرش يدخل من جهاز تاني.
+    // العملية المتزامنة بتشيل البصمة، فبنكتبها في مستند الموظف في السحابة
+    // (مقصور على صاحب المحل والموظف صاحب الكود) عشان يدخل من جهازه.
+    final row = await db.query('employees',
+        columns: ['member_uid', 'pin_hash', 'pin_salt', 'pin_len'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1);
+    final memberUid = (row.isNotEmpty ? (row.first['member_uid'] ?? '') : '') as String;
+    if (memberUid.isNotEmpty && pinDocWriter != null) {
+      await pinDocWriter!(memberUid, row.first['pin_hash'] as String,
+          row.first['pin_salt'] as String, row.first['pin_len'] as int);
+    }
     await _recordEmployee(id);
     return pin;
   }
