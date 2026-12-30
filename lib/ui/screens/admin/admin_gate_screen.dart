@@ -82,17 +82,20 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
             const SizedBox(height: 6),
             Text('اكتب كود صاحب المحل للدخول', style: ts(13.5, 500, p.ink2)),
             const SizedBox(height: 22),
-            CodeBoxes(
-              key: _codeKey,
-              length: _len,
-              hasError: _error != null,
-              onChanged: (v) => setState(() {
-                _digits = v;
-                if (_error != null) _error = null;
-              }),
-              onCompleted: _submit,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: CodeBoxes(
+                key: _codeKey,
+                length: _len,
+                hasError: _error != null,
+                onChanged: (v) => setState(() {
+                  _digits = v;
+                  if (_error != null) _error = null;
+                }),
+                onCompleted: _submit,
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Text('٦ أرقام', style: ts(12, 500, p.ink3)),
             if (_error != null) ...[
               const SizedBox(height: 10),

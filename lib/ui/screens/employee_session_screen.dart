@@ -179,55 +179,51 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             ],
           ),
         ),
-        // المجموعة كلها (اسم المحل + الخانات + النص) متوسطة رأسيًا في المساحة
-        // فوق الكيبورد، زي الشاشة المرجعية.
-        Expanded(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (shopName.isNotEmpty) ...[
-                  Text(shopName, style: ts(13, 600, p.ink3)),
-                  const SizedBox(height: 22),
-                ],
-                CodeBoxes(
-                  key: _codeKey,
-                  length: _pinLen,
-                  hasError: error != null,
-                  onChanged: (v) => setState(() {
-                    digits = v;
-                    if (error != null) error = null;
-                  }),
-                  onCompleted: _submit,
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: 14),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    child: Text(error!, textAlign: TextAlign.center, style: ts(12.5, 600, p.bad)),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      WSym('info', size: 16, color: p.ink3),
-                      const SizedBox(width: 7),
-                      Flexible(
-                        child: Text(
-                          'الكود بيخصّك انت بس. لو نسيتَه، صاحب المحل يعمل لك كود جديد من الإدارة.',
-                          style: ts(11.5, 500, p.ink3),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+        // نفس مكان الشاشة اللي وافق عليها: تحت العنوان بربع الشاشة تقريبًا،
+        // اسم المحل فوق الخانات والنص تحتها. مش متوسّطة.
+        const SizedBox(height: 40),
+        if (shopName.isNotEmpty) ...[
+          Text(shopName, style: ts(13, 600, p.ink3)),
+          const SizedBox(height: 22),
+        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: CodeBoxes(
+            key: _codeKey,
+            length: _pinLen,
+            hasError: error != null,
+            onChanged: (v) => setState(() {
+              digits = v;
+              if (error != null) error = null;
+            }),
+            onCompleted: _submit,
           ),
         ),
+        if (error != null) ...[
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            child: Text(error!, textAlign: TextAlign.center, style: ts(12.5, 600, p.bad)),
+          ),
+        ],
+        const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              WSym('info', size: 16, color: p.ink3),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  'الكود بيخصّك انت بس. لو نسيتَه، صاحب المحل يعمل لك كود جديد من الإدارة.',
+                  style: ts(11.5, 500, p.ink3),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
       ],
     );
   }

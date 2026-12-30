@@ -62,11 +62,14 @@ void main() {
     if (!onCode) f.dump(t, 'code-screen');
     expect(onCode, isTrue, reason: 'شاشة الكود لازم تفتح');
 
-    // الضغط على الخانات بيفتح كيبورد الموبايل
-    await t.tap(find.byKey(const Key('code_box_0')), warnIfMissed: false);
-    await t.pump(const Duration(milliseconds: 800));
-    final focused = FocusManager.instance.primaryFocus;
-    debugPrint('FOCUS> ${focused != null}');
+    // ضغطة حقيقية بإحداثيات على الخانة الأولى: لازم كيبورد الموبايل يطلع.
+    final boxFinder = find.byKey(const Key('code_box_0'));
+    final rect = t.getRect(boxFinder);
+    await t.tapAt(rect.center);
+    await t.pump(const Duration(milliseconds: 1200));
+    final insets = MediaQuery.of(t.element(boxes)).viewInsets.bottom;
+    debugPrint('INSETS> ${insets.toStringAsFixed(1)}');
+    expect(insets, greaterThan(0), reason: 'الكيبورد لازم يفتح بالضغط على الخانات');
     await snap('code_screen');
     debugPrint('CODE-READY');
     await Future<void>.delayed(const Duration(seconds: 12));
