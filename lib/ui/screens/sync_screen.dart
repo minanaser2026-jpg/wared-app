@@ -123,13 +123,17 @@ class _SyncScreenState extends State<SyncScreen> {
                         WSym(c.status == SyncStatus.ready ? 'cloud_done' : 'cloud_off',
                             size: 20, color: c.status == SyncStatus.ready ? p.acc : p.ink3),
                         const SizedBox(width: 8),
-                        Text(
-                          c.status == SyncStatus.syncing
-                              ? 'جارٍ تنفيذ المزامنة الآن…'
-                              : c.status == SyncStatus.error
-                                  ? 'توجد مشكلة'
-                                  : 'متصل · ${c.email}',
-                          style: ts(14, 600, p.ink),
+                        Expanded(
+                          child: Text(
+                            c.status == SyncStatus.syncing
+                                ? 'جارٍ تنفيذ المزامنة الآن…'
+                                : c.status == SyncStatus.error
+                                    ? 'توجد مشكلة'
+                                    : 'متصل · ${c.email}',
+                            style: ts(14, 600, p.ink),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
