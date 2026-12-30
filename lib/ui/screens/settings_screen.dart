@@ -276,6 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const WDivider(),
                     SRow(
                       icon: 'groups',
+                      key: const Key('settings_employees'),
                       title: 'الموظفون والصلاحيات',
                       subtitle: 'إدارة الفريق والصلاحيات',
                       showChevron: true,

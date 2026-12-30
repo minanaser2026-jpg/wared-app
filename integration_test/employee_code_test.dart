@@ -44,10 +44,13 @@ void main() {
     await t.tap(gear.first, warnIfMissed: false);
     await t.pumpAndSettle();
 
-    final empRow = find.text('الموظفون');
+    final empRow = find.byKey(const Key('settings_employees'));
     final hasEmp = await f.waitFor(t, empRow, seconds: 15);
     if (!hasEmp) f.dump(t, 'settings');
     expect(hasEmp, isTrue, reason: 'صف الموظفين لازم يكون في الإعدادات');
+    await t.scrollUntilVisible(empRow, 200,
+        scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(empRow.first, warnIfMissed: false);
     await t.pumpAndSettle();
 
