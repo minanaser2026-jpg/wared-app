@@ -16,6 +16,7 @@ import 'data/models.dart';
 import 'data/repo.dart';
 import 'services/country_detect.dart';
 import 'sync/engine.dart';
+import 'sync/firebase_boot.dart';
 import 'sync/handlers.dart';
 import 'sync/models.dart';
 import 'sync/sync_controller.dart';
@@ -119,6 +120,21 @@ class AppState extends ChangeNotifier {
     engine.deviceId = state['device_id'] as String;
     engine.series = (state['device_series'] as String?) ?? 'A';
     return engine;
+  }
+
+  /// الانضمام لمحل موجود: بعد ما صاحب المحل يوافق، الجهاز بيبقى عضو في المتجر
+  /// ده — بنوصّل المزامنة بالمتجر بتاعه ونسحب البيانات.
+  Future<void> switchStore(String storeId) async {
+    try {
+      final remote = await FirebaseBoot.remoteFor(storeId, deviceId: repo.sync?.deviceId);
+      repo.sync!.remote = remote;
+      repo.sync!.onLocalChange = sync.scheduleAfterSave;
+      await repo.sync!.sync();
+      dataVersion++;
+      notifyListeners();
+    } catch (_) {
+      // لو الشبكة قطعت، المزامنة هتحاول تاني لوحدها
+    }
   }
 
   CountryProfile get profile => CountryProfile.of(store.country);
