@@ -57,9 +57,10 @@ service cloud.firestore {
       return memberRole(storeId) == 'owner' || memberRole(storeId) == 'manager';
     }
 
-    // قراءة الشجرة: صاحب المحل، أو موظف عنده صلاحية التقارير (اللي بتفتح البيانات).
+    // قراءة الشجرة: أي عضو في المحل. التقارير شاشة بتتخفي في التطبيق، لكن
+    // ربط القراءة بصلاحية التقارير كان بيوقف مزامنة الكاشير بالكامل.
     function canRead(storeId) {
-      return isOwnerRole(storeId) || hasPerm(storeId, 'reports.view');
+      return isOwnerRole(storeId) || isMember(storeId);
     }
 
     // الحذف النهائي لصاحب المحل فقط — مفيش موظف يمسح فاتورة أو دفعة.
@@ -73,6 +74,25 @@ service cloud.firestore {
               && request.resource.data.get('deviceId', '').size() > 0)
           || (request.resource.data.get('device_id', '') is string
               && request.resource.data.get('device_id', '').size() > 0);
+    }
+
+    // جدول العملية (tbl) → الصلاحية اللي بتحكمه. كل الكتابات بتمر من
+    // sync_ops، فده اللي بيخلي مفاتيح الصلاحيات حقيقية على السيرفر.
+    function permForTbl(tbl) {
+      return tbl == 'invoices' || tbl == 'payments' ? 'invoice.create'
+        : tbl == 'items' || tbl == 'stock_moves' ? 'stock.edit'
+        : tbl == 'customers' || tbl == 'suppliers' ? 'customers.manage'
+        : tbl == 'purchases' || tbl == 'expenses' ? 'expenses.manage'
+        : tbl == 'shifts' ? 'shifts.manage'
+        : tbl == 'settings' ? 'settings.manage'
+        : tbl == 'employees' ? 'staff.manage'
+        : '__none__';
+    }
+
+    // الجداول اللي بتتقبل صلاحيتين: البيع بيخصم مخزون فمحتاج stock.edit كمان.
+    function tblAllowed(storeId, tbl) {
+      return hasPerm(storeId, permForTbl(tbl))
+        || ((tbl == 'items' || tbl == 'stock_moves') && hasPerm(storeId, 'invoice.create'));
     }
 
     // كتابة موظف: لازم جهاز + الصلاحية المطلوبة للجدول ده.
@@ -131,13 +151,15 @@ service cloud.firestore {
       // سجل التعديلات: قراءة لصاحب المحل والمدير بس، وكتابة من التطبيق
       // لأي موظف بيعمل عملية (السجل نفسه بيتكتب تلقائيًا).
       match /audit_log/{docId} {
-        allow read: if isManagerOrOwner(storeId) && hasPerm(storeId, 'audit.view');
-        allow create: if isMember(storeId) && hasDevice();
+        allow read: if isOwnerRole(storeId) || hasPerm(storeId, 'audit.view');
+        // الكاتب لازم يكون المستخدم نفسه: actor_uid = uid بتاعه
+        allow create: if isMember(storeId) && hasDevice()
+          && request.resource.data.get('actor_uid', '') == request.auth.uid;
         allow update, delete: if isOwnerRole(storeId);
       }
       // الإعدادات: صاحب المحل والمدير بس
       match /settings/{docId} {
-        allow read: if isManagerOrOwner(storeId) && hasPerm(storeId, 'settings.manage');
+        allow read: if isOwnerRole(storeId) || isMember(storeId);
         allow create, update: if canWrite(storeId, 'settings.manage');
         allow delete: if canDelete(storeId);
       }
@@ -148,7 +170,7 @@ service cloud.firestore {
         allow delete: if isOwnerRole(storeId);
       }
       // سجل الأجهزة: بيحدد أبطأ جهاز نشط — من غيره مفيش ضغط آمن
-      match /_devices/{deviceId} { allow read, write: if isOwnerRole(storeId); }
+      match /_devices/{deviceId} { allow read, write: if isOwnerRole(storeId) || isMember(storeId); }
 
       // snapshot الحالة المضغوطة: قراءة لصاحب المحل والمدير، وكتابة لصاحب المحل بس
       match /_snapshots/{docId} {
@@ -169,7 +191,9 @@ service cloud.firestore {
 
       match /sync_ops/{docId}   {
         allow read: if canRead(storeId);
-        allow write: if isMember(storeId) && hasDevice();
+        // العملية بتحمل tbl: لازم صلاحية الجدول ده تحديدًا، مش مجرد عضوية.
+        allow create, update: if isMember(storeId) && hasDevice()
+          && tblAllowed(storeId, request.resource.data.get('tbl', ''));
         allow delete: if canDelete(storeId);
       }
     }
