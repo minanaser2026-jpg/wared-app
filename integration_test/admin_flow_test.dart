@@ -70,10 +70,11 @@ void main() {
       await snap('code_before');
       await t.tap(copyBtn.first, warnIfMissed: false);
       await t.pump(const Duration(milliseconds: 700));
-      final clip = await Clipboard.getData('text/plain');
-      debugPrint('CLIP> ${clip?.text}');
-      expect((clip?.text ?? '').isNotEmpty, isTrue,
-          reason: 'رمز المحل لازم يكون في الحافظة بعد الضغط');
+      // أندرويد بيمنع قراءة الحافظة من الاختبار، فالإثبات هنا ظهور تأكيد النسخ.
+      final toast = find.text('تم نسخ رمز المحل');
+      final copied = await f.waitFor(t, toast, seconds: 5);
+      debugPrint('COPY-TOAST> ${copied}');
+      expect(copied, isTrue, reason: 'تأكيد «تم نسخ رمز المحل» لازم يظهر');
       await snap('code_copied');
       await t.pageBack();
       await t.pumpAndSettle();
