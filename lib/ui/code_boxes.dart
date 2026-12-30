@@ -63,10 +63,14 @@ class _CodeBoxesState extends State<CodeBoxes> {
     if (box == null || overlay == null) return;
     final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
     final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
-    final position = RelativeRect.fromRect(
-      Rect.fromPoints(topLeft, bottomRight),
-      Offset.zero & overlay.size,
+    // القائمة بتتفتح تحت الخانات في النص، مش فوقهم — عشان تبان كاملة
+    // ومتتقصش من حرف الشاشة.
+    final anchor = Rect.fromCenter(
+      center: Offset((topLeft.dx + bottomRight.dx) / 2, bottomRight.dy + 10),
+      width: 1,
+      height: 1,
     );
+    final position = RelativeRect.fromRect(anchor, Offset.zero & overlay.size);
     final p = Pal.of(context);
     final choice = await showMenu<String>(
       context: context,

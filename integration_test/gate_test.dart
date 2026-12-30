@@ -73,6 +73,7 @@ void main() {
     final menu = find.text('لصق');
     final menuShown = menu.evaluate().isNotEmpty;
     debugPrint('GATE-PASTE-MENU> $menuShown');
+    await t.pump(const Duration(milliseconds: 500));
     await snap('gate_paste_menu');
     if (menuShown) {
       await t.tap(menu.first);
