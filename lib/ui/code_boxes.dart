@@ -65,6 +65,19 @@ class CodeBoxesState extends State<CodeBoxes> {
     focus.requestFocus();
   }
 
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData('text/plain');
+    final digits = (data?.text ?? '').replaceAll(RegExp('[^0-9]'), '');
+    if (digits.isEmpty) return;
+    final merged = (controller.text + digits);
+    final clipped = merged.length > widget.length ? merged.substring(0, widget.length) : merged;
+    controller.value = TextEditingValue(
+      text: clipped,
+      selection: TextSelection.collapsed(offset: clipped.length),
+    );
+    focus.requestFocus();
+  }
+
   @override
   void dispose() {
     controller.dispose();
@@ -83,6 +96,8 @@ class CodeBoxesState extends State<CodeBoxes> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => focus.requestFocus(),
+      // الضغط المطول بيلصق الكود من الحافظة وبيوزّع أرقامه على الخانات.
+      onLongPress: _pasteFromClipboard,
       child: Stack(
         alignment: Alignment.center,
         children: [

@@ -71,30 +71,16 @@ void main() {
     debugPrint('CODE-READY');
     await Future<void>.delayed(const Duration(seconds: 12));
 
-    // لصق حقيقي: الـworkflow بيحط الكود في حافظة الجهاز وبيبعت أمر اللصق.
+    // لصق حقيقي: بنحط الكود في حافظة الجهاز، وبعدين ضغط مطول على الخانات
+    // (نفس اللي بيعمله المستخدم) — الأرقام لازم تتوزّع على الخانات.
     await Clipboard.setData(const ClipboardData(text: '48'));
+    await t.pump(const Duration(milliseconds: 300));
     debugPrint('READY-PASTE');
-    await Future<void>.delayed(const Duration(seconds: 14));
-
+    await Future<void>.delayed(const Duration(seconds: 6));
+    await t.longPress(find.byKey(const Key('code_box_0')), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 900));
     final st = t.state<CodeBoxesState>(boxes);
-    debugPrint('PASTED-KEY> ${st.value}');
-
-    // لو الكيبورد ما نفّذش أمر اللصق، بنعمل الضغط المطول وبنختار «لصق» من القائمة.
-    if (st.value.isEmpty) {
-      await t.longPress(find.byKey(const Key('code_field')), warnIfMissed: false);
-      await t.pump(const Duration(milliseconds: 900));
-      var pasteItem = find.text('لصق');
-      if (pasteItem.evaluate().isEmpty) pasteItem = find.text('Paste');
-      if (pasteItem.evaluate().isEmpty) pasteItem = find.textContaining('لصق');
-      if (pasteItem.evaluate().isNotEmpty) {
-        await t.tap(pasteItem.first, warnIfMissed: false);
-        await t.pump(const Duration(milliseconds: 800));
-        debugPrint('PASTED-MENU> ${st.value}');
-      } else {
-        debugPrint('PASTE-MENU-MISSING');
-        f.dump(t, 'paste-menu');
-      }
-    }
+    debugPrint('PASTED> ${st.value}');
     await snap('after_paste');
     debugPrint('CODE-DONE');
   });
