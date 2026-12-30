@@ -39,9 +39,17 @@ void main() {
     final a = await device('a', remote);
     final b = await device('b', remote);
 
-    // على جهاز صاحب المحل: موظف بكود دخول
+    // على جهاز صاحب المحل: موظف مربوط بجهاز الموظف، وبعده كود دخول
     final idA = await a.repo.saveEmployee(Employee(name: 'سيد', role: 'cashier'));
+    await a.repo.linkEmployeeToMember('uid-b', 'سيد');
+    // مستند الكود في السحابة — بنحاكيه هنا بدل ما ننده فايربيز.
+    ({String hash, String salt, int len})? pinDoc;
+    a.repo.pinDocWriter = (uid, hash, salt, len) async {
+      expect(uid, 'uid-b');
+      pinDoc = (hash: hash, salt: salt, len: len);
+    };
     final pin = await a.repo.setEmployeePin(idA, digits: 4);
+    expect(pinDoc, isNotNull, reason: 'البصمة لازم تتكتب في مستند الموظف');
     expect((await a.repo.employees()).length, 1);
 
     // الجهاز التاني لسه مفيهوش حاجة
@@ -55,9 +63,18 @@ void main() {
     expect(onB.first.name, 'سيد');
     expect(onB.first.active, isTrue);
 
-    // ويدخل بكوده على الجهاز التاني
-    final check = await b.repo.verifyEmployeePin(onB.first.id, pin);
-    expect(check, PinCheck.ok, reason: 'الكود لازم يشتغل على الجهاز التاني');
+    // أهم حاجة: البصمة والملح مش سافروا مع العملية المتزامنة.
+    expect(onB.first.pinHash, isEmpty,
+        reason: 'بصمة الكود ممنوع تسافر في sync_ops');
+    expect(onB.first.pinSalt, isEmpty);
+    expect(await b.repo.verifyEmployeePin(onB.first.id, pin), PinCheck.noPin,
+        reason: 'جهاز مش بتاع الموظف مايعرفش يدخل بكوده');
+
+    // جهاز الموظف نفسه بينزّل بصمته من مستنده ويدخل
+    await b.repo.cacheOwnPin('uid-b', pinDoc!.hash, pinDoc!.salt, pinDoc!.len);
+    final onB2 = await b.repo.employees();
+    expect(await b.repo.verifyEmployeePin(onB2.first.id, pin), PinCheck.ok,
+        reason: 'الكود لازم يشتغل على جهاز الموظف بعد ما ينزّل بصمته');
   });
 
   test('سجل التعديلات بيسافر: اللي حصل على جهاز يظهر على التاني', () async {
