@@ -57,6 +57,37 @@ class AppState extends ChangeNotifier {
         notifyListeners();
       },
     );
+    // «ابدأ محلاً جديداً بهذا الحساب»: بيانات المحل القديم تتمسح من الجهاز
+    // (النسخة السحابية القديمة تفضل على حسابها)، والجهاز يتربط بالحساب الجديد.
+    sync.onStartFresh = () async {
+      await db!.transaction((txn) async {
+        for (final t in const [
+          'invoice_lines', 'invoices', 'payments', 'stock_moves', 'expenses', 'shifts',
+          'audit_log', 'customers', 'items', 'purchases', 'purchase_lines', 'suppliers',
+          'approval_requests', 'employees', 'outbox', 'sync_ops', 'sync_state',
+        ]) {
+          try {
+            await txn.delete(t);
+          } catch (_) {
+            // الجدول مش موجود في نسخة قديمة
+          }
+        }
+      });
+      store
+        ..name = ''
+        ..phone = ''
+        ..address = ''
+        ..vatNumber = ''
+        ..businessType = ''
+        ..logoPath = null
+        ..invoiceSeq = 0
+        ..storeCode = ''
+        ..printerMac = ''
+        ..printerName = '';
+      await db!.update('stores', store.toMap(), where: 'id = ?', whereArgs: [store.id]);
+      dataVersion++;
+      notifyListeners();
+    };
     // أي حفظ محلي بيبلّغ المزامنة التلقائية (بعد مهلة قصيرة تجمع الحفظات).
     repo.sync!.onLocalChange = sync.scheduleAfterSave;
     // إشعار صغير بعد كل مزامنة تلقائية — من غير ما يوقف المستخدم في شغله.

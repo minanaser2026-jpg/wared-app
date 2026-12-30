@@ -25,6 +25,15 @@ class SyncController extends ChangeNotifier {
 
   SyncStatus status = SyncStatus.signedOut;
   String? email;
+
+  /// حساب سحابي غير الحساب اللي بيانات الجهاز بتاعته. لو مش null يبقى الجهاز
+  /// مربوط بمحل تاني، والمزامنة واقفة لحد ما المستخدم يختار بوعي.
+  String? foreignUid;
+  bool get shopMismatch => foreignUid != null;
+
+  /// بيتنادى لما المستخدم يختار «ابدأ محلاً جديداً بهذا الحساب»: بيمسح بيانات
+  /// المحل القديم من الجهاز (النسخة السحابية القديمة تفضل على حسابها الأصلي).
+  Future<void> Function()? onStartFresh;
   String? error;
   DateTime? lastSyncAt;
   bool emailVerified = false;
@@ -85,6 +94,12 @@ class SyncController extends ChangeNotifier {
       if (u == null) return;
       // الجلسة بتتجدد قبل أي مزامنة، عشان ما تقدمش وتفشل بعدين.
       await refreshSession();
+      if (foreignUid != null) {
+        email = u.email;
+        emailVerified = u.emailVerified;
+        notifyListeners();
+        return;
+      }
       configureFirestore();
       final remote = FirestoreRemote(FirebaseFirestore.instance, u.uid, deviceId: engine.deviceId);
       await remote.ensureStore(u.uid);
@@ -123,6 +138,12 @@ class SyncController extends ChangeNotifier {
     final u = FirebaseAuth.instance.currentUser;
     if (u == null) {
       await _goSignedOut();
+      return;
+    }
+    if (!await _accountGuard(u.uid)) {
+      email = u.email;
+      emailVerified = u.emailVerified;
+      notifyListeners();
       return;
     }
     try {
@@ -344,8 +365,78 @@ class SyncController extends ChangeNotifier {
     }
   }
 
+  /// الحساب المرتبط ببيانات الجهاز (فاضي = ما اتربطش بعد).
+  Future<String> _boundUid() async {
+    try {
+      final rows = await engine.db.query('stores', columns: ['cloud_uid'], limit: 1);
+      if (rows.isEmpty) return '';
+      return (rows.first['cloud_uid'] as String?) ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _bindUid(String uid) async {
+    try {
+      await engine.db.update('stores', {'cloud_uid': uid});
+    } catch (e) {
+      debugPrint('bind uid failed: $e');
+    }
+  }
+
+  /// حارس المحل: بيانات الجهاز بتاعة حساب واحد. أول دخول بيربط الجهاز بالحساب،
+  /// وأي حساب مختلف بعد كده بيتوقف — ممنوع نرفع بيانات محل على حساب محل تاني.
+  Future<bool> _accountGuard(String uid) async {
+    final bound = await _boundUid();
+    if (bound.isEmpty) {
+      await _bindUid(uid);
+      foreignUid = null;
+      return true;
+    }
+    if (bound == uid) {
+      foreignUid = null;
+      return true;
+    }
+    foreignUid = uid;
+    engine.remote = NotConfiguredRemote();
+    notifyListeners();
+    return false;
+  }
+
+  /// المستخدم قرر: الحساب الجديد يبقى حساب المحل على الجهاز ده.
+  Future<void> startFresh() async {
+    final uid = foreignUid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    busy = true;
+    notifyListeners();
+    try {
+      if (onStartFresh != null) await onStartFresh!();
+      await _bindUid(uid);
+      foreignUid = null;
+      configureFirestore();
+      final remote = FirestoreRemote(FirebaseFirestore.instance, uid, deviceId: engine.deviceId);
+      await remote.ensureStore(uid);
+      engine.remote = remote;
+      status = SyncStatus.ready;
+      notifyListeners();
+      unawaited(autoSyncNow());
+    } catch (e) {
+      debugPrint('startFresh failed: $e');
+      error = 'تعذّر بدء محل جديد على هذا الحساب. جرّب مرة أخرى.';
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> _afterSignIn(User user) async {
     configureFirestore();
+    if (!await _accountGuard(user.uid)) {
+      email = user.email;
+      emailVerified = user.emailVerified;
+      notifyListeners();
+      return;
+    }
     email = user.email;
     emailVerified = user.emailVerified;
     final storeId = user.uid;
@@ -441,6 +532,7 @@ class SyncController extends ChangeNotifier {
     }
     await FirebaseAuth.instance.signOut();
     engine.remote = NotConfiguredRemote();
+    foreignUid = null;
     email = null;
     emailVerified = false;
     notice = null;

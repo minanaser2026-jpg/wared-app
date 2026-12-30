@@ -348,7 +348,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 16,
+        version: 17,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -359,6 +359,7 @@ class Db {
           await _ensureUidColumns(db);
           await _ensurePrinterColumns(db);
           await _ensureAutoSyncColumn(db);
+          await _ensureCloudUidColumn(db);
           await _ensureDiscountColumns(db);
           await _ensureLineNoteColumn(db);
           await _ensureSuppliers(db);
@@ -392,6 +393,9 @@ class Db {
               // العمود موجود
             }
           }
+          if (oldVersion < 17) {
+            await _ensureCloudUidColumn(db);
+          }
           if (oldVersion < 6) {
             await _ensurePrinterColumns(db);
           }
@@ -400,6 +404,7 @@ class Db {
           }
           if (oldVersion < 8) {
             await _ensureAutoSyncColumn(db);
+          await _ensureCloudUidColumn(db);
           }
           if (oldVersion < 7) {
             // فواتير الشراء بقت بتتزامن — فمحتاجة نفس أعمدة المزامنة والهوية.
@@ -605,6 +610,16 @@ class Db {
   static Future<void> _ensureAutoSyncColumn(Database db) async {
     try {
       await db.execute('ALTER TABLE stores ADD COLUMN auto_sync INTEGER NOT NULL DEFAULT 1');
+    } catch (_) {
+      // العمود موجود بالفعل
+    }
+  }
+
+  /// عمود الحساب السحابي (إصدار ١٧): الجهاز بيخص حساب واحد، والعمود ده هو
+  /// اللي بيمنع رفع بيانات محل على حساب محل تاني.
+  static Future<void> _ensureCloudUidColumn(Database db) async {
+    try {
+      await db.execute("ALTER TABLE stores ADD COLUMN cloud_uid TEXT NOT NULL DEFAULT ''");
     } catch (_) {
       // العمود موجود بالفعل
     }

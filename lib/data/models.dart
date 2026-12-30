@@ -15,6 +15,9 @@ class Store {
   String printerName;  // اسمها زي ما ظاهر في التليفون
   int paperMm;         // عرض ورق الإيصال: ٥٨ أو ٨٠ مم
   bool autoSync;       // المزامنة التلقائية (مفعّلة افتراضيًا)
+  /// الحساب السحابي اللي بيانات هذا الجهاز بتاعته. فاضي = ما اتربطش بحساب بعد.
+  /// بيُكتب أول تسجيل دخول، وبيتحمي بيه الجهاز من رفع بيانات محل على حساب تاني.
+  String cloudUid;
   DateTime createdAt;
 
   Store({
@@ -34,6 +37,7 @@ class Store {
     this.printerName = '',
     this.paperMm = 80,
     this.autoSync = true,
+    this.cloudUid = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime(2026);
 
@@ -54,6 +58,7 @@ class Store {
         'printer_name': printerName,
         'paper_mm': paperMm,
         'auto_sync': autoSync ? 1 : 0,
+        'cloud_uid': cloudUid,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -74,6 +79,7 @@ class Store {
         printerName: (m['printer_name'] ?? '') as String,
         paperMm: (m['paper_mm'] ?? 80) as int,
         autoSync: (m['auto_sync'] ?? 1) == 1,
+        cloudUid: (m['cloud_uid'] ?? '') as String,
         createdAt: DateTime.parse((m['created_at'] ?? '2026-01-01') as String),
       );
 }

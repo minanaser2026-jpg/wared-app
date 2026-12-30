@@ -95,6 +95,8 @@ class _SyncScreenState extends State<SyncScreen> {
     // قبل تسجيل الدخول: شاشة الدخول (تصميم ٢ المعتمد) — مفيش كارت مزامنة
     // لأنه مفيش حاجة تتزامن قبل الحساب.
     if (c.email == null) return _signIn(context, p, c);
+    // حساب تاني غير حساب بيانات الجهاز: مفيش مزامنة، وفي اختيار واضح.
+    if (c.shopMismatch) return _otherShop(context, p, c);
     // بعد «زامن الآن»: تأكيد واضح بدل ما المستخدم يحس إن مفيش حاجة حصلت.
     if (c.outcome != null) return _result(context, p, c);
     return Scaffold(
@@ -468,6 +470,83 @@ class _SyncScreenState extends State<SyncScreen> {
     } finally {
       if (mounted) setState(() => _restoring = false);
     }
+  }
+
+  /// شاشة «الحساب لمحل تاني»: بيانات الجهاز تخص حساباً آخر، والمستخدم بيختار.
+  Widget _otherShop(BuildContext context, Pal p, SyncController c) => Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 30),
+            children: [
+              const WHeader(title: 'المزامنة', subtitle: 'نسخة على السحابة بين أجهزة المحل'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: WCard(
+                  key: const Key('shop_mismatch'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          WSym('swap_horiz', size: 20, color: p.warn),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text('هذا الحساب لمحل تاني', style: ts(15, 700, p.ink)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'البيانات المسجّلة على هذا التلفون تخص محلاً مربوطاً بحساب آخر. '
+                        'الحساب الذي سجّلت الدخول به الآن (${c.email ?? ''}) ليس حساب هذا المحل، '
+                        'لذلك أوقفنا المزامنة حتى تختار.',
+                        style: ts(13, 500, p.ink2, height: 1.8),
+                      ),
+                      const SizedBox(height: 16),
+                      WBtn('سجّل الدخول بالحساب الأصلي',
+                          key: const Key('mismatch_original'),
+                          onPressed: c.busy ? null : () => c.signOut()),
+                      const SizedBox(height: 8),
+                      WBtn('ابدأ محلاً جديداً بهذا الحساب',
+                          key: const Key('mismatch_fresh'),
+                          primary: false,
+                          onPressed: c.busy ? null : () => _confirmFresh(p, c)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// تأكيد صريح قبل بدء محل جديد: المستخدم يشوف بالظبط إيه اللي هيتمسح.
+  Future<void> _confirmFresh(Pal p, SyncController c) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('بدء محل جديد على هذا الحساب', style: ts(17, 700, p.ink)),
+        content: Text(
+          'هيتم مسح بيانات المحل الحالية من هذا التلفون (الفواتير، الأصناف، العملاء، '
+          'المخزون، المصروفات، الورديات)، ويبدأ محل فاضي على الحساب الجديد. '
+          'النسخة السحابية للمحل القديم تبقى كما هي على حسابها الأصلي.',
+          style: ts(13.5, 500, p.ink2, height: 1.8),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('mismatch_fresh_cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('رجوع', style: ts(14, 600, p.ink2)),
+          ),
+          TextButton(
+            key: const Key('mismatch_fresh_ok'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('ابدأ محلاً جديداً', style: ts(14, 700, p.bad)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await c.startFresh();
   }
 
   /// تأكيد قبل الاسترجاع: المستخدم يشوف إيه اللي هيرجع قبل ما يوافق.

@@ -327,10 +327,19 @@ Future<void> Function(Database, SyncOp) storeSave() {
       ..remove('id')
       ..remove('uid')
       ..remove('handler')
+      // ربط الجهاز بحسابه شأن محلي: مستند محل جديد بيتبعت باسم فاضي، وممنوع
+      // يغيّر ربط الجهاز ده.
+      ..remove('cloud_uid')
       ..remove('owner_pin_hash')
       ..remove('owner_pin_salt')
       ..remove('owner_pin_attempts')
       ..remove('owner_pin_locked_until');
+    // اسم فاضي مش معلومة: مستند المحل بيتعمل باسم فاضي عند أول دخول، وممنوع
+    // يمسح اسم محل حقيقي على جهاز فيه بيانات.
+    if (((p['name'] as String?) ?? '').isEmpty) {
+      final localName = (rows.first['name'] as String?) ?? '';
+      if (localName.isNotEmpty) p.remove('name');
+    }
     await db.update('stores', {...p, 'hlc': op.hlc},
         where: 'id = ?', whereArgs: [rows.first['id']]);
   };

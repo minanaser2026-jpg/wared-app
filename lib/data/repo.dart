@@ -174,6 +174,8 @@ class Repo {
     // غير اللي عند صاحب المحل. أكواد الدخول (pin) مابتنسافرش.
     final uid = await uidFor('stores', s.id);
     final payload = s.toMap()
+      // ربط الجهاز بحساب سحابي شأن الجهاز نفسه: مايسافرش لأجهزة تانية.
+      ..remove('cloud_uid')
       ..remove('owner_pin_hash')
       ..remove('owner_pin_salt')
       ..remove('owner_pin_attempts')
