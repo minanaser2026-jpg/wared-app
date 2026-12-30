@@ -54,9 +54,9 @@ enum PinCheck {
 extension PinCheckText on PinCheck {
   String get message => switch (this) {
         PinCheck.ok => '',
-        PinCheck.wrong => 'الكود غير صحيح.',
-        PinCheck.locked => 'الحساب مقفل مؤقتًا. حاول بعد قليل.',
-        PinCheck.lockedNow => 'محاولات كثيرة خاطئة. الحساب مقفل ٥ دقائق.',
+        PinCheck.wrong => 'الكود غلط',
+        PinCheck.locked => 'الكود غلط',
+        PinCheck.lockedNow => 'الكود غلط',
         PinCheck.inactive => 'الحساب موقوف. راجع صاحب المحل.',
         PinCheck.noPin => 'لا يوجد كود دخول مضبوط لهذا الحساب.',
         PinCheck.noSuchEmployee => 'الموظف غير موجود.',

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../data/pin.dart';
 import '../../data/repo.dart';
@@ -27,6 +28,34 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
   String? error;
   bool loading = true;
   bool busy = false;
+
+  /// القفل بعد خمس محاولات غلط: بنعدّ التنازلي على الشاشة بدل ما نسيب
+  /// الموظف يدوس ويستنى من غير ما يعرف فاضل قد إيه.
+  int _lockLeft = 0;
+  Timer? _lockTimer;
+
+  void _startLockCountdown(int seconds) {
+    _lockTimer?.cancel();
+    if (seconds <= 0) {
+      setState(() => _lockLeft = 0);
+      return;
+    }
+    setState(() => _lockLeft = seconds);
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      setState(() => _lockLeft = _lockLeft > 0 ? _lockLeft - 1 : 0);
+      if (_lockLeft <= 0) t.cancel();
+    });
+  }
+
+  String get _lockText {
+    final m = _lockLeft ~/ 60;
+    final s = _lockLeft % 60;
+    return '${iso('$m')}:${s < 10 ? '٠' : ''}${iso('$s')}';
+  }
 
   @override
   void initState() {
@@ -69,11 +98,12 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
   @override
   void dispose() {
     _pasteTimer?.cancel();
+    _lockTimer?.cancel();
     super.dispose();
   }
 
   Future<void> _press(String d) async {
-    if (busy || picked == null || _oldCodeTooLong) return;
+    if (busy || picked == null || _oldCodeTooLong || _lockLeft > 0) return;
     if (d == 'del') {
       if (digits.isNotEmpty) setState(() => digits = digits.substring(0, digits.length - 1));
       return;
@@ -106,6 +136,9 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
       digits = '';
       error = res.message;
     });
+    if (res == PinCheck.locked || res == PinCheck.lockedNow) {
+      _startLockCountdown(await repo.employeeLockSeconds(picked!.id));
+    }
   }
 
   @override
@@ -266,7 +299,21 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),
-            child: Text(error!, textAlign: TextAlign.center, style: ts(12.5, 600, p.bad)),
+            child: Column(
+              children: [
+                Text(error!,
+                    key: const Key('employee_pin_error'),
+                    textAlign: TextAlign.center,
+                    style: ts(12.5, 600, p.bad)),
+                if (_lockLeft > 0) ...[
+                  const SizedBox(height: 6),
+                  Text('جرّب تاني بعد $_lockText',
+                      key: const Key('employee_pin_countdown'),
+                      textAlign: TextAlign.center,
+                      style: ts(13.5, 700, p.ink)),
+                ],
+              ],
+            ),
           ),
         ],
         const SizedBox(height: 16),
