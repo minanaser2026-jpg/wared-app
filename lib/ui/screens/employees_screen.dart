@@ -339,7 +339,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       isScrollControlled: true,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setLocal) => Container(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + SystemInsets.bottomOf(context)),
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + SystemInsets.bottomOf(context)),
           decoration: BoxDecoration(
             color: p.surf,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),

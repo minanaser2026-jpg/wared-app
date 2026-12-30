@@ -85,10 +85,11 @@ void main() {
     debugPrint('NEW-PIN-LEN> ${pin.length} · DIGITS> ${pin.runes.every((r) => r >= 48 && r <= 57)}');
     await snap('new_pin');
 
-    // اقفل الشيت وارجع — بنقفل من جوه الشيت نفسه، مش من آخر Scaffold،
-    // عشان ما نقفلش شاشة الموظفين بالغلط.
-    Navigator.of(t.element(codeText.first)).pop();
-    await t.pumpAndSettle();
+    // مش بنرجع بالـ back خالص: الرجوع بعد تصوير الشاشة كان بيقفل التطبيق
+    // (Service has disappeared). بنعيد تشغيل شجرة الواجهة من الرئيسية،
+    // والكود محفوظ في قاعدة البيانات فبيفضل زي ما هو.
+    app.main();
+    await f.settle(t);
     await f.goHome(t);
     await t.pumpAndSettle();
 
