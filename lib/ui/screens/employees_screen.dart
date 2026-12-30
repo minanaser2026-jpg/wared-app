@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../app.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
@@ -107,6 +108,24 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           ),
                         ),
                         Text(code, style: ts(16, 700, p.ink, spacing: 1.5)),
+                        const SizedBox(width: 10),
+                        // نسخ رمز المحل: صاحب المحل بيبعته للموظف على واتساب.
+                        GestureDetector(
+                          key: const Key('copy_store_code'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _copyCode(code),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: p.accSoft,
+                              borderRadius: BorderRadius.circular(T.rBtnSm),
+                            ),
+                            child: Center(
+                              child: WSym('content_copy', size: 20, color: p.acc),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -125,6 +144,30 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         ),
       ),
     );
+  }
+
+  /// نسخ رمز المحل للحافظة مع تأكيد قصير واضح.
+  Future<void> _copyCode(String value) async {
+    if (value.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: value));
+    final m = appMessengerKey.currentState;
+    if (m == null) return;
+    final p = Pal(Theme.of(m.context).brightness == Brightness.dark);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 2),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.ink,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      content: Row(
+        children: [
+          Icon(Icons.check_circle_rounded, size: 20, color: p.ok),
+          const SizedBox(width: 10),
+          Expanded(child: Text('تم نسخ رمز المحل', style: ts(13.5, 600, p.bg))),
+        ],
+      ),
+    ));
   }
 
   Future<void> _add() async {

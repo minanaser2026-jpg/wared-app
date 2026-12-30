@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:wared/main.dart' as app;
@@ -48,6 +49,35 @@ void main() {
     await t.tap(find.byKey(const Key('btn_settings')), warnIfMissed: false);
     await t.pumpAndSettle();
     await snap('settings');
+
+    // رمز المحل: زرار النسخ لازم يبان، والنسخ يوصل للحافظة فعلًا.
+    final empRow = find.text('الموظفون والصلاحيات');
+    try {
+      await t.scrollUntilVisible(empRow, 420,
+          scrollable: find.byType(Scrollable).first, maxScrolls: 25);
+    } catch (e) {
+      debugPrint('SCROLL-FAIL> $e');
+    }
+    if (empRow.evaluate().isNotEmpty) {
+      await t.ensureVisible(empRow.first);
+      await t.pumpAndSettle();
+      await t.tap(empRow.first, warnIfMissed: false);
+      await t.pumpAndSettle();
+      final copyBtn = find.byKey(const Key('copy_store_code'));
+      final seen = await f.waitFor(t, copyBtn, seconds: 8);
+      if (!seen) f.dump(t, 'employees-code');
+      expect(seen, isTrue, reason: 'زرار نسخ رمز المحل لازم يكون موجود');
+      await snap('code_before');
+      await t.tap(copyBtn.first, warnIfMissed: false);
+      await t.pump(const Duration(milliseconds: 700));
+      final clip = await Clipboard.getData('text/plain');
+      debugPrint('CLIP> ${clip?.text}');
+      expect((clip?.text ?? '').isNotEmpty, isTrue,
+          reason: 'رمز المحل لازم يكون في الحافظة بعد الضغط');
+      await snap('code_copied');
+      await t.pageBack();
+      await t.pumpAndSettle();
+    }
 
     final admin = find.byKey(const Key('settings_admin'));
     // صف الإدارة تحت في قسم المحل — بننزل لحد ما يظهر.
