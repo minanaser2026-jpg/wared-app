@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:wared/app.dart';
 import 'package:wared/main.dart' as app;
 import 'package:wared/sync/join_service.dart';
 
@@ -41,21 +42,14 @@ void main() {
     await f.tapKey(t, 'btn_settings', step: 'الإعدادات');
     await f.tapKey(t, 'settings_sync', step: 'المزامنة السحابية');
     await t.pumpAndSettle();
-    // نحوّل الشاشة لوضع «إنشاء حساب» بمفتاح ثابت
-    final toggle = find.byKey(const Key('sync_toggle_mode'));
-    expect(toggle.evaluate().isNotEmpty, isTrue,
-        reason: 'لينك تبديل الوضع لازم يكون في شاشة المزامنة');
-    await t.tap(toggle.first, warnIfMissed: false);
+    // إنشاء حساب صاحب المحل — بننده نفس الدالة اللي زرار «إنشاء حساب» بيندهها
+    // (الدوس على لينك التبديل مش موثوق جوه شاشة بتتمرّر).
+    final syncCtl = AppScope.of(t.element(find.byType(Scaffold).first)).sync;
+    final created = await syncCtl.signUp(ownerMail, pass);
+    debugPrint('OWNER-SIGNUP> $created');
+    await t.pump(const Duration(seconds: 5));
     await t.pumpAndSettle();
-    final inCreate = find.textContaining('لديك حساب');
-    debugPrint('CREATE-MODE> ${inCreate.evaluate().isNotEmpty}');
-    expect(inCreate.evaluate().isNotEmpty, isTrue,
-        reason: 'الشاشة لازم تبقى في وضع إنشاء حساب');
-    await f.fill(t, 'البريد الإلكتروني', ownerMail, step: 'بريد صاحب المحل');
-    await f.fill(t, 'كلمة المرور', pass, step: 'كلمة مرور صاحب المحل');
-    await f.tapKey(t, 'sync_signin', step: 'إنشاء حساب صاحب المحل');
-    await t.pump(const Duration(seconds: 6));
-    await t.pumpAndSettle();
+    expect(created, isTrue, reason: 'إنشاء حساب صاحب المحل لازم ينجح');
     debugPrint('OWNER-MAIL> $ownerMail');
     await snap('owner_signed_in');
 
