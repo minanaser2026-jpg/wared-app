@@ -101,8 +101,10 @@ class CodeBoxesState extends State<CodeBoxes> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // حقل نص حقيقي شفاف: هو اللي بيفتح كيبورد النظام وبيستقبل اللصق والمسح.
-          SizedBox(
+          // حقل نص حقيقي شفاف: هو اللي بيفتح كيبورد النظام. مقفول على اللمس
+          // عن قصد، عشان الضغط والضغط المطول يتعاملوا معاهم فوقه في مكان واحد.
+          IgnorePointer(
+            child: SizedBox(
             width: totalW,
             height: 54,
             child: TextField(
@@ -123,6 +125,7 @@ class CodeBoxesState extends State<CodeBoxes> {
                 counterText: '',
                 contentPadding: EdgeInsets.zero,
               ),
+            ),
             ),
           ),
           IgnorePointer(
