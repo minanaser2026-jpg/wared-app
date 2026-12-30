@@ -99,14 +99,16 @@ void main() {
     expect(onGate, isTrue, reason: 'بوابة الإدارة لازم تفتح من صف الإدارة');
     await snap('gate');
 
-    // أول مرة: الكود اللي بنكتبه هو اللي بيتحفظ
-    for (final d in ['1', '2', '3', '4', '5', '6']) {
-      final k = find.byKey(Key('gate_$d'));
-      if (k.evaluate().isEmpty) break;
-      await t.tap(k.first, warnIfMissed: false);
-      await t.pump(const Duration(milliseconds: 60));
+    // أول مرة: الكود اللي بنكتبه هو اللي بيتحفظ — خانات حقيقية وكيبورد الموبايل
+    final gateField = find.byKey(const Key('code_field'));
+    if (gateField.evaluate().isNotEmpty) {
+      await t.tap(gateField.first, warnIfMissed: false);
+      await t.pump(const Duration(milliseconds: 400));
+      await t.enterText(gateField.first, '123456');
+      await t.pumpAndSettle();
+    } else {
+      debugPrint('GATE-FIELD-MISSING');
     }
-    await t.pumpAndSettle();
     await snap('after_pin');
 
     // لازم نكون في منطقة الإدارة (نظرة عامة فيها «مبيعات اليوم»)
