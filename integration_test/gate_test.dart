@@ -70,13 +70,13 @@ void main() {
     await t.pump(const Duration(milliseconds: 700));
     await hold.up();
     await t.pump(const Duration(milliseconds: 600));
-    final menu = find.text('لصق');
-    final menuShown = menu.evaluate().isNotEmpty;
+    final action = find.byKey(const Key('gate_paste_action'));
+    final menuShown = action.evaluate().isNotEmpty;
     debugPrint('GATE-PASTE-MENU> $menuShown');
     await t.pump(const Duration(milliseconds: 500));
     await snap('gate_paste_menu');
     if (menuShown) {
-      await t.tap(menu.first);
+      await t.tap(action.first);
       await t.pump(const Duration(milliseconds: 700));
     }
     final filled = ['9', '1', '2', '3', '4', '5']

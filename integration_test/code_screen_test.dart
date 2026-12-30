@@ -67,13 +67,13 @@ void main() {
     await t.pump(const Duration(milliseconds: 700));
     await hold.up();
     await t.pump(const Duration(milliseconds: 600));
-    final menu = find.text('لصق');
-    final menuShown = menu.evaluate().isNotEmpty;
+    final action = find.byKey(const Key('employee_paste_action'));
+    final menuShown = action.evaluate().isNotEmpty;
     debugPrint('PASTE-MENU> $menuShown');
     await t.pump(const Duration(milliseconds: 500));
     await snap('paste_menu');
     if (menuShown) {
-      await t.tap(menu.first);
+      await t.tap(action.first);
       await t.pump(const Duration(milliseconds: 700));
     }
     final pasted = find.text('4').evaluate().isNotEmpty && find.text('8').evaluate().isNotEmpty;

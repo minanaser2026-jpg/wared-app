@@ -18,6 +18,7 @@ class CodeBoxes extends StatefulWidget {
     required this.onPasted,
     this.hasError = false,
     this.onFeedback,
+    this.onPasteRequested,
   });
 
   final int length;
@@ -28,11 +29,15 @@ class CodeBoxes extends StatefulWidget {
   /// رسالة قصيرة للمستخدم: «تم اللصق» أو إن الحافظة مفيهاش كود.
   final ValueChanged<String>? onFeedback;
 
+  /// بيتنادى لما المستخدم يضغط مطول: الشاشة بتعرض زرار «لصق» في سطر
+  /// تحت الخانات — مفيش قائمة عايمة تغطي أزرار أو كلام.
+  final VoidCallback? onPasteRequested;
+
   @override
-  State<CodeBoxes> createState() => _CodeBoxesState();
+  State<CodeBoxes> createState() => CodeBoxesState();
 }
 
-class _CodeBoxesState extends State<CodeBoxes> {
+class CodeBoxesState extends State<CodeBoxes> {
   /// ضغط مطول بنديره بنفسنا بدل ما نعتمد على الـgesture arena: جوه قائمة
   /// بتتحرك، الـscroll بيسرق الإيماءة وأول حركة صغيرة بتلغي الضغط المطول —
   /// وده اللي كان بيخلي اللصق مايشتغلش على تليفون مينا.
@@ -54,59 +59,16 @@ class _CodeBoxesState extends State<CodeBoxes> {
     _timer = Timer(const Duration(milliseconds: _holdMs), _askPaste);
   }
 
-  /// الضغط المطول بيعرض اختيار «لصق» — اللصق نفسه بيحصل بضغطة من المستخدم،
-  /// زي أي خانة نص عادية. مفيش لصق تلقائي.
-  Future<void> _askPaste() async {
+  /// الضغط المطول بيطلب من الشاشة تعرض «لصق» في سطر تحت الخانات.
+  void _askPaste() {
     if (!mounted) return;
-    final box = context.findRenderObject() as RenderBox?;
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (box == null || overlay == null) return;
-    final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
-    final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
-    // القائمة بتتفتح تحت الخانات في النص، مش فوقهم — عشان تبان كاملة
-    // ومتتقصش من حرف الشاشة.
-    final anchor = Rect.fromCenter(
-      center: Offset((topLeft.dx + bottomRight.dx) / 2, bottomRight.dy + 10),
-      width: 1,
-      height: 1,
-    );
-    final position = RelativeRect.fromRect(anchor, Offset.zero & overlay.size);
-    final p = Pal.of(context);
-    final choice = await showMenu<String>(
-      context: context,
-      position: position,
-      color: p.surf,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rBtn)),
-      items: [
-        PopupMenuItem<String>(
-          value: 'paste',
-          height: 44,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              WSym('content_paste', size: 18, color: p.acc),
-              const SizedBox(width: 8),
-              Text('لصق', style: ts(14, 600, p.ink)),
-            ],
-          ),
-        ),
-      ],
-    );
-    if (choice == 'paste') await _paste();
-  }
-
-  void _move(PointerMoveEvent e) {
-    final start = _down;
-    if (start != null && (e.position - start).distance > _slop) {
-      _timer?.cancel();
-      _down = null;
+    if (widget.onPasteRequested != null) {
+      widget.onPasteRequested!();
     }
   }
 
-  void _end() {
-    _timer?.cancel();
-    _down = null;
-  }
+  /// اللصق نفسه — الشاشة بتناديها لما المستخدم يدوس «لصق».
+  Future<void> pasteFromClipboard() => _paste();
 
   Future<void> _paste() async {
     if (!mounted) return;

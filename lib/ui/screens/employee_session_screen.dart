@@ -50,6 +50,10 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
 
   bool get _oldCodeTooLong => picked != null && picked!.hasPin && picked!.pinLen != employeePinDigits;
 
+  /// زرار «لصق» بيحل محل سطر الملاحظة تحت الخانات — مش فوق الكيبورد.
+  bool _pasteOffer = false;
+  final GlobalKey<CodeBoxesState> _boxesKey = GlobalKey<CodeBoxesState>();
+
   /// رسالة اللصق: «تم اللصق» أو إن الحافظة مفيهاش كود. بتختفي لوحدها.
   String? _pasteMsg;
   Timer? _pasteTimer;
@@ -225,6 +229,8 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: CodeBoxes(
+            key: _boxesKey,
+            onPasteRequested: () => setState(() => _pasteOffer = true),
             length: _pinLen,
             value: digits,
             hasError: error != null,
@@ -264,6 +270,37 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
           ),
         ],
         const SizedBox(height: 16),
+        if (_pasteOffer)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Center(
+              child: GestureDetector(
+                key: const Key('employee_paste_action'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () async {
+                  setState(() => _pasteOffer = false);
+                  await _boxesKey.currentState?.pasteFromClipboard();
+                },
+                child: Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: p.accSoft,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      WSym('content_paste', size: 16, color: p.acc),
+                      const SizedBox(width: 6),
+                      Text('لصق', style: ts(13, 700, p.acc)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Row(

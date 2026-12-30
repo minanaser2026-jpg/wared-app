@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.31
-  OLD_TAG: v1.0.31-54
-  OLD_BUILD: 54
-  PREV_VERSION: 1.0.30
-  PREV_TAG: v1.0.30-53
-  PREV_BUILD: 53
-  NEW_VERSION: 1.0.32
-  NEW_BUILD: 55
+  OLD_VERSION: 1.0.32
+  OLD_TAG: v1.0.32-55
+  OLD_BUILD: 55
+  PREV_VERSION: 1.0.31
+  PREV_TAG: v1.0.31-54
+  PREV_BUILD: 54
+  NEW_VERSION: 1.0.33
+  NEW_BUILD: 56
 
 jobs:
   release:
@@ -99,7 +99,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "الضغط المطول على خانات الكود بيعرض «لصق» وتدوس انت، والأرقام العربية بتتحول لوحدها — وشاشة التحديث بتوريك نسختك وبصمتها." \
+              --notes "زرار «لصق» تحت خانات الكود بيفتح من الضغط المطول وتدوس انت، والأرقام العربية بتتحول لوحدها." \
               out/new/*
           fi
 
@@ -107,7 +107,7 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "لصق الكود من قائمة الضغط المطول + شاشة تحديث أوضح" \
+            --note "زرار لصق مرتب تحت الخانات + أرقام عربية" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \

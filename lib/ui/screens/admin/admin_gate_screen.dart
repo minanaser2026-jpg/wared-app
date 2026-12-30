@@ -26,6 +26,10 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
   String? _error;
   bool _busy = false;
 
+  /// زرار «لصق» بيظهر في سطر «٦ أرقام» نفسه — مش فوق الكيبورد.
+  bool _pasteOffer = false;
+  final GlobalKey<CodeBoxesState> _boxesKey = GlobalKey<CodeBoxesState>();
+
   /// رسالة اللصق تحت الخانات، بتختفي لوحدها.
   String? _pasteMsg;
   Timer? _pasteTimer;
@@ -118,6 +122,8 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: CodeBoxes(
+                key: _boxesKey,
+                onPasteRequested: () => setState(() => _pasteOffer = true),
                 length: _len,
                 value: _digits,
                 hasError: _error != null,
@@ -132,8 +138,14 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(_pasteMsg ?? '٦ أرقام',
-                style: ts(12, 500, _pasteMsg != null ? p.acc : p.ink3)),
+            if (_pasteOffer)
+              _PasteChip(onTap: () async {
+                setState(() => _pasteOffer = false);
+                await _boxesKey.currentState?.pasteFromClipboard();
+              })
+            else
+              Text(_pasteMsg ?? '٦ أرقام',
+                  style: ts(12, 500, _pasteMsg != null ? p.acc : p.ink3)),
             if (_error != null) ...[
               const SizedBox(height: 10),
               Padding(
@@ -234,5 +246,38 @@ class _Keypad extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+/// زرار «لصق» المضغوط: سطر واحد في نفس مكان الكلام اللي تحته، فمابيغطيش
+/// أي زرار ولا جملة.
+class _PasteChip extends StatelessWidget {
+  const _PasteChip({required this.onTap});
+  final Future<void> Function() onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return GestureDetector(
+      key: const Key('gate_paste_action'),
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: p.accSoft,
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WSym('content_paste', size: 15, color: p.acc),
+            const SizedBox(width: 6),
+            Text('لصق', style: ts(12.5, 700, p.acc)),
+          ],
+        ),
+      ),
+    );
   }
 }
