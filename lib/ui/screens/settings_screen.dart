@@ -6,6 +6,7 @@ import '../../core/countries.dart';
 import '../../core/tax.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
+import '../../data/permissions.dart';
 import '../widgets.dart';
 import 'sync_screen.dart';
 import 'audit_screen.dart';
@@ -41,11 +42,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// رقم الإصدار الحقيقي من التطبيق نفسه — مش نص ثابت بيكبر لوحده.
   String? _version;
 
+  /// صلاحيات اللي فاتح التطبيق دلوقتي. صاحب المحل = null (كل حاجة).
+  Set<String>? _perms;
+
   @override
   void initState() {
     super.initState();
     _loadVersion();
+    _loadPerms();
   }
+
+  Future<void> _loadPerms() async {
+    final repo = AppScope.of(context).repo;
+    final perms = await repo.permissionsOf(repo.currentEmployeeId);
+    if (mounted) setState(() => _perms = perms);
+  }
+
+  /// نفس شرط القاعدة على السيرفر: من غير الصلاحية، الصف مايظهرش أصلاً.
+  bool _can(String perm) => _perms == null ? false : _perms!.contains(perm);
 
   Future<void> _loadVersion() async {
     try {
@@ -205,15 +219,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => Navigator.of(context)
                           .push(PlasmaRoute(builder: (_) => const SuppliersScreen())),
                     ),
-                    const WDivider(),
-                    SRow(
+                    if (_can(Perm.auditLog)) ...[
+                      const WDivider(),
+                      SRow(
                       icon: 'history',
                       title: 'سجل التعديلات',
                       subtitle: 'سجل التعديلات على الفواتير والبيانات',
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(PlasmaRoute(builder: (_) => const AuditScreen())),
-                    ),
+                      ),
+                    ],
                     const WDivider(),
                     SRow(
                       icon: 'lock_clock',
