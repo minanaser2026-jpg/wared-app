@@ -34,12 +34,6 @@
         "sha256": "c472484ab7ff8b97de7a0db2e11080f1912c78ff6203610e272ed434f93349c9",
         "size": 9859012,
         "from_sha256": "549b913770ee9b19450756afb625805fc4378e026b410019c6ce158a6a2fdeb6"
-      },
-      "arm64": {
-        "url": "https://github.com/minanaser2026-jpg/wared-app/releases/download/v1.0.30-53/wared-1.0.29-1.0.30-arm64.wrdp",
-        "sha256": "842cec497ed73707af9e1894d5be1811e5c4d563ad656f405c6a6470c6035c65",
-        "size": 9699208,
-        "from_sha256": "3cb3b99992fe48e302cd8e340469a8c69f15e1f80733037720449e442409f98b"
       }
     },
     "1.0.28": {
