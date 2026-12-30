@@ -47,7 +47,7 @@ void main() {
         reason: 'لينك تبديل الوضع لازم يكون في شاشة المزامنة');
     await t.tap(toggle.first, warnIfMissed: false);
     await t.pumpAndSettle();
-    final inCreate = find.text('لديك حساب؟ ');
+    final inCreate = find.textContaining('لديك حساب');
     debugPrint('CREATE-MODE> ${inCreate.evaluate().isNotEmpty}');
     expect(inCreate.evaluate().isNotEmpty, isTrue,
         reason: 'الشاشة لازم تبقى في وضع إنشاء حساب');
