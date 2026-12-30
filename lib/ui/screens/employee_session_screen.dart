@@ -178,7 +178,9 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 26),
+        // نفس ترتيب الشاشة المرجعية: عنوان، مسافة، خانة الكود، والنص التوضيحي
+        // تحتها مباشرة — عشان الخانات تبقى مثبتة بين نص فوقها ونص تحتها.
+        const SizedBox(height: 54),
         // خانات الكود: اضغط عليها يفتح كيبورد الموبايل، ولو لصقت كود كامل
         // بيتوزّع على الخانات بالترتيب.
         CodeBoxes(
@@ -198,12 +200,13 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             child: Text(error!, textAlign: TextAlign.center, style: ts(12.5, 600, p.bad)),
           ),
         ],
-        const Spacer(),
+        const SizedBox(height: 18),
+        // النص التوضيحي تحت الخانات مباشرة، زي السطر المساند في الشاشة المرجعية.
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Row(
             children: [
-              WSym('info', size: 17, color: p.ink3),
+              WSym('info', size: 16, color: p.ink3),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -214,6 +217,7 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             ],
           ),
         ),
+        const Spacer(),
       ],
     );
   }

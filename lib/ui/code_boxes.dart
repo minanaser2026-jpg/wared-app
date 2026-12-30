@@ -77,8 +77,8 @@ class CodeBoxesState extends State<CodeBoxes> {
     final p = Pal.of(context);
     final text = controller.text;
     final active = text.length < widget.length ? text.length : widget.length - 1;
-    final boxW = 44.0;
-    final totalW = widget.length * boxW + (widget.length - 1) * 18;
+    final boxW = 48.0;
+    final totalW = widget.length * boxW + (widget.length - 1) * 34;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -112,12 +112,14 @@ class CodeBoxesState extends State<CodeBoxes> {
           ),
           IgnorePointer(
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(widget.length, (i) {
                 final filled = i < text.length;
                 final isActive = i == active;
-                return Column(
+                return Container(
                   key: Key('code_box_$i'),
+                  margin: EdgeInsets.only(left: i == 0 ? 0 : 34),
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
@@ -138,7 +140,7 @@ class CodeBoxesState extends State<CodeBoxes> {
                     const SizedBox(height: 6),
                     Container(
                       height: 2,
-                      width: 44,
+                      width: 48,
                       decoration: BoxDecoration(
                         color: widget.hasError
                             ? p.bad
@@ -149,6 +151,7 @@ class CodeBoxesState extends State<CodeBoxes> {
                       ),
                     ),
                   ],
+                ),
                 );
               }),
             ),
