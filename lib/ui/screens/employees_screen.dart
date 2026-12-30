@@ -8,6 +8,7 @@ import '../../theme/tokens.dart';
 import '../widgets.dart';
 import '../../services/system_insets.dart';
 import '../../sync/join_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class EmployeesScreen extends StatefulWidget {
@@ -33,7 +34,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final l = await r.employees();
     final c = await r.ensureStoreCode();
     // صاحب المحل بيسجّل كود محله في السحابة، عشان الموظف يلاقيه بالكود.
-    final join = JoinService();
+    final join = JoinService(FirebaseFirestore.instance);
     final uid = FirebaseAuth.instance.currentUser?.uid;
     var reqs = <({String uid, String name})>[];
     if (uid != null) {
@@ -52,7 +53,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   Future<void> _decide(({String uid, String name}) r, bool ok) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    final join = JoinService();
+    final join = JoinService(FirebaseFirestore.instance);
     if (ok) {
       await join.approve(uid, r.uid);
       // الموظف بيظهر في القايمة بعد أول مزامنة.
