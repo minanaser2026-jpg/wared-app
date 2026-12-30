@@ -35,6 +35,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: الإصدار في pubspec لازم يطابق رقم النشرة
+        run: |
+          V=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//' | cut -d+ -f1)
+          echo "pubspec=$V release=$NEW_VERSION"
+          if [ "$V" != "$NEW_VERSION" ]; then
+            echo "VERSION-MISMATCH: pubspec $V != release $NEW_VERSION"; exit 1
+          fi
+          echo "VERSION-OK"
+
       - name: مفتاح التوقيع المعتمد
         env:
           KS_B64: ${{ secrets.WARED_KEYSTORE_BASE64 }}
