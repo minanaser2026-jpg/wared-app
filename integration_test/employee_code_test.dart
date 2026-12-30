@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -14,27 +12,19 @@ void main() {
   final f = fh.Flow('empcode');
   var shot = 0;
 
+  /// الصور بتتاخد من برّه بـ adb: بنطبع علامة، والسكربت بيصوّر الشاشة.
+  /// (تصوير التطبيق لنفسه كان بيقفل التطبيق على المحاكي.)
   Future<void> snap(String name) async {
     shot++;
     final n = 'ec_${shot.toString().padLeft(2, '0')}_$name';
-    try {
-      await binding.takeScreenshot(n);
-      debugPrint('SNAP> $n');
-    } catch (e) {
-      debugPrint('SNAP-FAIL> $n: $e');
-    }
+    debugPrint('SHOT> $n');
+    await Future<void>.delayed(const Duration(seconds: 4));
+    debugPrint('SHOT-DONE> $n');
   }
 
   testWidgets('كود الموظف من الإنشاء للدخول', (t) async {
     app.main();
     await f.settle(t);
-    if (Platform.isAndroid) {
-      try {
-        await binding.convertFlutterSurfaceToImage();
-      } catch (e) {
-        debugPrint('SURFACE-FAIL> $e');
-      }
-    }
 
     // ١) شاشة الموظفين من الإعدادات
     await f.goHome(t);

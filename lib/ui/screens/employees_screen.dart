@@ -348,7 +348,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             color: p.surf,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(T.rSheet)),
           ),
-          child: Column(
+          // الشيت أطول من الشاشة على التليفونات الصغيرة — بيتمرّر بدل ما يطلع برّه.
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('صلاحيات ${e.name}', style: ts(19, 600, p.ink)),
@@ -429,6 +431,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 _load();
               }),
             ],
+            ),
           ),
         ),
       ),
