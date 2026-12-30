@@ -100,6 +100,16 @@ service cloud.firestore {
       return hasPerm(storeId, perm) && hasDevice();
     }
 
+    // كود المحل: مستند واحد لكل كود، ومافيهوش أي بيانات محل — بس مين صاحبه.
+    // القراءة بالمعرّف بالظبط (get) لمن دخل بحساب، ومفيش قايمة ولا بحث.
+    match /shop_codes/{code} {
+      allow get: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && isOwner(request.resource.data.storeId);
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /stores/{storeId} {
       // مستند المحل نفسه بيتقرأ لأي عضو: المزامنة محتاجة اسم المحل والعملة
       allow read: if isOwnerRole(storeId) || isMember(storeId);
@@ -112,6 +122,18 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if isOwner(storeId) || uid == request.auth.uid;
         allow create, update, delete: if isOwner(storeId) || isPathOwner(storeId);
+      }
+
+      // طلب انضمام: الجهاز الجديد بيكتب طلبه هو بس، ولازم كود محل صح ويطابق
+      // المتجر اللي بيطلب الانضمام له. الموافقة (كتابة members) تفضل للمالك.
+      match /join_requests/{uid} {
+        allow read: if uid == request.auth.uid || isOwnerRole(storeId) || isOwner(storeId);
+        allow create: if signedIn()
+          && uid == request.auth.uid
+          && request.resource.data.code is string
+          && exists(/databases/$(database)/documents/shop_codes/$(request.resource.data.code))
+          && get(/databases/$(database)/documents/shop_codes/$(request.resource.data.code)).data.storeId == storeId;
+        allow update, delete: if isOwnerRole(storeId) || isOwner(storeId);
       }
 
       match /items/{docId} {

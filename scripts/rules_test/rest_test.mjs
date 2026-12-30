@@ -84,6 +84,51 @@ check('كاشير يسجّل جهازه → مسموح', await req(CASHIER, 'PAT
 // 12) غريب مايقرأش
 check('مستخدم غريب يقرأ المحل → مرفوض', await req('stranger_uid', 'GET', `/stores/${STORE}`), 403);
 
+
+// ---------- الانضمام بالكود ----------
+const NEWDEV = 'new_device_uid';
+const CODE = '763358';
+
+// المالك بيسجّل كود محله
+check('المالك يسجّل كود المحل → مسموح',
+  await req(OWNER, 'PATCH', `/shop_codes/${CODE}`, { fields: fields({ storeId: STORE, ownerUid: OWNER }) }), 200);
+// حد تاني مايقدرش يسجّل كود لنفسه على متجر مش بتاعه
+check('مستخدم غريب يسجّل كود مش بتاعه → مرفوض',
+  await req('stranger_uid', 'PATCH', `/shop_codes/999999`, { fields: fields({ storeId: STORE, ownerUid: 'stranger_uid' }) }), 403);
+// الجهاز الجديد يعرف يوصل للمتجر من الكود
+check('جهاز جديد يقرأ مستند الكود → مسموح',
+  await req(NEWDEV, 'GET', `/shop_codes/${CODE}`), 200);
+// ومش قادر يقرأ المتجر نفسه قبل الموافقة
+check('جهاز جديد يقرأ المتجر قبل الموافقة → مرفوض',
+  await req(NEWDEV, 'GET', `/stores/${STORE}`), 403);
+// ومش قادر يقرأ الموظفين
+check('جهاز جديد يقرأ الموظفين قبل الموافقة → مرفوض',
+  await req(NEWDEV, 'GET', `/stores/${STORE}/employees`), 403);
+// يكتب طلب انضمام بكود صح
+check('جهاز جديد يبعت طلب انضمام بكود صح → مسموح',
+  await req(NEWDEV, 'PATCH', `/stores/${STORE}/join_requests/${NEWDEV}`, { fields: fields({ code: CODE, at: 1 }) }), 200);
+// طلب بكود غلط
+check('طلب انضمام بكود غلط → مرفوض',
+  await req(NEWDEV, 'PATCH', `/stores/${STORE}/join_requests/other_uid`, { fields: fields({ code: '000000', at: 1 }) }), 403);
+// طلب باسم حد تاني
+check('طلب انضمام باسم مستخدم تاني → مرفوض',
+  await req(NEWDEV, 'PATCH', `/stores/${STORE}/join_requests/stranger_uid`, { fields: fields({ code: CODE, at: 1 }) }), 403);
+// المالك بيشوف الطلب
+check('المالك يقرأ الطلبات → مسموح',
+  await req(OWNER, 'GET', `/stores/${STORE}/join_requests`), 200);
+// صاحب الطلب بيشوف حالته
+check('صاحب الطلب يقرأ طلبه → مسموح',
+  await req(NEWDEV, 'GET', `/stores/${STORE}/join_requests/${NEWDEV}`), 200);
+// الموافقة: المالك بيكتب عضوية
+check('المالك يوافق ويكتب عضوية → مسموح',
+  await req(OWNER, 'PATCH', `/stores/${STORE}/members/${NEWDEV}`, { fields: fields({ role: 'cashier', permissions: ['invoice.create'] }) }), 200);
+// بعد الموافقة الجهاز يقرأ المتجر
+check('الجهاز الجديد يقرأ المتجر بعد الموافقة → مسموح',
+  await req(NEWDEV, 'GET', `/stores/${STORE}`), 200);
+// والجهاز الجديد مايضيفش عضو لنفسه لوحده
+check('جهاز جديد يكتب عضوية لنفسه → مرفوض',
+  await req('another_uid', 'PATCH', `/stores/${STORE}/members/another_uid`, { fields: fields({ role: 'owner', permissions: ['settings.manage'] }) }), 403);
+
 const bad = results.filter(r => !r.ok);
 console.log(`\nالنتيجة: ${results.length - bad.length}/${results.length} نجحت`);
 process.exit(bad.length ? 1 : 0);
