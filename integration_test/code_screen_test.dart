@@ -83,10 +83,12 @@ void main() {
     if (st.value.isEmpty) {
       await t.longPress(find.byKey(const Key('code_field')), warnIfMissed: false);
       await t.pump(const Duration(milliseconds: 900));
-      final pasteItem = find.text('لصق');
+      var pasteItem = find.text('لصق');
+      if (pasteItem.evaluate().isEmpty) pasteItem = find.text('Paste');
+      if (pasteItem.evaluate().isEmpty) pasteItem = find.textContaining('لصق');
       if (pasteItem.evaluate().isNotEmpty) {
         await t.tap(pasteItem.first, warnIfMissed: false);
-        await t.pump(const Duration(milliseconds: 700));
+        await t.pump(const Duration(milliseconds: 800));
         debugPrint('PASTED-MENU> ${st.value}');
       } else {
         debugPrint('PASTE-MENU-MISSING');
