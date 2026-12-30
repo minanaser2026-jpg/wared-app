@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wared/services/updater.dart';
@@ -80,7 +81,7 @@ void main() {
   });
 }
 
-List<int> _u8(List<int> x) => List<int>.from(x);
+Uint8List _u8(List<int> x) => Uint8List.fromList(x);
 
 /// فرق بصيغة WRDP1: عملية نسخ واحدة من الملف القديم.
 List<int> _buildPatch(List<int> old, List<int> slice) {
