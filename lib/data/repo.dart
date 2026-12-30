@@ -1146,6 +1146,23 @@ class Repo {
 
   /// التحقق من الكود مع حد للمحاولات وقفل مؤقت.
   /// بيرجّع نتيجة واضحة بدل true/false عشان الشاشة تقول السبب.
+  /// قفل دخول الموظف بعد ٥ محاولات غلط على نفس الجهاز: ١٠ دقايق.
+  static const int pinMaxAttempts = 5;
+  static const Duration pinLockFor = Duration(minutes: 10);
+
+  /// ثواني القفل المتبقية للموظف (صفر لو مفتوح).
+  Future<int> employeeLockSeconds(int id) async {
+    final rows = await db.query('employees', columns: ['locked_until'],
+        where: 'id = ?', whereArgs: [id], limit: 1);
+    if (rows.isEmpty) return 0;
+    final raw = rows.first['locked_until'] as String?;
+    if (raw == null || raw.isEmpty) return 0;
+    final until = DateTime.tryParse(raw);
+    if (until == null) return 0;
+    final left = until.difference(clock()).inSeconds;
+    return left > 0 ? left : 0;
+  }
+
   Future<PinCheck> verifyEmployeePin(int id, String pin) async {
     final rows =
         await db.query('employees', where: 'id = ?', whereArgs: [id], limit: 1);
@@ -1165,13 +1182,12 @@ class Repo {
     }
 
     final attempts = e.failedAttempts + 1;
-    if (attempts >= 5) {
+    if (attempts >= pinMaxAttempts) {
       await db.update(
           'employees',
           {
             'failed_attempts': 0,
-            'locked_until':
-                clock().add(const Duration(minutes: 5)).toIso8601String(),
+            'locked_until': clock().add(pinLockFor).toIso8601String(),
           },
           where: 'id = ?',
           whereArgs: [id]);
