@@ -4,7 +4,10 @@ import 'package:wared/data/db.dart';
 import 'package:wared/data/models.dart';
 import 'package:wared/data/repo.dart';
 import 'package:wared/sync/handlers.dart';
+import 'package:wared/sync/engine.dart';
 import 'package:wared/sync/models.dart';
+import 'package:wared/sync/outbox.dart';
+import 'package:wared/sync/remote.dart';
 
 Future<Database> freshDb() async {
   sqfliteFfiInit();
@@ -26,12 +29,20 @@ void main() {
     final db = await freshDb();
     final store = await Repo.loadStore(db);
     store.cloudUid = 'uid-owner-1';
-    final repo = Repo(db, store);
+    store.name = 'بقالة النور';
+    final engine = SyncEngine(
+      db: db,
+      remote: NotConfiguredRemote(),
+      outbox: Outbox(db),
+      hlc: Hlc(1),
+    )..deviceId = 'dev-a';
+    final repo = Repo(db, store)..sync = engine;
     await repo.saveStore(store);
     final ops = await db.query('outbox');
-    expect(ops.isNotEmpty, true);
+    expect(ops.isNotEmpty, true, reason: 'الحفظ بيتسجل في الطابور');
     final payload = ops.first['payload'] as String;
-    expect(payload.contains('cloud_uid'), false);
+    expect(payload.contains('cloud_uid'), false, reason: 'ربط الجهاز شأن محلي');
+    expect(payload.contains('بقالة النور'), true, reason: 'اسم المحل لازم يسافر');
   });
 
   test('اسم محل فاضي في السحابة مايمسحش اسم المحل الحقيقي', () async {
