@@ -35,6 +35,14 @@ class WalkSeed {
         name: 'سكر 1 كجم', unit: 'كجم', sellPrice: 3700, buyPrice: 3000, stock: 2, lowStock: 5));
     final cust = await repo.saveCustomer(Customer(name: 'محمود عبد الله', phone: '01005551122'));
 
+    // موظفين بكودات: عشان شاشة دخول الموظف تتجرّب على جهاز حقيقي.
+    if ((await repo.employees()).isEmpty) {
+      final e1 = await repo.saveEmployee(Employee(name: 'محمود عبد الله', role: 'cashier'));
+      await repo.setEmployeePin(e1);
+      final e2 = await repo.saveEmployee(Employee(name: 'سيد إبراهيم', role: 'manager'));
+      await repo.setEmployeePin(e2);
+    }
+
     await repo.createInvoice(InvoiceDraft(
       issuedAt: DateTime.now(),
       customerId: cust,

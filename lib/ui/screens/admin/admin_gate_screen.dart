@@ -6,6 +6,7 @@ import '../../../data/pin.dart';
 import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
 import '../../widgets.dart';
+import '../../code_boxes.dart';
 import 'admin_shell.dart';
 
 /// بوابة لوحة الإدارة: كود صاحب المحل بس هو اللي بيفتحها.
@@ -22,21 +23,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
   String _digits = '';
   String? _error;
   bool _busy = false;
-
-  Future<void> _press(String d) async {
-    if (_busy) return;
-    if (d == 'del') {
-      if (_digits.isNotEmpty) setState(() => _digits = _digits.substring(0, _digits.length - 1));
-      return;
-    }
-    if (_digits.length >= _len) return;
-    final next = _digits + d;
-    setState(() {
-      _digits = next;
-      _error = null;
-    });
-    if (next.length == _len) await _submit(next);
-  }
+  final GlobalKey<CodeBoxesState> _codeKey = GlobalKey<CodeBoxesState>();
 
   Future<void> _submit(String pin) async {
     setState(() => _busy = true);
@@ -62,6 +49,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
       _digits = '';
       _error = res.message;
     });
+    _codeKey.currentState?.clear();
   }
 
   @override
@@ -94,21 +82,15 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
             const SizedBox(height: 6),
             Text('اكتب كود صاحب المحل للدخول', style: ts(13.5, 500, p.ink2)),
             const SizedBox(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(_len, (i) {
-                final on = i < _digits.length;
-                return Container(
-                  width: 14,
-                  height: 14,
-                  margin: const EdgeInsets.symmetric(horizontal: 7),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: on ? p.acc : Colors.transparent,
-                    border: Border.all(color: on ? p.acc : p.line, width: 2),
-                  ),
-                );
+            CodeBoxes(
+              key: _codeKey,
+              length: _len,
+              hasError: _error != null,
+              onChanged: (v) => setState(() {
+                _digits = v;
+                if (_error != null) _error = null;
               }),
+              onCompleted: _submit,
             ),
             const SizedBox(height: 10),
             Text('٦ أرقام', style: ts(12, 500, p.ink3)),
@@ -123,8 +105,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 16),
-            Expanded(child: _Keypad(onTap: _press)),
+            const Spacer(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
               child: Row(
@@ -145,71 +126,5 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
         ),
       ),
     );
-  }
-}
-
-class _Keypad extends StatelessWidget {
-  const _Keypad({required this.onTap});
-  final void Function(String) onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    const rows = [
-      ['1', '2', '3'],
-      ['4', '5', '6'],
-      ['7', '8', '9'],
-      ['', '0', 'del'],
-    ];
-    return LayoutBuilder(builder: (context, box) {
-      // ارتفاع المفاتيح بيتظبط على المساحة المتاحة عشان ما يحصلش تجاوز
-      // على الشاشات القصيرة.
-      final keyH = ((box.maxHeight - 4 * 14) / 4).clamp(40.0, 62.0);
-      return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (final r in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Row(
-                children: [
-                  for (final k in r)
-                    Expanded(
-                      child: k.isEmpty
-                          ? SizedBox(height: keyH)
-                          : Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 7),
-                              child: Material(
-                                color: p.surf,
-                                borderRadius: BorderRadius.circular(T.rBtn),
-                                child: InkWell(
-                                  key: Key('gate_$k'),
-                                  borderRadius: BorderRadius.circular(T.rBtn),
-                                  onTap: () => onTap(k),
-                                  child: Container(
-                                    height: keyH,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(T.rBtn),
-                                      border: Border.all(color: T.hair(p.brightness)),
-                                    ),
-                                    child: Center(
-                                      child: k == 'del'
-                                          ? WSym('backspace', size: 22, color: p.ink2)
-                                          : Text(k, style: ts(22, 700, p.ink)),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-    });
   }
 }
