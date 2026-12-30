@@ -81,7 +81,10 @@ class SyncEngine {
         skipped++;
       }
       hlc.observe(op.hlc);
-      if (op.hlc > _pulledHlc) _pulledHlc = op.hlc;
+      // المؤشر بيتقدم بعمليات الأجهزة التانية بس. عمليات الجهاز نفسه ساعاتها
+      // متقدّمة، ولو حرّكناها بيهم كنا بنتخطى عملية جهاز تاني ساعته أبطأ
+      // ووصلت بعد كده — وده اللي كان بيضيّع صنف كامل بين جهازين.
+      if (op.deviceId != deviceId && op.hlc > _pulledHlc) _pulledHlc = op.hlc;
     }
     if (incoming.isNotEmpty) {
       _lastOpId = incoming.last.opId;
