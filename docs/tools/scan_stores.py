@@ -67,32 +67,32 @@ def main():
             break
     print("STORES", len(stores))
 
-    rows = []
-    for s in stores:
-        f = s.get("fields", {})
+    named = []
+    for s_ in stores:
+        f = s_.get("fields", {})
         name = val(f, "name") or ""
         owner = val(f, "ownerUid") or ""
         created = val(f, "created_at") or ""
-        path = s["name"].split("/documents/")[-1]
-        counts = {}
-        total = 0
+        path = s_["name"].split("/documents/")[-1]
+        if name.strip():
+            named.append((path, name, owner, created))
+    print("NAMED_STORES", len(named))
+    for path, name, owner, created in named:
+        print("STORE", path, "| name:", name, "| owner:", owner, "| email:", users.get(owner, "?"), "| created:", created)
+    # عدّ المحتوى للمحلات اللي ليها اسم بس (قليلة)
+    for path, name, owner, created in named:
+        counts, total = {}, 0
         for c in COLS:
-            q = {"structuredQuery": {"from": [{"collectionId": c, "allDescendants": True}],
-                                     "where": {"fieldFilter": {"field": {"fieldPath": "__name__"},
-                                                               "op": "GREATER_THAN_OR_EQUAL",
-                                                               "value": {"referenceValue": "%s/%s/%s" % (BASE, path, c)}}}},
+            q = {"structuredQuery": {"from": [{"collectionId": c}], "limit": 1},
                  "aggregates": [{"alias": "n", "count": {}}]}
-            st2, d2 = req(BASE + ":runAggregationQuery", tok, "POST", q)
+            st2, d2 = req(BASE + "/%s/%s:runAggregationQuery" % (path, c), tok, "POST",
+                          {"structuredQuery": {"from": [{"collectionId": c}]}, "aggregates": [{"alias": "n", "count": {}}]})
             n = 0
             if isinstance(d2, list) and d2:
                 n = int(float(d2[0].get("result", {}).get("aggregateFields", {}).get("n", {}).get("integerValue", 0)))
             counts[c] = n
             total += n
-        rows.append((total, path, name, owner, created, counts))
-    rows.sort(reverse=True)
-    for total, path, name, owner, created, counts in rows[:12]:
-        print("STORE", path, "| name:", repr(name), "| owner:", owner, "| email:", users.get(owner, "?"),
-              "| created:", created, "| total:", total, counts)
+        print("COUNT", name, "| owner_email:", users.get(owner, "?"), "| total:", total, counts)
 
 
 if __name__ == "__main__":
