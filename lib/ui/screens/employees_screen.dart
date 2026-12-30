@@ -232,7 +232,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     _load();
   }
 
+  /// الكود الجديد المعروض في الشيت — بيظهر مرة واحدة بعد الإنشاء.
+  String? _shownCode;
+
+  String _codeLabel(Employee e) =>
+      e.hasPin ? 'له كود ٤ أرقام — تقدر تعمل واحد جديد' : 'من غير كود — اعمل له كود يدخل بيه';
+
   Future<void> _edit(Employee e) async {
+    _shownCode = null;
     final p = Pal.of(context);
     final app = AppScope.of(context);
     final d = Employee(
@@ -262,6 +269,69 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('صلاحيات ${e.name}', style: ts(19, 600, p.ink)),
+              const SizedBox(height: 8),
+              // كود الدخول: بيتعمل من هنا، وبيتعرض مرة واحدة بس.
+              SRow(
+                icon: 'key',
+                key: const Key('employee_pin_row'),
+                title: 'كود الدخول',
+                subtitle: _shownCode != null
+                    ? 'له كود ٤ أرقام — تقدر تعمل واحد جديد'
+                    : _codeLabel(e),
+                showChevron: false,
+                trailing: TextButton(
+                  key: const Key('employee_new_pin'),
+                  onPressed: () async {
+                    final pin = await app.repo.setEmployeePin(e.id);
+                    setLocal(() => _shownCode = pin);
+                    _load();
+                  },
+                  child: Text(e.hasPin ? 'كود جديد' : 'اعمل كود جديد',
+                      style: ts(12.5, 700, p.acc)),
+                ),
+              ),
+              if (_shownCode != null) ...[
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: p.accSoft,
+                    borderRadius: BorderRadius.circular(T.rBtnSm),
+                  ),
+                  child: Column(
+                    children: [
+                      Text('الكود الجديد', style: ts(11.5, 600, p.ink2)),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        _shownCode!,
+                        key: const Key('employee_pin_code'),
+                        style: ts(26, 800, p.acc, spacing: 6),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton.icon(
+                            key: const Key('employee_pin_copy'),
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: _shownCode!));
+                              if (mounted) setState(() {});
+                            },
+                            icon: WSym('content_copy', size: 16, color: p.acc),
+                            label: Text('نسخ', style: ts(12.5, 700, p.acc)),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'الكود ده هيظهر مرة واحدة بس — انسخه وابعته للموظف. الكود القديم بقى ملغي.',
+                        textAlign: TextAlign.center,
+                        style: ts(11, 500, p.ink3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               _toggle('إصدار الفواتير', d.canInvoice, (v) => setLocal(() => d.canInvoice = v)),
               _toggle('إرجاع فاتورة', d.canReturn, (v) => setLocal(() => d.canReturn = v)),
