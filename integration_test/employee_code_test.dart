@@ -106,5 +106,9 @@ void main() {
     await t.pump(const Duration(milliseconds: 900));
     await snap('after_login');
     debugPrint('LOGIN-DONE');
+    // مقبض الـ semantics اللي main() بيمسكه في وضع المشي — لازم يتقفل
+    // وإلا الاختبار بيفشل في آخر سطر بإن المقبض لسه شغال.
+    app.walkSemantics?.dispose();
+    app.walkSemantics = null;
   });
 }

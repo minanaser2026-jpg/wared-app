@@ -40,3 +40,5 @@ kill "$SHOTPID" 2>/dev/null || true
 ls -la screenshots/ || true
 tail -80 /tmp/empcode.log || true
 grep -q 'LOGIN-DONE' /tmp/empcode.log || { echo 'EMPCODE-NOT-DONE'; exit 1; }
+# أي فشل في الاختبار نفسه (مش بس غياب العلامة) لازم يسقّط التشغيل.
+if grep -q 'Some tests failed' /tmp/empcode.log; then echo 'EMPCODE-TEST-FAILED'; exit 1; fi
