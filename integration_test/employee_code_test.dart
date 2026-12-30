@@ -54,16 +54,25 @@ void main() {
     await t.tap(empRow.first, warnIfMissed: false);
     await t.pumpAndSettle();
 
-    final card = find.byType(WCard);
-    final hasList = await f.waitFor(t, card, seconds: 15);
+    final row0 = find.byKey(const Key('employee_row_0'));
+    final hasList = await f.waitFor(t, row0, seconds: 15);
     if (!hasList) f.dump(t, 'employees');
     expect(hasList, isTrue, reason: 'قائمة الموظفين لازم تفتح');
-    await t.tap(card.first, warnIfMissed: false);
+    await t.tap(row0.first, warnIfMissed: false);
     await t.pumpAndSettle();
 
     // ٢) اعمل كود جديد من الشيت
     final newPin = find.byKey(const Key('employee_new_pin'));
-    final hasBtn = await f.waitFor(t, newPin, seconds: 12);
+    var hasBtn = await f.waitFor(t, newPin, seconds: 12);
+    if (!hasBtn) {
+      // الشيت طويل — بننزل لحد صف الكود
+      try {
+        await t.scrollUntilVisible(newPin, 200,
+            scrollable: find.byType(Scrollable).last);
+        await t.pumpAndSettle();
+        hasBtn = newPin.evaluate().isNotEmpty;
+      } catch (_) {}
+    }
     if (!hasBtn) f.dump(t, 'employee-sheet');
     expect(hasBtn, isTrue, reason: 'زرار الكود الجديد لازم يكون في شيت الموظف');
     await t.tap(newPin.first, warnIfMissed: false);

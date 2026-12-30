@@ -100,6 +100,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           for (var i = 0; i < list.length; i++) ...[
                             if (i > 0) const WDivider(),
                             SRow(
+                              key: Key('employee_row_$i'),
                               leading: WAvatar(list[i].name),
                               title: list[i].name,
                               subtitle: '${list[i].roleLabel} · ${list[i].canInvoice ? 'يصدر فواتير' : 'بلا إصدار'}',
