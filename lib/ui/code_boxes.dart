@@ -59,6 +59,19 @@ class CodeBoxesState extends State<CodeBoxes> {
     _timer = Timer(const Duration(milliseconds: _holdMs), _askPaste);
   }
 
+  void _move(PointerMoveEvent e) {
+    final start = _down;
+    if (start != null && (e.position - start).distance > _slop) {
+      _timer?.cancel();
+      _down = null;
+    }
+  }
+
+  void _end() {
+    _timer?.cancel();
+    _down = null;
+  }
+
   /// الضغط المطول بيطلب من الشاشة تعرض «لصق» في سطر تحت الخانات.
   void _askPaste() {
     if (!mounted) return;
