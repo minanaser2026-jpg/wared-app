@@ -84,7 +84,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               WHeader(
                 title: 'الموظفون',
                 subtitle: '${iso('${list.length}')} موظفًا · ${iso('$active')} نشط',
-                actions: [WIconBtn('person_add', onPressed: _add)],
+                actions: [
+                  WIconBtn('person_add',
+                      key: const Key('btn_add_employee'), onPressed: _add)
+                ],
               ),
               if (loading)
                 const Padding(padding: EdgeInsets.all(30), child: LinearProgressIndicator(minHeight: 2))
