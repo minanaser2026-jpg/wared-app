@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:wared/data/db.dart';
 import 'package:wared/data/models.dart';
+import 'package:wared/data/pin.dart';
 import 'package:wared/data/repo.dart';
 import 'package:wared/sync/engine.dart';
 import 'package:wared/sync/handlers.dart';
