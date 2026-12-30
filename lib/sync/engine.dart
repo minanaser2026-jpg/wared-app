@@ -28,6 +28,12 @@ class SyncEngine {
 
   String _lastOpId = '';
 
+  /// أعلى hlc وصل من السحابة. السحب بيبدأ من هنا مش من ساعة الجهاز:
+  /// الساعة المحلية بتتقدم بالتعديلات المحلية، فلو استخدمناها كنا بنسيب
+  /// عمليات الأجهزة التانية اللي ساعتها أبطأ (اختبار جهازين كشف ده).
+  int _pulledHlc = 0;
+  bool _pulledLoaded = false;
+
   String deviceId = '';
   String series = 'A';
 
@@ -60,7 +66,11 @@ class SyncEngine {
 
     final state = await db.query('sync_state', where: 'id = 1', limit: 1);
     final lastOpId = (state.isEmpty ? '' : (state.first['last_op_id'] as String? ?? ''));
-    final incoming = await remote.pullOps(hlc.value, lastOpId);
+    if (!_pulledLoaded) {
+      _pulledHlc = state.isEmpty ? 0 : ((state.first['pulled_hlc'] as num?)?.toInt() ?? 0);
+      _pulledLoaded = true;
+    }
+    final incoming = await remote.pullOps(_pulledHlc, lastOpId);
     var applied = 0;
     var skipped = 0;
     for (final op in incoming) {
@@ -71,6 +81,7 @@ class SyncEngine {
         skipped++;
       }
       hlc.observe(op.hlc);
+      if (op.hlc > _pulledHlc) _pulledHlc = op.hlc;
     }
     if (incoming.isNotEmpty) {
       _lastOpId = incoming.last.opId;
@@ -123,7 +134,12 @@ class SyncEngine {
       }
     }
     hlc.observe(info.watermark);
-    await db.update('sync_state', {'last_hlc': info.watermark, 'last_op_id': ''});
+    if (info.watermark > _pulledHlc) _pulledHlc = info.watermark;
+    await db.update('sync_state', {
+      'last_hlc': info.watermark,
+      'pulled_hlc': _pulledHlc,
+      'last_op_id': '',
+    });
     return loaded;
   }
 
@@ -194,6 +210,7 @@ class SyncEngine {
   Future<void> _saveState() async {
     await db.update('sync_state', {
       'last_hlc': hlc.value,
+      'pulled_hlc': _pulledHlc,
       'last_op_id': _lastOpId,
       'last_sync_at': DateTime.now().toIso8601String(),
     });

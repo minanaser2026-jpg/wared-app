@@ -177,7 +177,7 @@ class Repo {
       ..remove('owner_pin_locked_until');
     await sync?.record(
       deviceId: sync!.deviceId,
-      kind: 'upsert',
+      kind: 'op',
       tbl: 'stores',
       rowId: uid,
       payload: {...payload, 'handler': 'store.save', 'uid': uid},

@@ -271,6 +271,12 @@ class Db {
     try {
       await db.execute("ALTER TABLE sync_state ADD COLUMN last_op_id TEXT NOT NULL DEFAULT ''");
     } catch (_) {}
+    try {
+      // مؤشر السحب: أعلى hlc وصل من السحابة. منفصل عن ساعة الجهاز، لأن
+      // الساعة المحلية بتتقدم بالتعديلات المحلية وبالتالي بتخطّي عمليات
+      // الأجهزة التانية اللي ساعتها أبطأ.
+      await db.execute('ALTER TABLE sync_state ADD COLUMN pulled_hlc INTEGER NOT NULL DEFAULT 0');
+    } catch (_) {}
     for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines', 'suppliers', 'audit_log']) {
       for (final col in [
         "updated_at TEXT NOT NULL DEFAULT ''",
