@@ -19,6 +19,8 @@ enum _Phase { checking, upToDate, available, downloading, building, installing, 
 class _UpdateScreenState extends State<UpdateScreen> {
   _Phase _phase = _Phase.checking;
   String _installed = '';
+  String? _abi;
+  String? _installedSha;
   UpdateInfo? _info;
   String _error = '';
   int _got = 0;
@@ -60,8 +62,12 @@ class _UpdateScreenState extends State<UpdateScreen> {
       });
       return;
     }
+    final sha = await Updater.installedApkSha();
+    if (!mounted) return;
     setState(() {
       _info = info;
+      _abi = abi;
+      _installedSha = sha;
       _phase = info.isNewer ? _Phase.available : _Phase.upToDate;
     });
     if (widget.autoStart && info.isNewer) {
@@ -72,6 +78,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
   Future<void> _start() async {
     final info = _info;
     if (info == null) return;
+    final usePatch = Updater.usePatch(info, _installedSha);
     final allowed = await Updater.canInstall();
     if (!allowed) {
       setState(() => _needsPermission = true);
@@ -82,11 +89,11 @@ class _UpdateScreenState extends State<UpdateScreen> {
       _needsPermission = false;
       _phase = _Phase.downloading;
       _got = 0;
-      _total = info.hasPatch ? (info.patchSize ?? 0) : info.apkSize;
+      _total = usePatch ? (info.patchSize ?? 0) : info.apkSize;
       _error = '';
     });
     try {
-      final path = info.hasPatch
+      final path = usePatch
           ? await Updater.downloadAndBuild(info, onProgress: (g, t) {
               if (!mounted) return;
               setState(() {
@@ -195,7 +202,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
                                   child: _kv(
                                     p,
                                     'حجم التنزيل',
-                                    _size(info.hasPatch
+                                    _size(Updater.usePatch(info, _installedSha)
                                             ? (info.patchSize ?? 0)
                                             : info.apkSize),
                                   ),
@@ -203,6 +210,21 @@ class _UpdateScreenState extends State<UpdateScreen> {
                               ],
                             ],
                           ),
+                          if (info != null && info.isNewer) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              'المثبّت عندك: $_installed${_abi == null ? '' : ' · $_abi'}'
+                              ' — الجديد: ${info.version}${_abi == null ? '' : ' · $_abi'}',
+                              style: ts(12.5, 500, p.ink3),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              Updater.usePatch(info, _installedSha)
+                                  ? 'هننزّل الفرق الصغير ونبنيه من نسختك المثبتة.'
+                                  : 'هننزّل النسخة الكاملة. الاختيار ده تلقائي حسب نسختك المثبتة.',
+                              style: ts(12.5, 500, p.ink3),
+                            ),
+                          ],
                           if (busy) ...[
                             const SizedBox(height: 16),
                             ClipRRect(

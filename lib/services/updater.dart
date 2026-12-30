@@ -170,6 +170,27 @@ class Updater {
     }
   }
 
+  /// بصمة الملف المثبت نفسه (مش بصمة الجهاز). الفرق بيتبني من ملف معيّن،
+  /// ولو المثبت مش هو الملف ده الفرق بيدّي ملف تالف — فبنقارن قبل التطبيق.
+  static Future<String?> installedApkSha() async {
+    try {
+      final apkPath = await _ch.invokeMethod<String>('apkPath');
+      if (apkPath == null || apkPath.isEmpty) return null;
+      final bytes = await File(apkPath).readAsBytes();
+      return sha256.convert(bytes).toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// مسار التحديث: فرق بس لما بصمة المثبت تساوي بصمة المصدر المنشورة،
+  /// وغير كده النسخة الكاملة — نفس الشاشة ونفس الشريط، مش خطأ.
+  static bool usePatch(UpdateInfo info, String? installedSha) =>
+      info.hasPatch &&
+      info.patchFromSha256 != null &&
+      installedSha != null &&
+      installedSha == info.patchFromSha256;
+
   /// ينزّل الفرق ويبني الـAPK الجديد ويرجّع مساره، أو يرمي رسالة عربية واضحة.
   static Future<String> downloadAndBuild(
     UpdateInfo info, {
@@ -195,10 +216,16 @@ class Updater {
       throw 'ملف التحديث تالف (البصمة غير مطابقة)';
     }
 
-    // ٣) بناء الـAPK الجديد من الملف المثبت
+    // ٣) بناء الـAPK الجديد من الملف المثبت — بعد التأكد إنه هو نفس الملف
+    // اللي الفرق اتبني منه. لو مش هو، بنكمّل بالنسخة الكاملة على طول.
     final apkPath = await _ch.invokeMethod<String>('apkPath');
     if (apkPath == null || apkPath.isEmpty) throw 'تعذّر قراءة ملف التطبيق المثبت';
     final oldBytes = await File(apkPath).readAsBytes();
+    final oldSha = sha256.convert(oldBytes).toString();
+    if (info.patchFromSha256 == null || oldSha != info.patchFromSha256) {
+      debugPrint('UPDATE> الفرق مش من نفس الملف المثبت ($oldSha) — نسخة كاملة');
+      return downloadFull(info, onProgress: onProgress);
+    }
     final newBytes = applyPatch(oldBytes, patchBytes);
 
     // ٤) التحقق من الناتج: البصمة، والتوقيع زي التطبيق المثبت
@@ -329,6 +356,10 @@ class UpdateInfo {
   final String? patchUrl;
   final String? patchSha256;
   final int? patchSize;
+
+  /// بصمة الـAPK اللي الفرق ده اتبني منه. التطبيق بيقارنها بالملف المثبت،
+  /// ولو مش مطابقة بيروح للنسخة الكاملة بدل ما يبني ملف تالف.
+  final String? patchFromSha256;
   final List<String> notes;
 
   UpdateInfo({
@@ -342,6 +373,7 @@ class UpdateInfo {
     this.patchUrl,
     this.patchSha256,
     this.patchSize,
+    this.patchFromSha256,
     this.notes = const [],
   });
 
@@ -370,6 +402,7 @@ class UpdateInfo {
       patchUrl: patch?['url'] as String?,
       patchSha256: patch?['sha256'] as String?,
       patchSize: (patch?['size'] as num?)?.toInt(),
+      patchFromSha256: patch?['from_sha256'] as String?,
       notes: ((m['notes'] as List?) ?? const []).map((e) => '$e').toList(),
     );
   }

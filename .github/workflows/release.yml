@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.29
-  OLD_TAG: v1.0.29-52
-  OLD_BUILD: 52
-  PREV_VERSION: 1.0.28
-  PREV_TAG: v1.0.28-51
-  PREV_BUILD: 51
-  NEW_VERSION: 1.0.30
-  NEW_BUILD: 53
+  OLD_VERSION: 1.0.30
+  OLD_TAG: v1.0.30-53
+  OLD_BUILD: 53
+  PREV_VERSION: 1.0.29
+  PREV_TAG: v1.0.29-52
+  PREV_BUILD: 52
+  NEW_VERSION: 1.0.31
+  NEW_BUILD: 54
 
 jobs:
   release:
@@ -90,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "الموظف بقى يقدر يدخل بكوده من أي تليفون، وشاشة الكود بقت بخانات وكيبورد أرقام مرتب، ورمز المحل بيتنسخ بزرار." \
+              --notes "التحديث بقى بيتأكد من نسختك قبل ما ينزّل، ولو مش مطابقة بينزّل النسخة الكاملة ويشتغل — والشاشة بتوريك النسخة اللي عندك واللي جاية." \
               out/new/*
           fi
 
@@ -98,10 +98,16 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "الموظف بيدخل بكوده من أي تليفون + شاشات كود محدثة" \
+            --note "تحديث مضمون: بيختار الفرق أو النسخة الكاملة حسب نسختك" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
+            --old-apk "$OLD_VERSION:arm64=out/old/wared-$OLD_VERSION-arm64.apk" \
+            --old-apk "$OLD_VERSION:armv7=out/old/wared-$OLD_VERSION-armv7.apk" \
+            --old-apk "$OLD_VERSION:x86_64=out/old/wared-$OLD_VERSION-x86_64.apk" \
+            --old-apk "$PREV_VERSION:arm64=out/old/wared-$PREV_VERSION-arm64.apk" \
+            --old-apk "$PREV_VERSION:armv7=out/old/wared-$PREV_VERSION-armv7.apk" \
+            --old-apk "$PREV_VERSION:x86_64=out/old/wared-$PREV_VERSION-x86_64.apk" \
             --patch "$OLD_VERSION:arm64=out/new/wared-$OLD_VERSION-$NEW_VERSION-arm64.wrdp" \
             --patch "$OLD_VERSION:armv7=out/new/wared-$OLD_VERSION-$NEW_VERSION-armv7.wrdp" \
             --patch "$OLD_VERSION:x86_64=out/new/wared-$OLD_VERSION-$NEW_VERSION-x86_64.wrdp" \
@@ -117,6 +123,9 @@ jobs:
             git -c rebase.autoStash=true pull --rebase origin main || true
             git push
           fi
+
+      - name: التأكد إن كل فرق معاه بصمة مصدره
+        run: python3 tools/check_patches.py docs/update-staged.json
 
       - name: انتظار الملف العام
         run: |
