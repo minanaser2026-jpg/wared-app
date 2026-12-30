@@ -8,14 +8,14 @@ permissions:
   contents: write
 
 env:
-  OLD_VERSION: 1.0.28
-  OLD_TAG: v1.0.28-51
-  OLD_BUILD: 51
-  PREV_VERSION: 1.0.27
-  PREV_TAG: v1.0.27-50
-  PREV_BUILD: 50
-  NEW_VERSION: 1.0.29
-  NEW_BUILD: 52
+  OLD_VERSION: 1.0.29
+  OLD_TAG: v1.0.29-52
+  OLD_BUILD: 52
+  PREV_VERSION: 1.0.28
+  PREV_TAG: v1.0.28-51
+  PREV_BUILD: 51
+  NEW_VERSION: 1.0.30
+  NEW_BUILD: 53
 
 jobs:
   release:
@@ -90,7 +90,7 @@ jobs:
           TAG="v$NEW_VERSION-$NEW_BUILD"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "موجود"; else
             gh release create "$TAG" --title "وارد ون $NEW_VERSION ($NEW_BUILD)" \
-              --notes "رمز المحل بقى قابل للنسخ بزرار مع تأكيد، وشاشة كود الموظف بقت بخانات حديثة وكيبورد الموبايل واللصق." \
+              --notes "الموظف بقى يقدر يدخل بكوده من أي تليفون، وشاشة الكود بقت بخانات وكيبورد أرقام مرتب، ورمز المحل بيتنسخ بزرار." \
               out/new/*
           fi
 
@@ -98,7 +98,7 @@ jobs:
         run: |
           python3 tools/make_update_manifest.py --version "$NEW_VERSION" --build "$NEW_BUILD" \
             --tag "v$NEW_VERSION-$NEW_BUILD" --repo "${{ github.repository }}" --out docs/update-staged.json \
-            --note "نسخ رمز المحل + شاشة كود حديثة بكيبورد الموبايل" \
+            --note "الموظف بيدخل بكوده من أي تليفون + شاشات كود محدثة" \
             --apk arm64="out/new/wared-$NEW_VERSION-$NEW_BUILD-arm64.apk" \
             --apk armv7="out/new/wared-$NEW_VERSION-$NEW_BUILD-armv7.apk" \
             --apk x86_64="out/new/wared-$NEW_VERSION-$NEW_BUILD-x86_64.apk" \
