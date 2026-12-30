@@ -50,11 +50,16 @@ void main() {
     expect(info.hasApk, isTrue, reason: 'المسار الكامل لازم يكون متاح');
   });
 
-  test('جهاز arm64 في الملف الحالي: مفيش فرق، فالنسخة الكاملة', () {
+  test('جهاز arm64: الفرق بيتاخد بس لما بصمة المثبت تطابق المصدر', () {
     final info = infoFor('arm64');
-    expect(info.hasPatch, isFalse);
-    expect(Updater.usePatch(info, 'a' * 64), isFalse);
-    expect(info.apkUrl, isNotNull);
+    expect(info.apkUrl, isNotNull, reason: 'النسخة الكاملة متاحة دايماً');
+    if (info.hasPatch) {
+      // الفرق موجود، وبيتاخد بالبصمة المطابقة بس.
+      expect(Updater.usePatch(info, info.patchFromSha256!), isTrue);
+      expect(Updater.usePatch(info, 'a' * 64), isFalse);
+    } else {
+      expect(Updater.usePatch(info, 'a' * 64), isFalse);
+    }
   });
 
   test('فرق من غير بصمة مصدر مايتاخدش أبدًا', () {
