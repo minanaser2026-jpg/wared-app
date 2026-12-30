@@ -80,21 +80,21 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
                 child: WIconBtn('arrow_forward', onPressed: () => Navigator.of(context).maybePop()),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Container(
-              width: 64,
-              height: 64,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
                 color: p.accSoft,
                 borderRadius: BorderRadius.circular(T.rBtn),
               ),
               child: Center(child: WSym('shield_person', size: 30, color: p.acc)),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             Text('لوحة الإدارة', style: ts(24, 800, p.ink)),
             const SizedBox(height: 6),
             Text('اكتب كود صاحب المحل للدخول', style: ts(13.5, 500, p.ink2)),
-            const SizedBox(height: 22),
+            const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: CodeBoxes(
@@ -107,7 +107,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
                 },
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             Text('٦ أرقام', style: ts(12, 500, p.ink3)),
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -120,7 +120,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             Expanded(child: _Keypad(onTap: _press)),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
@@ -159,7 +159,7 @@ class _Keypad extends StatelessWidget {
       ['', '0', 'del'],
     ];
     return LayoutBuilder(builder: (context, box) {
-      final keyH = ((box.maxHeight - 4 * 14) / 4).clamp(40.0, 62.0);
+      final keyH = ((box.maxHeight - 4 * 12) / 4).clamp(34.0, 56.0);
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Column(
@@ -167,7 +167,7 @@ class _Keypad extends StatelessWidget {
           children: [
             for (final r in rows)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
                     for (final k in r)
