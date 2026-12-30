@@ -192,10 +192,10 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 34),
+        const SizedBox(height: 22),
         if (shopName.isNotEmpty) ...[
           Text(shopName, style: ts(13, 600, p.ink3)),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
         ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -253,7 +253,10 @@ class _Pad extends StatelessWidget {
       ['7', '8', '9'],
       ['', '0', 'del'],
     ];
-    return Padding(
+    // الكيبورد نفسه من الشمال لليمين: ١ ٢ ٣ — زي أي كيبورد أرقام.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -296,6 +299,7 @@ class _Pad extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }

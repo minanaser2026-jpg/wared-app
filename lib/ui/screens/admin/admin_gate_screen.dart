@@ -94,7 +94,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
             Text('لوحة الإدارة', style: ts(24, 800, p.ink)),
             const SizedBox(height: 6),
             Text('اكتب كود صاحب المحل للدخول', style: ts(13.5, 500, p.ink2)),
-            const SizedBox(height: 14),
+            const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: CodeBoxes(
@@ -160,7 +160,9 @@ class _Keypad extends StatelessWidget {
     ];
     return LayoutBuilder(builder: (context, box) {
       final keyH = ((box.maxHeight - 4 * 12) / 4).clamp(34.0, 56.0);
-      return Padding(
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -203,6 +205,7 @@ class _Keypad extends StatelessWidget {
                 ),
               ),
           ],
+        ),
         ),
       );
     });

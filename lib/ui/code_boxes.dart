@@ -49,7 +49,7 @@ class CodeBoxes extends StatelessWidget {
         onLongPress: () => _paste(context),
         child: SizedBox(
           width: totalW,
-          height: 70,
+          height: 58,
           // الأرقام من الشمال لليمين مهما كانت لغة الواجهة.
           child: Directionality(
             textDirection: TextDirection.ltr,
@@ -65,13 +65,13 @@ class CodeBoxes extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SizedBox(
-                        height: 50,
+                        height: 40,
                         width: slot,
                         child: Center(
                           child: filled
                               ? Text(text[i], style: ts(26, 700, p.ink))
                               : (isActive && !hasError)
-                                  ? Container(width: 2.5, height: 30, color: p.acc)
+                                  ? Container(width: 2.5, height: 26, color: p.acc)
                                   : const SizedBox.shrink(),
                         ),
                       ),
