@@ -9,9 +9,8 @@ import 'package:wared/ui/code_boxes.dart';
 import 'package:wared/ui/widgets.dart';
 import 'flow_helpers.dart' as fh;
 
-/// إثبات شاشة كود الموظف: خانات حقيقية، الضغط عليها بيفتح كيبورد الموبايل،
-/// واللصق بيوزّع الأرقام على الخانات. التصوير من الـworkflow (شاشة الجهاز)
-/// عشان الكيبورد نفسه يبان.
+/// إثبات شاشة كود الموظف: خانات على خط رفيع + كيبورد أرقام داخل الشاشة،
+/// واللصق بالضغط المطول على الخانات بيوزّع أرقام الكود من الشمال لليمين.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final f = fh.Flow('code');
@@ -49,7 +48,6 @@ void main() {
     await t.tap(empBtn.first, warnIfMissed: false);
     await t.pumpAndSettle();
 
-    // اختيار أول موظف من القائمة
     final card = find.byType(WCard);
     final hasList = await f.waitFor(t, card, seconds: 12);
     if (!hasList) f.dump(t, 'employee-list');
@@ -62,29 +60,28 @@ void main() {
     if (!onCode) f.dump(t, 'code-screen');
     expect(onCode, isTrue, reason: 'شاشة الكود لازم تفتح');
 
-    // ضغطة حقيقية بإحداثيات على الخانة الأولى: لازم كيبورد الموبايل يطلع.
-    final boxFinder = find.byKey(const Key('code_box_0'));
-    final rect = t.getRect(boxFinder);
-    await t.tapAt(rect.center);
-    await t.pump(const Duration(milliseconds: 1200));
-    final insets = MediaQuery.of(t.element(boxes)).viewInsets.bottom;
-    debugPrint('INSETS> ${insets.toStringAsFixed(1)}');
-    expect(insets, greaterThan(0), reason: 'الكيبورد لازم يفتح بالضغط على الخانات');
-    await snap('code_screen');
-    debugPrint('CODE-READY');
-    await Future<void>.delayed(const Duration(seconds: 12));
-
-    // لصق حقيقي: بنحط الكود في حافظة الجهاز، وبعدين ضغط مطول على الخانات
-    // (نفس اللي بيعمله المستخدم) — الأرقام لازم تتوزّع على الخانات.
+    // ١) اللصق: الحافظة فيها «48» والضغط المطول على الخانات بيوزّعها.
     await Clipboard.setData(const ClipboardData(text: '48'));
     await t.pump(const Duration(milliseconds: 300));
-    debugPrint('READY-PASTE');
-    await Future<void>.delayed(const Duration(seconds: 6));
     await t.longPress(find.byKey(const Key('code_box_0')), warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 900));
-    final st = t.state<CodeBoxesState>(boxes);
-    debugPrint('PASTED> ${st.value}');
+    final pasted = find.text('4').evaluate().isNotEmpty && find.text('8').evaluate().isNotEmpty;
+    debugPrint('PASTED-OK> $pasted');
     await snap('after_paste');
+
+    // ٢) كيبورد الأرقام داخل الشاشة: ضغط 9 و 9 يكمل الكود.
+    for (final d in ['9', '9']) {
+      final k = find.byKey(Key('pad_$d'));
+      if (k.evaluate().isNotEmpty) {
+        await t.tap(k.first, warnIfMissed: false);
+        await t.pump(const Duration(milliseconds: 200));
+      } else {
+        debugPrint('PAD-MISSING> $d');
+      }
+    }
+    await t.pump(const Duration(milliseconds: 600));
+    debugPrint('FILLED> ${find.text('9').evaluate().length}');
+    await snap('after_pad');
     debugPrint('CODE-DONE');
   });
 }

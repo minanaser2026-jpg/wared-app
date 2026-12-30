@@ -23,7 +23,21 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
   String _digits = '';
   String? _error;
   bool _busy = false;
-  final GlobalKey<CodeBoxesState> _codeKey = GlobalKey<CodeBoxesState>();
+
+  Future<void> _press(String d) async {
+    if (_busy) return;
+    if (d == 'del') {
+      if (_digits.isNotEmpty) setState(() => _digits = _digits.substring(0, _digits.length - 1));
+      return;
+    }
+    if (_digits.length >= _len) return;
+    final next = _digits + d;
+    setState(() {
+      _digits = next;
+      _error = null;
+    });
+    if (next.length == _len) await _submit(next);
+  }
 
   Future<void> _submit(String pin) async {
     setState(() => _busy = true);
@@ -49,7 +63,6 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
       _digits = '';
       _error = res.message;
     });
-    _codeKey.currentState?.clear();
   }
 
   @override
@@ -85,14 +98,13 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: CodeBoxes(
-                key: _codeKey,
                 length: _len,
+                value: _digits,
                 hasError: _error != null,
-                onChanged: (v) => setState(() {
-                  _digits = v;
-                  if (_error != null) _error = null;
-                }),
-                onCompleted: _submit,
+                onPasted: (v) {
+                  setState(() => _digits = v);
+                  if (v.length == _len) _submit(v);
+                },
               ),
             ),
             const SizedBox(height: 14),
@@ -108,7 +120,8 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
                 ),
               ),
             ],
-            const Spacer(),
+            const SizedBox(height: 10),
+            Expanded(child: _Keypad(onTap: _press)),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
               child: Row(
@@ -129,5 +142,69 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
         ),
       ),
     );
+  }
+}
+
+class _Keypad extends StatelessWidget {
+  const _Keypad({required this.onTap});
+  final void Function(String) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    const rows = [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+      ['', '0', 'del'],
+    ];
+    return LayoutBuilder(builder: (context, box) {
+      final keyH = ((box.maxHeight - 4 * 14) / 4).clamp(40.0, 62.0);
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final r in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(
+                  children: [
+                    for (final k in r)
+                      Expanded(
+                        child: k.isEmpty
+                            ? SizedBox(height: keyH)
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 7),
+                                child: Material(
+                                  color: p.surf,
+                                  borderRadius: BorderRadius.circular(T.rBtn),
+                                  child: InkWell(
+                                    key: Key('gate_$k'),
+                                    borderRadius: BorderRadius.circular(T.rBtn),
+                                    onTap: () => onTap(k),
+                                    child: Container(
+                                      height: keyH,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(T.rBtn),
+                                        border: Border.all(color: T.hair(p.brightness)),
+                                      ),
+                                      child: Center(
+                                        child: k == 'del'
+                                            ? WSym('backspace', size: 22, color: p.ink2)
+                                            : Text(k, style: ts(22, 700, p.ink)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      );
+    });
   }
 }

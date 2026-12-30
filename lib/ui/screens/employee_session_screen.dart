@@ -22,7 +22,6 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
   Employee? picked;
   String digits = '';
   String? error;
-  final GlobalKey<CodeBoxesState> _codeKey = GlobalKey<CodeBoxesState>();
   bool loading = true;
   bool busy = false;
 
@@ -44,6 +43,21 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
 
   int get _pinLen => picked?.pinLen ?? 4;
 
+  Future<void> _press(String d) async {
+    if (busy || picked == null) return;
+    if (d == 'del') {
+      if (digits.isNotEmpty) setState(() => digits = digits.substring(0, digits.length - 1));
+      return;
+    }
+    if (digits.length >= _pinLen) return;
+    final next = digits + d;
+    setState(() {
+      digits = next;
+      error = null;
+    });
+    if (next.length == _pinLen) await _submit(next);
+  }
+
   Future<void> _submit(String pin) async {
     final repo = AppScope.of(context).repo;
     setState(() => busy = true);
@@ -63,7 +77,6 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
       digits = '';
       error = res.message;
     });
-    _codeKey.currentState?.clear();
   }
 
   @override
@@ -179,34 +192,31 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             ],
           ),
         ),
-        // نفس مكان الشاشة اللي وافق عليها: تحت العنوان بربع الشاشة تقريبًا،
-        // اسم المحل فوق الخانات والنص تحتها. مش متوسّطة.
-        const SizedBox(height: 40),
+        const SizedBox(height: 34),
         if (shopName.isNotEmpty) ...[
           Text(shopName, style: ts(13, 600, p.ink3)),
-          const SizedBox(height: 22),
+          const SizedBox(height: 20),
         ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: CodeBoxes(
-            key: _codeKey,
             length: _pinLen,
+            value: digits,
             hasError: error != null,
-            onChanged: (v) => setState(() {
-              digits = v;
-              if (error != null) error = null;
-            }),
-            onCompleted: _submit,
+            onPasted: (v) {
+              setState(() => digits = v);
+              if (v.length == _pinLen) _submit(v);
+            },
           ),
         ),
         if (error != null) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),
             child: Text(error!, textAlign: TextAlign.center, style: ts(12.5, 600, p.bad)),
           ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Row(
@@ -223,8 +233,70 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
             ],
           ),
         ),
-        const Spacer(),
+        const SizedBox(height: 8),
+        Expanded(child: _Pad(onTap: _press)),
       ],
+    );
+  }
+}
+
+class _Pad extends StatelessWidget {
+  const _Pad({required this.onTap});
+  final void Function(String) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    const rows = [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+      ['', '0', 'del'],
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  for (final k in r)
+                    Expanded(
+                      child: k.isEmpty
+                          ? const SizedBox(height: 58)
+                          : Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 7),
+                              child: Material(
+                                color: p.surf,
+                                borderRadius: BorderRadius.circular(T.rBtn),
+                                child: InkWell(
+                                  key: Key('pad_$k'),
+                                  borderRadius: BorderRadius.circular(T.rBtn),
+                                  onTap: () => onTap(k),
+                                  child: Container(
+                                    height: 58,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(T.rBtn),
+                                      border: Border.all(color: T.hair(p.brightness)),
+                                    ),
+                                    child: Center(
+                                      child: k == 'del'
+                                          ? WSym('backspace', size: 21, color: p.ink2)
+                                          : Text(k, style: ts(21, 700, p.ink)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
