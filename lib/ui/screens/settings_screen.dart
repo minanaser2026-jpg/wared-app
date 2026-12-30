@@ -83,6 +83,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.only(bottom: 30),
           children: [
             WHeader(title: 'الإعدادات', subtitle: _version == null ? '' : 'الإصدار $_version'),
+            // قسم المحل بالكامل: إعدادات المحل محتاجة settings.manage،
+            // وده نفس شرط القاعدة على السيرفر.
+            if (_can(Perm.settings)) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text('المحل', style: ts(19, 600, p.ink)),
@@ -148,6 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
+            ],
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -169,6 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => Navigator.of(context)
                           .push(PlasmaRoute(builder: (_) => const PurchasesScreen())),
                     ),
+                    if (_can(Perm.settings)) ...[
                     const WDivider(),
                     SRow(
                       icon: 'print',
@@ -199,6 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => Navigator.of(context)
                           .push(PlasmaRoute(builder: (_) => const SyncScreen())),
                     ),
+                    ],
                     const WDivider(),
                     SRow(
                       icon: 'group',
