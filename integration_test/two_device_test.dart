@@ -41,12 +41,16 @@ void main() {
     await f.tapKey(t, 'btn_settings', step: 'الإعدادات');
     await f.tapKey(t, 'settings_sync', step: 'المزامنة السحابية');
     await t.pumpAndSettle();
-    // نحوّل الشاشة لوضع «إنشاء حساب»
-    final toggle = find.textContaining('إنشاء حساب');
-    if (toggle.evaluate().isNotEmpty) {
-      await t.tap(toggle.last, warnIfMissed: false);
-      await t.pumpAndSettle();
-    }
+    // نحوّل الشاشة لوضع «إنشاء حساب» بمفتاح ثابت
+    final toggle = find.byKey(const Key('sync_toggle_mode'));
+    expect(toggle.evaluate().isNotEmpty, isTrue,
+        reason: 'لينك تبديل الوضع لازم يكون في شاشة المزامنة');
+    await t.tap(toggle.first, warnIfMissed: false);
+    await t.pumpAndSettle();
+    final inCreate = find.text('لديك حساب؟ ');
+    debugPrint('CREATE-MODE> ${inCreate.evaluate().isNotEmpty}');
+    expect(inCreate.evaluate().isNotEmpty, isTrue,
+        reason: 'الشاشة لازم تبقى في وضع إنشاء حساب');
     await f.fill(t, 'البريد الإلكتروني', ownerMail, step: 'بريد صاحب المحل');
     await f.fill(t, 'كلمة المرور', pass, step: 'كلمة مرور صاحب المحل');
     await f.tapKey(t, 'sync_signin', step: 'إنشاء حساب صاحب المحل');
