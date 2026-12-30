@@ -21,6 +21,7 @@ enum _Step { code, waiting, rejected, noShop, offline }
 
 class _JoinShopScreenState extends State<JoinShopScreen> {
   final _code = TextEditingController();
+  final _name = TextEditingController();
   _Step _step = _Step.code;
   String? _storeId;
   Timer? _poll;
@@ -30,6 +31,7 @@ class _JoinShopScreenState extends State<JoinShopScreen> {
   void dispose() {
     _poll?.cancel();
     _code.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -62,7 +64,7 @@ class _JoinShopScreenState extends State<JoinShopScreen> {
       });
       return;
     }
-    final ok = await svc.requestJoin(storeId, code);
+    final ok = await svc.requestJoin(storeId, code, name: _name.text.trim());
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -105,23 +107,34 @@ class _JoinShopScreenState extends State<JoinShopScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          Text('اكتب كود المحل اللي صاحب المحل بعتهولك',
+          Text('اكتب اسمك زي ما صاحب المحل يعرفه، وكود المحل اللي بعتهولك',
               style: ts(14, 500, p.ink2)),
           const SizedBox(height: 14),
           WCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: TextField(
-              key: const Key('join_code_field'),
-              controller: _code,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              style: ts(22, 700, p.ink, spacing: 4),
-              textAlign: TextAlign.center,
-              decoration: const InputDecoration(
-                counterText: '',
-                hintText: '١٢٣٤٥٦',
-                border: InputBorder.none,
-              ),
+            child: Column(
+              children: [
+                TextField(
+                  key: const Key('join_name_field'),
+                  controller: _name,
+                  style: ts(15, 600, p.ink),
+                  decoration: const InputDecoration(hintText: 'اسمك عند صاحب المحل'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('join_code_field'),
+                  controller: _code,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  style: ts(22, 700, p.ink, spacing: 4),
+                  textAlign: TextAlign.center,
+                  decoration: const InputDecoration(
+                    counterText: '',
+                    hintText: '١٢٣٤٥٦',
+                    border: InputBorder.none,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
