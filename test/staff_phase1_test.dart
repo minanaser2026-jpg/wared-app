@@ -123,7 +123,7 @@ void main() {
       expect(await repo.verifyEmployeePin(id, wrong), PinCheck.wrong);
     });
 
-    test('خمس محاولات غلط بتقفل الحساب ٥ دقايق، والقفل بيفك بعده', () async {
+    test('خمس محاولات غلط بتقفل الحساب ١٠ دقايق، والقفل بيفك بعده', () async {
       final repo = await repoWithDb();
       final id = await repo.saveEmployee(Employee(name: 'محمود', role: 'cashier'));
       final pin = await repo.setEmployeePin(id);
@@ -137,7 +137,7 @@ void main() {
       expect(await repo.verifyEmployeePin(id, pin), PinCheck.locked,
           reason: 'الكود الصح مرفوض وهو مقفول');
 
-      Repo.clock = () => DateTime.now().add(const Duration(minutes: 6));
+      Repo.clock = () => DateTime.now().add(const Duration(minutes: 11));
       addTearDown(() => Repo.clock = DateTime.now);
       expect(await repo.verifyEmployeePin(id, pin), PinCheck.ok,
           reason: 'بعد القفل المؤقت الكود الصح بيدخل');
