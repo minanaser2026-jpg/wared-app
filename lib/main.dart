@@ -44,8 +44,9 @@ void main() {
       FlutterError.presentError(d);
     }
   };
-  if (kWalkMode) {
+  if (kWalkMode && walkSemantics == null) {
     // بنحتفظ بالمقبض عشان اختبارات الجهاز تقدر تفرجه في آخر الاختبار.
+    // (لو main اتنادى تاني في نفس الاختبار منعملش مقبض جديد ونسيب الأول.)
     walkSemantics = SemanticsBinding.instance.ensureSemantics();
   }
   // فايربيز لازم يتهيأ من أول التشغيل: عشان الجلسة المحفوظة تبان (المزامنة تفضل
