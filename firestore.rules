@@ -101,7 +101,8 @@ service cloud.firestore {
     }
 
     match /stores/{storeId} {
-      allow read: if isOwnerRole(storeId) || hasPerm(storeId, 'settings.manage');
+      // مستند المحل نفسه بيتقرأ لأي عضو: المزامنة محتاجة اسم المحل والعملة
+      allow read: if isOwnerRole(storeId) || isMember(storeId);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update: if isOwner(storeId);
       // حذف الحساب: المالك فقط (متطلب جوجل بلاي)
@@ -192,7 +193,7 @@ service cloud.firestore {
       match /sync_ops/{docId}   {
         allow read: if canRead(storeId);
         // العملية بتحمل tbl: لازم صلاحية الجدول ده تحديدًا، مش مجرد عضوية.
-        allow create, update: if isMember(storeId) && hasDevice()
+        allow create, update: if (isOwnerRole(storeId) || isMember(storeId)) && hasDevice()
           && tblAllowed(storeId, request.resource.data.get('tbl', ''));
         allow delete: if canDelete(storeId);
       }

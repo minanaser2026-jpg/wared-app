@@ -1,0 +1,206 @@
+rules_version = '2';
+
+// قواعد وارد — كل مستند تحت متجر، ومحدود بعضوية موثقة على نفس المتجر.
+// صاحب المسار (uid == storeId) عنده دايماً حق القراءة والحذف على شجرته، حتى لو
+// مستند العضوية مش موجود — من غير كده حساب اتعمل ومستند عضويته ضاع مايقدرش
+// يقرأ بياناته ولا يحذف حسابه، وده مطلب جوجل بلاي.
+// كل collection مذكورة بالاسم: أي مسار تاني بيترفض.
+//
+// الأدوار: مستند العضوية فيه role (owner | manager | cashier) وpermissions
+// (قايمة مفاتيح زي invoice.create). صاحب المحل بيعدّي من غير مستند عضوية.
+// القاعدة هنا هي خط الدفاع الأخير: التطبيق بيعمل نفس الشيك، لكن أي حد
+// بيتكلم مع السيرفر مباشرة لازم يتوقف هنا.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isPathOwner(storeId) {
+      return signedIn() && request.auth.uid == storeId;
+    }
+
+    function memberDoc(storeId) {
+      return /databases/$(database)/documents/stores/$(storeId)/members/$(request.auth.uid);
+    }
+
+    function isMember(storeId) {
+      return signedIn() && exists(memberDoc(storeId));
+    }
+
+    function isOwner(storeId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid;
+    }
+
+    // دور الموظف من مستند عضويته. صاحب المحل بيترجع owner على طول.
+    function memberRole(storeId) {
+      return isOwner(storeId) || isPathOwner(storeId)
+        ? 'owner'
+        : (isMember(storeId) ? get(memberDoc(storeId)).data.get('role', 'cashier') : 'none');
+    }
+
+    // صلاحية معينة: صاحب المحل كل حاجة، والموظف حسب قايمة صلاحياته.
+    function hasPerm(storeId, perm) {
+      return memberRole(storeId) == 'owner'
+        || (isMember(storeId)
+            && get(memberDoc(storeId)).data.get('permissions', []) is list
+            && perm in get(memberDoc(storeId)).data.get('permissions', []));
+    }
+
+    function isOwnerRole(storeId) {
+      return memberRole(storeId) == 'owner';
+    }
+
+    function isManagerOrOwner(storeId) {
+      return memberRole(storeId) == 'owner' || memberRole(storeId) == 'manager';
+    }
+
+    // قراءة الشجرة: أي عضو في المحل. التقارير شاشة بتتخفي في التطبيق، لكن
+    // ربط القراءة بصلاحية التقارير كان بيوقف مزامنة الكاشير بالكامل.
+    function canRead(storeId) {
+      return isOwnerRole(storeId) || isMember(storeId);
+    }
+
+    // الحذف النهائي لصاحب المحل فقط — مفيش موظف يمسح فاتورة أو دفعة.
+    function canDelete(storeId) {
+      return isOwnerRole(storeId);
+    }
+
+    // كل كتابة لازم يكون معاها deviceId (عشان نعرف مين كتب إيه)
+    function hasDevice() {
+      return (request.resource.data.get('deviceId', '') is string
+              && request.resource.data.get('deviceId', '').size() > 0)
+          || (request.resource.data.get('device_id', '') is string
+              && request.resource.data.get('device_id', '').size() > 0);
+    }
+
+    // جدول العملية (tbl) → الصلاحية اللي بتحكمه. كل الكتابات بتمر من
+    // sync_ops، فده اللي بيخلي مفاتيح الصلاحيات حقيقية على السيرفر.
+    function permForTbl(tbl) {
+      return tbl == 'invoices' || tbl == 'payments' ? 'invoice.create'
+        : tbl == 'items' || tbl == 'stock_moves' ? 'stock.edit'
+        : tbl == 'customers' || tbl == 'suppliers' ? 'customers.manage'
+        : tbl == 'purchases' || tbl == 'expenses' ? 'expenses.manage'
+        : tbl == 'shifts' ? 'shifts.manage'
+        : tbl == 'settings' ? 'settings.manage'
+        : tbl == 'employees' ? 'staff.manage'
+        : '__none__';
+    }
+
+    // الجداول اللي بتتقبل صلاحيتين: البيع بيخصم مخزون فمحتاج stock.edit كمان.
+    function tblAllowed(storeId, tbl) {
+      return hasPerm(storeId, permForTbl(tbl))
+        || ((tbl == 'items' || tbl == 'stock_moves') && hasPerm(storeId, 'invoice.create'));
+    }
+
+    // كتابة موظف: لازم جهاز + الصلاحية المطلوبة للجدول ده.
+    function canWrite(storeId, perm) {
+      return hasPerm(storeId, perm) && hasDevice();
+    }
+
+    match /stores/{storeId} {
+      // مستند المحل نفسه بيتقرأ لأي عضو: المزامنة محتاجة اسم المحل والعملة
+      allow read: if isOwnerRole(storeId) || isMember(storeId);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwner(storeId);
+      // حذف الحساب: المالك فقط (متطلب جوجل بلاي)
+      allow delete: if isOwner(storeId) || isPathOwner(storeId);
+
+      // مستند العضوية بيحدد الدور والصلاحيات: صاحب المحل بس اللي بيكتبه.
+      match /members/{uid} {
+        allow read: if isOwner(storeId) || uid == request.auth.uid;
+        allow create, update, delete: if isOwner(storeId) || isPathOwner(storeId);
+      }
+
+      match /items/{docId} {
+        allow read: if canRead(storeId);
+        allow create, update: if canWrite(storeId, 'stock.edit') || canWrite(storeId, 'invoice.create');
+        allow delete: if canDelete(storeId);
+      }
+      match /customers/{docId} {
+        allow read: if canRead(storeId);
+        allow create, update: if canWrite(storeId, 'customers.manage');
+        allow delete: if canDelete(storeId);
+      }
+      match /invoices/{docId} {
+        allow read: if canRead(storeId);
+        allow create, update: if canWrite(storeId, 'invoice.create');
+        allow delete: if canDelete(storeId);
+      }
+      match /payments/{docId} {
+        allow read: if canRead(storeId);
+        allow create, update: if canWrite(storeId, 'invoice.create');
+        allow delete: if canDelete(storeId);
+      }
+      match /stock_moves/{docId} {
+        allow read: if canRead(storeId);
+        allow create, update: if canWrite(storeId, 'stock.edit') || canWrite(storeId, 'invoice.create');
+        allow delete: if canDelete(storeId);
+      }
+      match /expenses/{docId} {
+        allow read: if canRead(storeId);
+        allow create, update: if canWrite(storeId, 'expenses.manage');
+        allow delete: if canDelete(storeId);
+      }
+      match /shifts/{docId} {
+        allow read: if canRead(storeId);
+        allow create, update: if canWrite(storeId, 'shifts.manage');
+        allow delete: if canDelete(storeId);
+      }
+      // سجل التعديلات: قراءة لصاحب المحل والمدير بس، وكتابة من التطبيق
+      // لأي موظف بيعمل عملية (السجل نفسه بيتكتب تلقائيًا).
+      match /audit_log/{docId} {
+        allow read: if isOwnerRole(storeId) || hasPerm(storeId, 'audit.view');
+        // الكاتب لازم يكون المستخدم نفسه: actor_uid = uid بتاعه
+        allow create: if isMember(storeId) && hasDevice()
+          && request.resource.data.get('actor_uid', '') == request.auth.uid;
+        allow update, delete: if isOwnerRole(storeId);
+      }
+      // الإعدادات: صاحب المحل والمدير بس
+      match /settings/{docId} {
+        allow read: if isOwnerRole(storeId) || isMember(storeId);
+        allow create, update: if canWrite(storeId, 'settings.manage');
+        allow delete: if canDelete(storeId);
+      }
+      // الموظفين: إدارة الموظفين لصاحب المحل بس
+      match /employees/{docId} {
+        allow read: if isOwnerRole(storeId) || docId == request.auth.uid;
+        allow create, update: if hasPerm(storeId, 'staff.manage') && hasDevice();
+        allow delete: if isOwnerRole(storeId);
+      }
+      // سجل الأجهزة: بيحدد أبطأ جهاز نشط — من غيره مفيش ضغط آمن
+      match /_devices/{deviceId} { allow read, write: if isOwnerRole(storeId) || isMember(storeId); }
+
+      // snapshot الحالة المضغوطة: قراءة لصاحب المحل والمدير، وكتابة لصاحب المحل بس
+      match /_snapshots/{docId} {
+        allow read: if isManagerOrOwner(storeId);
+        allow write: if isOwnerRole(storeId);
+        match /items/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /customers/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /invoices/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /invoice_lines/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /payments/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /stock_moves/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /expenses/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /shifts/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /employees/{chunkId}     { allow read: if isOwnerRole(storeId); allow write: if isOwnerRole(storeId); }
+        match /stores/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+        match /settings/{chunkId}     { allow read: if isManagerOrOwner(storeId); allow write: if isOwnerRole(storeId); }
+      }
+
+      match /sync_ops/{docId}   {
+        allow read: if canRead(storeId);
+        // العملية بتحمل tbl: لازم صلاحية الجدول ده تحديدًا، مش مجرد عضوية.
+        allow create, update: if (isOwnerRole(storeId) || isMember(storeId)) && hasDevice()
+          && tblAllowed(storeId, request.resource.data.get('tbl', ''));
+        allow delete: if canDelete(storeId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
