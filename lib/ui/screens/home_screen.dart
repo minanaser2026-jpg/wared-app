@@ -95,6 +95,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final store = app.store;
     final cur = app.profile.currencySymbol;
     final avg = count == 0 ? 0 : (sales / count).round();
+    // جلسة الموظف: الشاشة لازم تقول له إنه داخل باسمه، مش تحكي له عن الجهاز.
+    final me = app.repo.currentEmployeeName;
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -113,13 +115,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_greeting, style: ts(30, 700, p.ink, spacing: -0.6, height: 1.16)),
+                      Text(
+                        me.isNotEmpty ? 'أهلاً $me' : _greeting,
+                        key: const Key('home_greeting'),
+                        style: ts(30, 700, p.ink, spacing: -0.6, height: 1.16),
+                      ),
                       const SizedBox(height: 4),
                       Text(
-                        store.name.isEmpty
-                            ? 'أضف بيانات محلك من الإعدادات'
-                            : '${store.name}${store.address.isEmpty ? '' : ' · ${store.address}'}',
-                        style: ts(14, 500, p.ink2),
+                        me.isNotEmpty
+                            ? 'داخل كموظف${store.name.isEmpty ? '' : ' في ${store.name}'}'
+                            : store.name.isEmpty
+                                ? 'أضف بيانات محلك من الإعدادات'
+                                : '${store.name}${store.address.isEmpty ? '' : ' · ${store.address}'}',
+                        key: const Key('home_subtitle'),
+                        style: ts(14, 500, me.isNotEmpty ? p.acc : p.ink2),
                       ),
                     ],
                   ),
@@ -144,6 +153,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (me.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  WSym('badge', size: 16, color: p.acc),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text('أي فاتورة تعملها بتتسجل باسمك',
+                        style: ts(11.5, 600, p.acc)),
+                  ),
+                ],
+              ),
+            )
+          else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(

@@ -318,8 +318,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   /// الكود الجديد المعروض في الشيت — بيظهر مرة واحدة بعد الإنشاء.
   String? _shownCode;
 
-  String _codeLabel(Employee e) =>
-      e.hasPin ? 'له كود ٤ أرقام — تقدر تعمل واحد جديد' : 'من غير كود — اعمل له كود يدخل بيه';
+  String _codeLabel(Employee e) => e.hasPin ? '٤ أرقام' : 'من غير كود';
 
   Future<void> _edit(Employee e) async {
     _shownCode = null;
@@ -343,6 +342,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       isScrollControlled: true,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setLocal) => Container(
+          // مش بنطلع تحت شريط الحالة: الشيت بيقف عند حد الشاشة العلوي بهامش.
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height -
+                  MediaQuery.of(context).padding.top - 24),
           padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + SystemInsets.bottomOf(context)),
           decoration: BoxDecoration(
             color: p.surf,
@@ -360,9 +363,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 icon: 'key',
                 key: const Key('employee_pin_row'),
                 title: 'كود الدخول',
-                subtitle: _shownCode != null
-                    ? 'له كود ٤ أرقام — تقدر تعمل واحد جديد'
-                    : _codeLabel(e),
+                subtitle: _shownCode != null ? '٤ أرقام · يتعرض مرة واحدة' : _codeLabel(e),
                 showChevron: false,
                 trailing: TextButton(
                   key: const Key('employee_new_pin'),
