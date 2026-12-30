@@ -35,11 +35,24 @@ void main() {
   });
 
   test('نسخة مثبتة مطابقة للفرق المنشور: التطبيق يختار الفرق', () {
-    final info = infoFor('armv7');
+    // الملف بيتغيّر مع كل إصدار، فالاختبار بيدور على أول فرق منشور فعلاً
+    // ويتأكد إن التطبيق بيختاره لما البصمة تطابق، ويرفضه لما تختلف.
+    final patches = (manifest()['patches'] as Map).cast<String, dynamic>();
+    MapEntry<String, dynamic>? found;
+    for (final ver in patches.entries) {
+      final variants = (ver.value as Map).cast<String, dynamic>();
+      for (final abi in variants.keys) {
+        found = MapEntry(ver.key, abi);
+        break;
+      }
+      if (found != null) break;
+    }
+    expect(found, isNotNull, reason: 'لازم يكون فيه فرق منشور واحد على الأقل');
+    final info = infoFor(found!.value as String);
     expect(info.hasPatch, isTrue);
-    final from = info.patchFromSha256!;
-    expect(Updater.usePatch(info, from), isTrue,
+    expect(Updater.usePatch(info, info.patchFromSha256!), isTrue,
         reason: 'بصمة المثبت = بصمة المصدر، فالفرق هو الصح');
+    expect(Updater.usePatch(info, 'f' * 64), isFalse);
   });
 
   test('نسخة مثبتة مش مطابقة: التطبيق يختار النسخة الكاملة لوحده', () {
