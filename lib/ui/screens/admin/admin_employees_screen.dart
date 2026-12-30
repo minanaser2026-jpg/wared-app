@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app.dart';
 import '../../../core/format.dart';
 import '../../../data/models.dart';
+import '../../../data/repo.dart';
 import '../../../theme/theme.dart';
 import '../../../theme/tokens.dart';
 import '../../widgets.dart';
@@ -176,7 +177,9 @@ class _AdminEmployeesScreenState extends State<AdminEmployeesScreen> {
                                         overflow: TextOverflow.ellipsis),
                                     const SizedBox(height: 3),
                                     Text(
-                                      '${e.roleLabel} · ${e.hasPin ? 'له كود دخول' : 'من غير كود'}',
+                                      e.hasPin && e.pinLen != employeePinDigits
+                                          ? '${e.roleLabel} · كوده القديم ${e.pinLen} أرقام — محتاج كود جديد ٤ أرقام'
+                                          : '${e.roleLabel} · ${e.hasPin ? 'له كود دخول' : 'من غير كود'}',
                                       style: ts(11.5, 500, p.ink2),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,

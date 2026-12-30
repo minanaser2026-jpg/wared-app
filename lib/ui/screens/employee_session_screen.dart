@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../data/models.dart';
 import '../../data/pin.dart';
+import '../../data/repo.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
@@ -43,7 +44,11 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
     });
   }
 
-  int get _pinLen => picked?.pinLen ?? 4;
+  /// الموظف بيدخل بـ٤ أرقام دايماً. لو عنده كود قديم أطول، بنقوله يعمل كود
+  /// جديد بدل ما نقفله من غير سبب.
+  int get _pinLen => employeePinDigits;
+
+  bool get _oldCodeTooLong => picked != null && picked!.hasPin && picked!.pinLen != employeePinDigits;
 
   /// رسالة اللصق: «تم اللصق» أو إن الحافظة مفيهاش كود. بتختفي لوحدها.
   String? _pasteMsg;
@@ -64,7 +69,7 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
   }
 
   Future<void> _press(String d) async {
-    if (busy || picked == null) return;
+    if (busy || picked == null || _oldCodeTooLong) return;
     if (d == 'del') {
       if (digits.isNotEmpty) setState(() => digits = digits.substring(0, digits.length - 1));
       return;
@@ -238,6 +243,17 @@ class _EmployeeSessionScreenState extends State<EmployeeSessionScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),
             child: Text(_pasteMsg!, textAlign: TextAlign.center, style: ts(12.5, 600, p.acc)),
+          ),
+        ],
+        if (_oldCodeTooLong) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 26),
+            child: Text(
+              'كودك الحالي أطول من ٤ أرقام. اطلب من صاحب المحل يعمل لك كود جديد من ٤ أرقام.',
+              textAlign: TextAlign.center,
+              style: ts(12.5, 600, p.bad),
+            ),
           ),
         ],
         if (error != null) ...[

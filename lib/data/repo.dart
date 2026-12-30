@@ -141,6 +141,9 @@ class DaySeries {
   const DaySeries(this.day, this.sales);
 }
 
+/// طول كود دخول الموظف. صاحب المحل قرر ٤ أرقام (كود المحل نفسه ٦).
+const int employeePinDigits = 4;
+
 class Repo {
   /// محرك المزامنة (اختياري). لما يكون موجود، كل تعديل بيتسجل في الـoutbox
   /// في نفس الـtransaction — فمفيش تعديل يضيع لو التطبيق اتقفل فجأة.
@@ -1118,14 +1121,19 @@ class Repo {
   /// بيظبط كود دخول جديد لموظف وبيرجّع الكود نفسه مرة واحدة بس.
   /// اللي بيتخزن بعد كده بصمة + ملح، والكود مايتقريش تاني من قاعدة البيانات.
   Future<String> setEmployeePin(int id, {int digits = 4}) async {
-    final pin = PinCode.generate(digits);
+    // كود الموظف ٤ أرقام دايماً — ده قرار صاحب المحل، وأي رقم تاني بيترفض
+    // بدل ما يتخزن كود بطول مختلف والشاشة ماتعرفش تدخله.
+    if (digits != employeePinDigits) {
+      throw ArgumentError('كود الموظف لازم يكون $employeePinDigits أرقام');
+    }
+    final pin = PinCode.generate(employeePinDigits);
     final salt = PinCode.newSalt();
     await db.update(
         'employees',
         {
           'pin_hash': PinCode.hash(pin, salt),
           'pin_salt': salt,
-          'pin_len': digits,
+          'pin_len': employeePinDigits,
           'failed_attempts': 0,
           'locked_until': null,
         },
