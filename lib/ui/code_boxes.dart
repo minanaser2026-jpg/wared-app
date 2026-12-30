@@ -77,8 +77,8 @@ class CodeBoxesState extends State<CodeBoxes> {
     final p = Pal.of(context);
     final text = controller.text;
     final active = text.length < widget.length ? text.length : widget.length - 1;
-    final boxW = widget.length > 5 ? 50.0 : 64.0;
-    final totalW = widget.length * boxW + (widget.length - 1) * 10;
+    final boxW = 44.0;
+    final totalW = widget.length * boxW + (widget.length - 1) * 18;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -89,7 +89,7 @@ class CodeBoxesState extends State<CodeBoxes> {
           // حقل نص حقيقي شفاف: هو اللي بيفتح كيبورد النظام وبيستقبل اللصق والمسح.
           SizedBox(
             width: totalW,
-            height: 70,
+            height: 54,
             child: TextField(
               key: const Key('code_field'),
               controller: controller,
@@ -112,32 +112,43 @@ class CodeBoxesState extends State<CodeBoxes> {
           ),
           IgnorePointer(
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: List.generate(widget.length, (i) {
                 final filled = i < text.length;
-                final isActive = i == active && !widget.hasError;
-                return Container(
+                final isActive = i == active;
+                return Column(
                   key: Key('code_box_$i'),
-                  width: boxW,
-                  height: 70,
-                  margin: EdgeInsets.only(left: i == 0 ? 0 : 10),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isActive ? p.accSoft : p.surf,
-                    borderRadius: BorderRadius.circular(T.rBtnSm),
-                    border: Border.all(
-                      color: widget.hasError
-                          ? p.bad
-                          : isActive
-                              ? p.acc
-                              : p.ink3.withValues(alpha: 0.45),
-                      width: isActive || widget.hasError ? 2 : 1.4,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 46,
+                      width: 44,
+                      child: Center(
+                        child: filled
+                            ? Text(text[i], style: ts(28, 700, p.ink))
+                            : (isActive && !widget.hasError)
+                                ? Container(
+                                    width: 2.5,
+                                    height: 30,
+                                    color: p.acc,
+                                  )
+                                : const SizedBox.shrink(),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    filled ? text[i] : '',
-                    style: ts(26, 700, p.ink),
-                  ),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 2,
+                      width: 44,
+                      decoration: BoxDecoration(
+                        color: widget.hasError
+                            ? p.bad
+                            : isActive
+                                ? p.acc
+                                : p.line,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ],
                 );
               }),
             ),
