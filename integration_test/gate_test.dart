@@ -69,7 +69,15 @@ void main() {
     final hold = await t.startGesture(t.getCenter(boxes.first));
     await t.pump(const Duration(milliseconds: 700));
     await hold.up();
-    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(milliseconds: 600));
+    final menu = find.text('لصق');
+    final menuShown = menu.evaluate().isNotEmpty;
+    debugPrint('GATE-PASTE-MENU> $menuShown');
+    await snap('gate_paste_menu');
+    if (menuShown) {
+      await t.tap(menu.first);
+      await t.pump(const Duration(milliseconds: 700));
+    }
     final filled = ['9', '1', '2', '3', '4', '5']
         .every((d) => find.text(d).evaluate().isNotEmpty);
     final said = find.text('تم اللصق').evaluate().isNotEmpty;

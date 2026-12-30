@@ -51,7 +51,44 @@ class _CodeBoxesState extends State<CodeBoxes> {
   void _startHold(PointerDownEvent e) {
     _down = e.position;
     _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: _holdMs), _paste);
+    _timer = Timer(const Duration(milliseconds: _holdMs), _askPaste);
+  }
+
+  /// الضغط المطول بيعرض اختيار «لصق» — اللصق نفسه بيحصل بضغطة من المستخدم،
+  /// زي أي خانة نص عادية. مفيش لصق تلقائي.
+  Future<void> _askPaste() async {
+    if (!mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) return;
+    final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
+    final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
+    final position = RelativeRect.fromRect(
+      Rect.fromPoints(topLeft, bottomRight),
+      Offset.zero & overlay.size,
+    );
+    final p = Pal.of(context);
+    final choice = await showMenu<String>(
+      context: context,
+      position: position,
+      color: p.surf,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rBtn)),
+      items: [
+        PopupMenuItem<String>(
+          value: 'paste',
+          height: 44,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              WSym('content_paste', size: 18, color: p.acc),
+              const SizedBox(width: 8),
+              Text('لصق', style: ts(14, 600, p.ink)),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (choice == 'paste') await _paste();
   }
 
   void _move(PointerMoveEvent e) {

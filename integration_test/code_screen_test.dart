@@ -66,7 +66,15 @@ void main() {
     final hold = await t.startGesture(t.getCenter(find.byType(CodeBoxes)));
     await t.pump(const Duration(milliseconds: 700));
     await hold.up();
-    await t.pump(const Duration(milliseconds: 900));
+    await t.pump(const Duration(milliseconds: 600));
+    final menu = find.text('لصق');
+    final menuShown = menu.evaluate().isNotEmpty;
+    debugPrint('PASTE-MENU> $menuShown');
+    await snap('paste_menu');
+    if (menuShown) {
+      await t.tap(menu.first);
+      await t.pump(const Duration(milliseconds: 700));
+    }
     final pasted = find.text('4').evaluate().isNotEmpty && find.text('8').evaluate().isNotEmpty;
     final said = find.text('تم اللصق').evaluate().isNotEmpty;
     debugPrint('PASTED-OK> $pasted · MSG> $said');
