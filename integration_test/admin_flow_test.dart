@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:wared/main.dart' as app;
+import 'package:wared/ui/widgets.dart';
 import 'flow_helpers.dart' as fh;
 
 /// إثبات منطقة الإدارة على محاكي حقيقي: من الرئيسية ← الإعدادات ← الإدارة،
@@ -76,7 +77,12 @@ void main() {
       debugPrint('COPY-TOAST> ${copied}');
       expect(copied, isTrue, reason: 'تأكيد «تم نسخ رمز المحل» لازم يظهر');
       await snap('code_copied');
-      await t.pageBack();
+      // الرجوع للإعدادات بزرار الشاشة نفسه (مفيش back بتاع النظام هنا)
+      final back = find.byType(WIconBtn);
+      if (back.evaluate().isNotEmpty) {
+        await t.tap(back.first, warnIfMissed: false);
+        await t.pumpAndSettle();
+      }
       await t.pumpAndSettle();
     }
 
