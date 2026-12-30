@@ -7,6 +7,8 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../widgets.dart';
 import '../../services/system_insets.dart';
+import '../../sync/join_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class EmployeesScreen extends StatefulWidget {
   const EmployeesScreen({super.key});
@@ -18,6 +20,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   List<Employee> list = [];
   String code = '';
   bool loading = true;
+  List<({String uid, String name})> requests = [];
 
   @override
   void initState() {
@@ -29,12 +32,35 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final r = AppScope.of(context).repo;
     final l = await r.employees();
     final c = await r.ensureStoreCode();
+    // صاحب المحل بيسجّل كود محله في السحابة، عشان الموظف يلاقيه بالكود.
+    final join = JoinService();
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    var reqs = <({String uid, String name})>[];
+    if (uid != null) {
+      await join.registerShopCode(c);
+      reqs = await join.pendingRequests(uid);
+    }
     if (!mounted) return;
     setState(() {
       list = l;
       code = c;
+      requests = reqs;
       loading = false;
     });
+  }
+
+  Future<void> _decide(({String uid, String name}) r, bool ok) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final join = JoinService();
+    if (ok) {
+      await join.approve(uid, r.uid);
+      // الموظف بيظهر في القايمة بعد أول مزامنة.
+      await AppScope.of(context).repo.sync?.sync();
+    } else {
+      await join.reject(uid, r.uid);
+    }
+    await _load();
   }
 
   @override
@@ -89,6 +115,57 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     ),
                   ),
                 ),
+                if (requests.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: WCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10, bottom: 6),
+                            child: Text('طلبات انضمام',
+                                style: ts(13, 700, p.ink)),
+                          ),
+                          for (var i = 0; i < requests.length; i++) ...[
+                            if (i > 0) const WDivider(),
+                            Row(
+                              key: Key('join_req_${requests[i].uid}'),
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(requests[i].name,
+                                          style: ts(14.5, 600, p.ink)),
+                                      const SizedBox(height: 3),
+                                      Text('جهاز جديد عايز ينضم للمحل',
+                                          style: ts(12.5, 500, p.ink2)),
+                                    ],
+                                  ),
+                                ),
+                                TextButton(
+                                  key: Key('join_ok_${requests[i].uid}'),
+                                  onPressed: () => _decide(requests[i], true),
+                                  child: Text('موافق',
+                                      style: ts(12.5, 700, p.acc)),
+                                ),
+                                TextButton(
+                                  key: Key('join_no_${requests[i].uid}'),
+                                  onPressed: () => _decide(requests[i], false),
+                                  child: Text('رفض',
+                                      style: ts(12.5, 700, p.ink2)),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -13,6 +13,7 @@ import 'audit_screen.dart';
 import 'customers_screen.dart';
 import 'suppliers_screen.dart';
 import 'employees_screen.dart';
+import 'join_shop_screen.dart';
 import 'admin/admin_gate_screen.dart';
 import 'export_screen.dart';
 import 'expenses_screen.dart';
@@ -282,6 +283,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       showChevron: true,
                       onTap: () => Navigator.of(context)
                           .push(PlasmaRoute(builder: (_) => const EmployeesScreen())),
+                    ),
+                    const WDivider(),
+                    SRow(
+                      icon: 'key',
+                      key: const Key('settings_join_shop'),
+                      title: 'الانضمام لمحل',
+                      subtitle: 'لو صاحب المحل باعتلك كود الدخول',
+                      showChevron: true,
+                      onTap: () => Navigator.of(context)
+                          .push(PlasmaRoute(builder: (_) => const JoinShopScreen())),
                     ),
                     const WDivider(),
                     SRow(
