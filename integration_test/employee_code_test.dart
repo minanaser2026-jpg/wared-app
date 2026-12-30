@@ -85,8 +85,9 @@ void main() {
     debugPrint('NEW-PIN-LEN> ${pin.length} · DIGITS> ${pin.runes.every((r) => r >= 48 && r <= 57)}');
     await snap('new_pin');
 
-    // اقفل الشيت وارجع
-    Navigator.of(t.element(find.byType(Scaffold).last)).pop();
+    // اقفل الشيت وارجع — بنقفل من جوه الشيت نفسه، مش من آخر Scaffold،
+    // عشان ما نقفلش شاشة الموظفين بالغلط.
+    Navigator.of(t.element(codeText.first)).pop();
     await t.pumpAndSettle();
     await f.goHome(t);
     await t.pumpAndSettle();
