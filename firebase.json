@@ -3,7 +3,7 @@
     "public": "hosting/public",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
-      { "source": "/__/auth/action", "destination": "/action.html" },
+      { "source": "/auth/action", "destination": "/action.html" },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [
