@@ -379,10 +379,17 @@ class SyncController extends ChangeNotifier {
     failureMessage = null;
     failureHint = null;
     error = null;
+    needsReauth = false;
   }
 
   /// مزامنة الآن — نفس المسار اللي بيتنادى منه التطبيق (دفع، سحب، تطبيق).
   Future<void> syncNow() async {
+    await _syncNow(refreshed: false);
+  }
+
+  /// بيجرّب يجدّد التوكن مرة واحدة ويعيد المزامنة قبل ما يقول للمستخدم إن
+  /// الجلسة انتهت. لو التجديد فشل، بنعمل خروج محلي عشان تظهر شاشة الدخول.
+  Future<void> _syncNow({required bool refreshed}) async {
     clearOutcome();
     if (engine.remote is NotConfiguredRemote) {
       status = SyncStatus.error;
@@ -409,6 +416,35 @@ class SyncController extends ChangeNotifier {
     } catch (e) {
       // التفاصيل التقنية للسجل بس — اللي بيتعرض للمستخدم كلام بسيط.
       debugPrint('sync failed: $e');
+      lastFailureRaw = '$e';
+      if (!refreshed && _isAuth(e)) {
+        final u = FirebaseAuth.instance.currentUser;
+        if (u != null) {
+          try {
+            await u.getIdToken(true); // تجديد قسري
+            debugPrint('sync: token refreshed, retrying once');
+            await _syncNow(refreshed: true);
+            return;
+          } catch (r) {
+            debugPrint('sync: token refresh failed: $r');
+          }
+        }
+        // مفيش جلسة صالحة — خروج محلي عشان تظهر شاشة الدخول بدل رسالة عامة.
+        try {
+          await FirebaseAuth.instance.signOut();
+        } catch (_) {}
+        engine.remote = NotConfiguredRemote();
+        email = null;
+        status = SyncStatus.signedOut;
+        busy = false;
+        error = 'انتهت الجلسة. سجّل الدخول من جديد.';
+        failureMessage = error;
+        failureHint = 'اضغط «تسجيل الدخول من جديد» تحت، وبعدها زامن.';
+        needsReauth = true;
+        outcome = SyncOutcome.failure;
+        notifyListeners();
+        return;
+      }
       error = _plainFailure(e);
       failureMessage = error;
       failureHint = _plainHint(e);
@@ -419,6 +455,12 @@ class SyncController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// كود الخطأ اللي رجع من السحابة آخر مرة — للسجل والتشخيص، مش للعرض.
+  String lastFailureRaw = '';
+
+  /// الفشل كان بسبب جلسة منتهية: الشاشة بتعرض زرار دخول من جديد.
+  bool needsReauth = false;
 
   bool _isNetwork(Object e) {
     final s = '$e'.toLowerCase();
@@ -436,15 +478,67 @@ class SyncController extends ChangeNotifier {
     return s.contains('permission-denied') || s.contains('permission_denied') || s.contains('unauthorized');
   }
 
+  /// الجلسة نفسها بقت مرفوضة من السيرفر (توكن قديم/منتهي) — مش مشكلة شبكة
+  /// ولا صلاحيات.
+  bool _isAuth(Object e) {
+    final s = '$e'.toLowerCase();
+    return s.contains('unauthenticated') ||
+        s.contains('unauthentic') ||
+        s.contains('user-token-expired') ||
+        s.contains('invalid-credential') ||
+        s.contains('requires-recent-login') ||
+        s.contains('id-token');
+  }
+
+  bool _has(Object e, List<String> keys) {
+    final s = '$e'.toLowerCase();
+    for (final k in keys) {
+      if (s.contains(k)) return true;
+    }
+    return false;
+  }
+
+  /// سبب الفشل بكلام بسيط. كل نوع ليه رسالة مختلفة عشان نعرف بالظبط إيه اللي
+  /// حصل من غير ما نحتاج نسأل المستخدم عن كود تقني.
   String _plainFailure(Object e) {
     if (_isNetwork(e)) return 'تعذّر الاتصال بالإنترنت.';
     if (_isPermission(e)) return 'الحساب غير مسموح له بالحفظ على السحابة.';
+    if (_has(e, ['deadline', 'timeout', 'took too long'])) {
+      return 'السحابة اتأخرت في الرد.';
+    }
+    if (_has(e, ['resource-exhausted', 'quota'])) {
+      return 'الخدمة السحابية وصلت حدها المسموح مؤقتًا.';
+    }
+    if (_has(e, ['aborted', 'conflict'])) {
+      return 'حصل تعارض بين تعديلين في نفس اللحظة.';
+    }
+    if (_has(e, ['failed-precondition', 'invalid-argument'])) {
+      return 'السحابة رفضت الطلب ده.';
+    }
+    if (_has(e, ['unauthenticated', 'unauthentic'])) {
+      return 'الجلسة انتهت ومحتاجة تسجيل دخول تاني.';
+    }
     return 'تعذّرت المزامنة بسبب مشكلة مؤقتة في الخدمة.';
   }
 
   String _plainHint(Object e) {
     if (_isNetwork(e)) return 'تأكد من اتصال التليفون بالإنترنت، ثم أعد المحاولة.';
     if (_isPermission(e)) return 'سجّل الخروج ثم سجّل الدخول من جديد، وأعد المحاولة.';
+    if (_has(e, ['deadline', 'timeout', 'took too long'])) {
+      return 'أعد المحاولة بعد لحظات.';
+    }
+    if (_has(e, ['resource-exhausted', 'quota'])) {
+      return 'جرّب بعد شوية. الحد بيتجدد تلقائيًا.';
+    }
+    if (_has(e, ['aborted', 'conflict'])) {
+      return 'أعد المحاولة، وهتعدّي.';
+    }
+    if (_has(e, ['failed-precondition', 'invalid-argument'])) {
+      return 'حدّث التطبيق من الإعدادات، وبعدها أعد المحاولة.';
+    }
+    if (_has(e, ['unauthenticated', 'unauthentic'])) {
+      return 'سجّل الدخول من جديد من شاشة المزامنة.';
+    }
     return 'أعد المحاولة بعد قليل. إذا تكرر الأمر، تواصل معنا من الإعدادات ← الدعم والمساعدة.';
   }
 
