@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>وارد ون</title>
+  <meta name="theme-color" content="#0E1422">
+  <style>
+    :root{
+      --bg:#0E1422; --surf:#182236; --ink:#F2F5FF; --ink2:#A9B4CC;
+      --acc:#7B93FF; --accSoft:#22305A; --ok:#3ED598; --okSoft:#12352A;
+      --bad:#FF7A7A; --badSoft:#3A1B22;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+      font-family:Rubik,system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:100%;max-width:460px;background:var(--surf);border-radius:24px;padding:30px 24px;
+      box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center}
+    .brand{font-size:15px;font-weight:700;color:var(--acc);letter-spacing:.5px;margin-bottom:22px}
+    .icon{width:84px;height:84px;border-radius:28px;display:flex;align-items:center;justify-content:center;
+      margin:0 auto 18px;font-size:40px}
+    .icon.ok{background:var(--okSoft);color:var(--ok)}
+    .icon.bad{background:var(--badSoft);color:var(--bad)}
+    .icon.wait{background:var(--accSoft);color:var(--acc)}
+    h1{font-size:22px;font-weight:800;margin:0 0 10px;line-height:1.4}
+    p{font-size:14.5px;color:var(--ink2);line-height:1.9;margin:0 0 18px}
+    .btn{display:block;width:100%;border:0;border-radius:16px;background:var(--acc);color:#0B1020;
+      font-size:16px;font-weight:800;padding:16px;cursor:pointer;font-family:inherit}
+    .btn[disabled]{opacity:.55;cursor:default}
+    .field{width:100%;border-radius:14px;border:1px solid #2A3752;background:#111A2B;color:var(--ink);
+      font-size:16px;padding:15px;margin-bottom:12px;font-family:inherit;text-align:center}
+    .note{font-size:12.5px;color:var(--ink2);margin-top:16px;line-height:1.8}
+    .err{color:var(--bad);font-size:13.5px;margin-top:12px;line-height:1.8;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="brand">وارد ون</div>
+      <div id="icon" class="icon wait">…</div>
+      <h1 id="title">لحظة واحدة…</h1>
+      <p id="text">بنتأكد من اللينك.</p>
+      <div id="body"></div>
+      <div id="err" class="err" hidden></div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script>
+    // إعدادات مشروع وارد ون — نفس المشروع اللي التطبيق بيستخدمه.
+    var firebaseConfig = {
+      apiKey: "AIzaSyBsqkVGEwsyDuXL4tJMkQ_fYlGXx5EBOgM",
+      authDomain: "wared-3be7d.firebaseapp.com",
+      projectId: "wared-3be7d",
+      storageBucket: "wared-3be7d.firebasestorage.app",
+      messagingSenderId: "653068145490",
+      appId: "1:653068145490:web:2c9a4e95915ddc565ee08b"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    var $ = function (id) { return document.getElementById(id); };
+    function setState(kind, title, text, note) {
+      var ic = $('icon');
+      ic.className = 'icon ' + (kind === 'ok' ? 'ok' : kind === 'bad' ? 'bad' : 'wait');
+      ic.textContent = kind === 'ok' ? '✓' : kind === 'bad' ? '!' : '…';
+      $('title').textContent = title;
+      $('text').textContent = text;
+      $('note').textContent = note || '';
+    }
+    function showError(msg) {
+      var e = $('err');
+      e.hidden = false;
+      e.textContent = msg;
+    }
+
+    var params = new URLSearchParams(window.location.search);
+    var mode = params.get('mode');
+    var oobCode = params.get('oobCode');
+
+    if (!mode || !oobCode) {
+      setState('bad', 'اللينك مش كامل', 'اللينك اللي فتحته ناقص. افتح اللينك اللي وصلك في الرسالة زي ما هو.',
+        'لو الرسالة قديمة، اطلب رسالة جديدة من التطبيق.');
+    } else if (mode === 'verifyEmail') {
+      firebase.auth().applyActionCode(oobCode).then(function () {
+        setState('ok', 'تم تأكيد بريدك', 'بريدك الإلكتروني اتأكد خلاص. تقدر ترجع للتطبيق وتكمّل عادي.',
+          'تقدر تقفل الصفحة دي.');
+      }).catch(function (e) {
+        if (e && e.code === 'auth/expired-action-code') {
+          setState('bad', 'اللينك انتهت صلاحيته', 'اللينك ده قديم. اطلب رسالة تأكيد جديدة من التطبيق.',
+            'الرسالة الجديدة بتوصل في ثواني.');
+        } else if (e && e.code === 'auth/invalid-action-code') {
+          setState('bad', 'اللينك مستخدم قبل كده', 'اللينك ده اتستخدم أو اتلغى. لو بريدك لسه مش متأكد، اطلب رسالة جديدة.',
+            '');
+        } else {
+          setState('bad', 'مش قادرين نأكد البريد', 'حصلت مشكلة مؤقتة. جرّب تفتح اللينك تاني بعد شوية.', '');
+        }
+      });
+    } else if (mode === 'recoverEmail') {
+      firebase.auth().applyActionCode(oobCode).then(function () {
+        setState('ok', 'تم إلغاء التغيير', 'رجّعنا بريدك القديم زي ما كان.', '');
+      }).catch(function () {
+        setState('bad', 'اللينك مش صالح', 'مقدرناش نلغي التغيير. تواصل مع الدعم من التطبيق.', '');
+      });
+    } else if (mode === 'resetPassword') {
+      firebase.auth().verifyPasswordResetCode(oobCode).then(function (email) {
+        setState('wait', 'اختار كلمة مرور جديدة', 'الحساب: ' + email, '');
+        $('body').innerHTML =
+          '<input class="field" id="pw1" type="password" placeholder="كلمة المرور الجديدة" autocomplete="new-password">' +
+          '<input class="field" id="pw2" type="password" placeholder="اكتبها تاني" autocomplete="new-password">' +
+          '<button class="btn" id="save">حفظ كلمة المرور</button>';
+        $('save').addEventListener('click', function () {
+          var a = $('pw1').value, b = $('pw2').value;
+          $('err').hidden = true;
+          if (a.length < 6) { showError('كلمة المرور لازم ٦ حروف على الأقل.'); return; }
+          if (a !== b) { showError('الكلمتين مش زي بعض.'); return; }
+          $('save').disabled = true;
+          firebase.auth().confirmPasswordReset(oobCode, a).then(function () {
+            setState('ok', 'تم تغيير كلمة المرور', 'تقدر تدخل بيها من التطبيق دلوقتي.', '');
+            $('body').innerHTML = '';
+          }).catch(function () {
+            $('save').disabled = false;
+            showError('مش قادرين نحفظ كلمة المرور. اللينك ممكن يكون انتهى — اطلب واحد جديد.');
+          });
+        });
+      }).catch(function (e) {
+        if (e && e.code === 'auth/expired-action-code') {
+          setState('bad', 'اللينك انتهت صلاحيته', 'اطلب لينك جديد من شاشة «نسيت كلمة المرور» في التطبيق.', '');
+        } else {
+          setState('bad', 'اللينك مش صالح', 'اطلب لينك جديد من التطبيق.', '');
+        }
+      });
+    } else {
+      setState('bad', 'حاجة مش معروفة', 'اللينك ده مش من أنواع اللينكات اللي بنفهمها.', '');
+    }
+  </script>
+</body>
+</html>
