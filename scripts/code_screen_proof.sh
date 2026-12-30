@@ -24,16 +24,18 @@ wait_for() {
   return 1
 }
 
-if wait_for 'CODE-READY' 600; then
+if wait_for 'CODE-READY' 300; then
   sleep 4
   adb exec-out screencap -p > "screenshots/cs_native_${MODE}_1.png" || true
   sleep 3
   adb exec-out screencap -p > "screenshots/cs_native_${MODE}_2.png" || true
 fi
 
-if wait_for 'READY-PASTE' 300; then
+if wait_for 'READY-PASTE' 240; then
   sleep 3
   adb shell input keyevent 279 || true   # KEYCODE_PASTE
+  sleep 2
+  adb shell input keyevent 279 || true
   sleep 3
   adb exec-out screencap -p > "screenshots/cs_native_${MODE}_paste.png" || true
 fi

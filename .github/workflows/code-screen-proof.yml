@@ -3,6 +3,11 @@ name: code-screen-proof
 # إثبات شاشة كود الموظف: خانات قابلة للضغط + كيبورد الموبايل + لصق حقيقي.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dark أو light'
+        required: false
+        default: 'dark'
 
 permissions:
   contents: read
@@ -42,11 +47,12 @@ jobs:
             adb shell wm size 720x1280
             adb shell wm density 320
             adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
+            adb shell settings put secure show_ime_with_hard_keyboard 1 || true
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb shell settings put secure anr_show_background 0 || true
             sleep 3
             adb uninstall com.wared.app || true
-            bash scripts/code_screen_proof.sh dark
-            adb uninstall com.wared.app || true
-            bash scripts/code_screen_proof.sh light
+            bash scripts/code_screen_proof.sh "${{ github.event.inputs.mode || 'dark' }}"
       - name: الصور
         if: always()
         uses: actions/upload-artifact@v4

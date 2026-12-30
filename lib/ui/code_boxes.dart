@@ -77,7 +77,7 @@ class CodeBoxesState extends State<CodeBoxes> {
     final p = Pal.of(context);
     final text = controller.text;
     final active = text.length < widget.length ? text.length : widget.length - 1;
-    final boxW = widget.length > 5 ? 46.0 : 56.0;
+    final boxW = widget.length > 5 ? 50.0 : 64.0;
     final totalW = widget.length * boxW + (widget.length - 1) * 10;
 
     return GestureDetector(
@@ -89,7 +89,7 @@ class CodeBoxesState extends State<CodeBoxes> {
           // حقل نص حقيقي شفاف: هو اللي بيفتح كيبورد النظام وبيستقبل اللصق والمسح.
           SizedBox(
             width: totalW,
-            height: 62,
+            height: 70,
             child: TextField(
               key: const Key('code_field'),
               controller: controller,
@@ -119,7 +119,7 @@ class CodeBoxesState extends State<CodeBoxes> {
                 return Container(
                   key: Key('code_box_$i'),
                   width: boxW,
-                  height: 62,
+                  height: 70,
                   margin: EdgeInsets.only(left: i == 0 ? 0 : 10),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -130,13 +130,13 @@ class CodeBoxesState extends State<CodeBoxes> {
                           ? p.bad
                           : isActive
                               ? p.acc
-                              : p.line,
-                      width: isActive || widget.hasError ? 2 : 1,
+                              : p.ink3.withValues(alpha: 0.45),
+                      width: isActive || widget.hasError ? 2 : 1.4,
                     ),
                   ),
                   child: Text(
                     filled ? text[i] : '',
-                    style: ts(24, 700, p.ink),
+                    style: ts(26, 700, p.ink),
                   ),
                 );
               }),
