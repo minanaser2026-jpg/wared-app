@@ -77,7 +77,22 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 14));
 
     final st = t.state<CodeBoxesState>(boxes);
-    debugPrint('PASTED> ${st.value}');
+    debugPrint('PASTED-KEY> ${st.value}');
+
+    // لو الكيبورد ما نفّذش أمر اللصق، بنعمل الضغط المطول وبنختار «لصق» من القائمة.
+    if (st.value.isEmpty) {
+      await t.longPress(find.byKey(const Key('code_field')), warnIfMissed: false);
+      await t.pump(const Duration(milliseconds: 900));
+      final pasteItem = find.text('لصق');
+      if (pasteItem.evaluate().isNotEmpty) {
+        await t.tap(pasteItem.first, warnIfMissed: false);
+        await t.pump(const Duration(milliseconds: 700));
+        debugPrint('PASTED-MENU> ${st.value}');
+      } else {
+        debugPrint('PASTE-MENU-MISSING');
+        f.dump(t, 'paste-menu');
+      }
+    }
     await snap('after_paste');
     debugPrint('CODE-DONE');
   });
