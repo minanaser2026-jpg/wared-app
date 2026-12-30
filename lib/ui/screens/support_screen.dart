@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../app.dart';
 import '../../legal/legal.dart';
 import '../../legal/legal_content.dart';
 import '../../theme/theme.dart';
@@ -77,6 +79,38 @@ class SupportScreen extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 6),
+            // تشخيص المشاكل: بينسخ آخر سبب فشل للمزامنة عشان يتبعت للدعم.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: WCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('لو المزامنة بتفشل', style: ts(15, 700, p.ink)),
+                    const SizedBox(height: 6),
+                    Text('انسخ التفاصيل وابعتها لنا، وهنعرف السبب بالظبط.',
+                        style: ts(13, 500, p.ink2, height: 1.7)),
+                    const SizedBox(height: 10),
+                    WBtn('نسخ تفاصيل آخر مزامنة',
+                        key: const Key('support_copy_sync'),
+                        height: 44,
+                        primary: false,
+                        onPressed: () async {
+                          final c = AppScope.of(context).sync;
+                          final raw = c.lastFailureRaw;
+                          final txt = raw.isEmpty
+                              ? 'آخر مزامنة: ${c.lastSyncAt ?? 'لا يوجد'} · بدون أخطاء مسجلة'
+                              : 'آخر خطأ مزامنة: $raw';
+                          await Clipboard.setData(ClipboardData(text: txt));
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text('تم نسخ التفاصيل')));
+                        }),
+                  ],
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: WCard(

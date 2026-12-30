@@ -82,6 +82,8 @@ class SyncController extends ChangeNotifier {
     try {
       final u = FirebaseAuth.instance.currentUser;
       if (u == null) return;
+      // الجلسة بتتجدد قبل أي مزامنة، عشان ما تقدمش وتفشل بعدين.
+      await refreshSession();
       configureFirestore();
       final remote = FirestoreRemote(FirebaseFirestore.instance, u.uid, deviceId: engine.deviceId);
       await remote.ensureStore(u.uid);
@@ -93,6 +95,59 @@ class SyncController extends ChangeNotifier {
       unawaited(autoSyncNow());
     } catch (e) {
       debugPrint('restoreSession failed: $e');
+    }
+  }
+
+  /// بنرجع لحالة «مش مسجّل» بهدوء من غير أي رسالة خطأ.
+  Future<void> _goSignedOut() async {
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {}
+    engine.remote = NotConfiguredRemote();
+    email = null;
+    emailVerified = false;
+    status = SyncStatus.signedOut;
+    outcome = null;
+    failureMessage = null;
+    failureHint = null;
+    error = null;
+    notifyListeners();
+  }
+
+  /// تجديد الجلسة بهدوء: بيتنادى عند فتح التطبيق وعند الرجوع له، وقبل المزامنة.
+  /// - نجح: الجلسة طازة والمزامنة تكمّل.
+  /// - فشل لسبب شبكة: بنعيد المحاولة في الخلفية من غير ما نقول للمستخدم حاجة.
+  /// - مفيش refresh token صالح: بنرجع لحالة البداية (شاشة الدخول) بهدوء.
+  Future<void> refreshSession({int retries = 3}) async {
+    final u = FirebaseAuth.instance.currentUser;
+    if (u == null) {
+      await _goSignedOut();
+      return;
+    }
+    try {
+      await u.getIdToken(true);
+      configureFirestore();
+      if (engine.remote is NotConfiguredRemote) {
+        final remote =
+            FirestoreRemote(FirebaseFirestore.instance, u.uid, deviceId: engine.deviceId);
+        await remote.ensureStore(u.uid);
+        engine.remote = remote;
+      }
+      email = u.email;
+      emailVerified = u.emailVerified;
+      status = SyncStatus.ready;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('refreshSession failed: $e');
+      if (_isNetwork(e) && retries > 0) {
+        // مش هنقول للمستخدم حاجة — بنحاول تاني في الخلفية.
+        Timer(const Duration(seconds: 20),
+            () => refreshSession(retries: retries - 1));
+        return;
+      }
+      if (_isNetwork(e)) return; // الشبكة لسه وحشة: نسيبها لحد ما ترجع
+      // التوكن نفسه مرفوض → البداية من شاشة الدخول بهدوء.
+      await _goSignedOut();
     }
   }
 
@@ -379,7 +434,6 @@ class SyncController extends ChangeNotifier {
     failureMessage = null;
     failureHint = null;
     error = null;
-    needsReauth = false;
   }
 
   /// مزامنة الآن — نفس المسار اللي بيتنادى منه التطبيق (دفع، سحب، تطبيق).
@@ -429,20 +483,10 @@ class SyncController extends ChangeNotifier {
             debugPrint('sync: token refresh failed: $r');
           }
         }
-        // مفيش جلسة صالحة — خروج محلي عشان تظهر شاشة الدخول بدل رسالة عامة.
-        try {
-          await FirebaseAuth.instance.signOut();
-        } catch (_) {}
-        engine.remote = NotConfiguredRemote();
-        email = null;
-        status = SyncStatus.signedOut;
+        // مفيش جلسة صالحة: مش خطأ نعرضه — بنرجع لحالة البداية (شاشة الدخول)
+        // بهدوء، والمزامنة هتكمّل لوحدها بعد ما يسجّل دخول.
+        await _goSignedOut();
         busy = false;
-        error = 'انتهت الجلسة. سجّل الدخول من جديد.';
-        failureMessage = error;
-        failureHint = 'اضغط «تسجيل الدخول من جديد» تحت، وبعدها زامن.';
-        needsReauth = true;
-        outcome = SyncOutcome.failure;
-        notifyListeners();
         return;
       }
       error = _plainFailure(e);
@@ -459,8 +503,6 @@ class SyncController extends ChangeNotifier {
   /// كود الخطأ اللي رجع من السحابة آخر مرة — للسجل والتشخيص، مش للعرض.
   String lastFailureRaw = '';
 
-  /// الفشل كان بسبب جلسة منتهية: الشاشة بتعرض زرار دخول من جديد.
-  bool needsReauth = false;
 
   bool _isNetwork(Object e) {
     final s = '$e'.toLowerCase();

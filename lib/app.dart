@@ -282,10 +282,12 @@ class WaredApp extends StatefulWidget {
 /// عشان يشتغل مهما كانت الشاشة اللي مفتوحة وقت الفحص.
 final GlobalKey<NavigatorState> appNavKey = GlobalKey<NavigatorState>();
 
-class _WaredAppState extends State<WaredApp> {
+class _WaredAppState extends State<WaredApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    // الجلسة بتتجدد كل مرة يرجع التطبيق للواجهة، قبل أي مزامنة.
+    WidgetsBinding.instance.addObserver(this);
     // فحص التحديث من الجذر بعد أول فريم — مستقل عن أي شاشة.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -322,6 +324,20 @@ class _WaredAppState extends State<WaredApp> {
         debugPrint('UPDATE> root فشل: $e');
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) {
+      // تجديد هادي في الخلفية — من غير أي رسالة للمستخدم.
+      widget.state.sync.refreshSession();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

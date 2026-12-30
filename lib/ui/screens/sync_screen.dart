@@ -544,17 +544,6 @@ class _SyncScreenState extends State<SyncScreen> {
               ],
               const Spacer(),
               if (!ok) ...[
-                if (c.needsReauth) ...[
-                  // الجلسة انتهت: الزرار هنا مش مخبّي في الإعدادات.
-                  WBtn('تسجيل الدخول من جديد',
-                      key: const Key('sync_reauth'),
-                      icon: 'lock',
-                      onPressed: () {
-                        c.signOut();
-                        c.clearOutcome();
-                      }),
-                  const SizedBox(height: 10),
-                ],
                 WBtn('حاول مرة أخرى',
                     key: const Key('sync_retry'),
                     icon: 'refresh',
