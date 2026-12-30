@@ -7,6 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../core/disposable_email.dart';
 import 'engine.dart';
 import 'firestore_remote.dart';
 import 'remote.dart';
