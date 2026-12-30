@@ -161,13 +161,24 @@ class Updater {
       final info = await PackageInfo.fromPlatform();
       final abi = await abiKey();
       final parsed = UpdateInfo.fromJson(map, installedVersion: info.version, abi: abi);
-      debugPrint('UPDATE> manifest=${parsed.version} (${parsed.build}) installed=${info.version} '
-          'abi=$abi newer=${parsed.isNewer} patch=${parsed.hasPatch} apk=${parsed.hasApk}');
+      logLine('ملف الإصدارات: ${parsed.version} (${parsed.build}) · المثبت ${info.version} '
+          '· النوع ${abi ?? '—'} · فرق=${parsed.hasPatch} كامل=${parsed.hasApk}');
       return parsed;
     } catch (e) {
       debugPrint('UPDATE> فشل[$source]: $e');
       return null;
     }
+  }
+
+  /// سجل التحديث: بيتعرض في شاشة التحديث نفسه، فلو حصلت مشكلة تبان البصمات
+  /// على طول من غير تخمين. آخر ٤٠ سطر.
+  static final List<String> log = <String>[];
+
+  static void logLine(String line) {
+    final stamp = DateTime.now().toIso8601String().substring(11, 19);
+    log.add('$stamp  $line');
+    if (log.length > 40) log.removeAt(0);
+    debugPrint('UPDATE> $line');
   }
 
   /// بصمة الملف المثبت نفسه (مش بصمة الجهاز). الفرق بيتبني من ملف معيّن،
@@ -216,12 +227,15 @@ class Updater {
       throw 'ملف التحديث تالف (البصمة غير مطابقة)';
     }
 
+    logLine('بصمة الفرق المنزّل: $patchHash');
+    logLine('بصمة المصدر المنشورة: ${info.patchFromSha256 ?? '—'}');
     // ٣) بناء الـAPK الجديد من الملف المثبت — بعد التأكد إنه هو نفس الملف
     // اللي الفرق اتبني منه. لو مش هو، بنكمّل بالنسخة الكاملة على طول.
     final apkPath = await _ch.invokeMethod<String>('apkPath');
     if (apkPath == null || apkPath.isEmpty) throw 'تعذّر قراءة ملف التطبيق المثبت';
     final oldBytes = await File(apkPath).readAsBytes();
     final oldSha = sha256.convert(oldBytes).toString();
+    logLine('بصمة الملف المثبت: $oldSha');
     if (info.patchFromSha256 == null || oldSha != info.patchFromSha256) {
       debugPrint('UPDATE> الفرق مش من نفس الملف المثبت ($oldSha) — نسخة كاملة');
       return downloadFull(info, onProgress: onProgress);
@@ -230,6 +244,7 @@ class Updater {
 
     // ٤) التحقق من الناتج: البصمة، والتوقيع زي التطبيق المثبت
     final newHash = sha256.convert(newBytes).toString();
+    logLine('بصمة الناتج: $newHash · المنشورة: ${apkSha ?? '—'}');
     if (apkSha != null && newHash != apkSha) {
       throw 'النسخة الجديدة غير مطابقة للبصمة المنشورة';
     }
@@ -250,6 +265,7 @@ class Updater {
     final apkFile = File(p.join(dir.path, 'full-${info.build}.apk'));
     await _download(url, apkFile, onProgress);
     final hash = sha256.convert(await apkFile.readAsBytes()).toString();
+    logLine('نسخة كاملة: بصمة المنزّل $hash · المنشورة $sha');
     if (hash != sha) throw 'النسخة المنزّلة تالفة (البصمة غير مطابقة)';
     await verifySigner(apkFile.path);
     return apkFile.path;

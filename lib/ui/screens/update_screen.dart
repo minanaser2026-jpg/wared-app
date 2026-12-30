@@ -63,6 +63,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
       return;
     }
     final sha = await Updater.installedApkSha();
+    Updater.logLine('بصمة نسختك المثبتة: ${sha ?? '—'}');
     if (!mounted) return;
     setState(() {
       _info = info;
@@ -245,6 +246,18 @@ class _UpdateScreenState extends State<UpdateScreen> {
                             const SizedBox(height: 12),
                             Text(_error, style: ts(13, 500, p.ink3)),
                           ],
+                          if (_installedSha != null) ...[
+                            const SizedBox(height: 10),
+                            SelectableText(
+                              'بصمة نسختك: ${_installedSha!.substring(0, 16)}…',
+                              style: ts(11.5, 500, p.ink3),
+                            ),
+                            if (info != null && info.patchSha256 != null)
+                              SelectableText(
+                                'بصمة الفرق: ${info.patchSha256!.substring(0, 16)}…',
+                                style: ts(11.5, 500, p.ink3),
+                              ),
+                          ],
                           if (_needsPermission) ...[
                             const SizedBox(height: 12),
                             Text(
@@ -257,6 +270,25 @@ class _UpdateScreenState extends State<UpdateScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  // ١ب) سجل التحديث: يتقرأ ويتصوّر من هنا
+                  if (Updater.log.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: WCard(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('سجل التحديث', style: ts(13, 700, p.ink)),
+                            const SizedBox(height: 8),
+                            SelectableText(
+                              Updater.log.join('\n'),
+                              style: ts(11, 400, p.ink3, height: 1.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   // ٢) اللي اتغيّر في الإصدار الجديد
                   if (info != null && info.notes.isNotEmpty)
                     Padding(
