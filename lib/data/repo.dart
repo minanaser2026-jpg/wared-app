@@ -167,6 +167,21 @@ class Repo {
 
   Future<void> saveStore(Store s) async {
     await db.update('stores', s.toMap(), where: 'id = ?', whereArgs: [s.id]);
+    // إعدادات المحل لازم تسافر: من غيرها جهاز الكاشير بيعرض اسم وعملة وضريبة
+    // غير اللي عند صاحب المحل. أكواد الدخول (pin) مابتنسافرش.
+    final uid = await uidFor('stores', s.id);
+    final payload = s.toMap()
+      ..remove('owner_pin_hash')
+      ..remove('owner_pin_salt')
+      ..remove('owner_pin_attempts')
+      ..remove('owner_pin_locked_until');
+    await sync?.record(
+      deviceId: sync!.deviceId,
+      kind: 'upsert',
+      tbl: 'stores',
+      rowId: uid,
+      payload: {...payload, 'handler': 'store.save', 'uid': uid},
+    );
   }
 
   /// هوية عالمية للصف: `<deviceId>-<table>-<id>`. بتتولد مرة واحدة وبتفضل ثابتة.
@@ -645,7 +660,7 @@ class Repo {
           ],
         },
       );
-      await txn.insert('audit_log', {
+      final auditId = await txn.insert('audit_log', {
         'store_id': store.id,
         'actor': 'المالك',
         'action': 'أصدر فاتورة',
@@ -654,6 +669,7 @@ class Repo {
         'detail': 'فاتورة $seq',
         'at': issued.toIso8601String(),
       });
+      await _recordAudit(auditId, tx: txn);
       return Invoice.fromMap({...inv.toMap(), 'id': id});
     });
   }
@@ -1021,12 +1037,30 @@ class Repo {
     if (e.roleId == null) e.roleId = await roleIdForKey(e.role);
     if (e.id == 0) {
       final id = await db.insert('employees', e.toMap());
+      await _recordEmployee(id);
       await _audit('أضاف موظفًا', 'employee', id, e.name);
       return id;
     }
     await db.update('employees', e.toMap(), where: 'id = ?', whereArgs: [e.id]);
+    await _recordEmployee(e.id);
     await _audit('عدّل صلاحيات ${e.name}', 'employee', e.id, e.roleLabel);
     return e.id;
+  }
+
+  /// الموظف لازم يبقى على السيرفر: جهاز تاني مابيعرفش أسماء الموظفين ولا
+  /// أكوادهم من غير العملية دي، فالموظف مايقدرش يشتغل من تليفونه.
+  Future<void> _recordEmployee(int id) async {
+    if (sync == null) return;
+    final rows = await db.query('employees', where: 'id = ?', whereArgs: [id], limit: 1);
+    if (rows.isEmpty) return;
+    final uid = await uidFor('employees', id);
+    await sync!.record(
+      deviceId: sync!.deviceId,
+      kind: 'upsert',
+      tbl: 'employees',
+      rowId: uid,
+      payload: {...rows.first, 'id': id, 'uid': uid},
+    );
   }
 
   // ---------- أدوار وصلاحيات الموظفين ----------
@@ -1097,6 +1131,8 @@ class Repo {
         },
         where: 'id = ?',
         whereArgs: [id]);
+    // البصمة والملح لازم يسافروا كمان، وإلا الموظف مايقدرش يدخل من جهاز تاني.
+    await _recordEmployee(id);
     return pin;
   }
 
@@ -1361,7 +1397,7 @@ class Repo {
           .query('employees', columns: ['name'], where: 'id = ?', whereArgs: [emp], limit: 1);
       actor = rows.isEmpty ? 'موظف' : (rows.first['name'] as String);
     }
-    await db.insert('audit_log', {
+    final auditId = await db.insert('audit_log', {
       'store_id': store.id,
       'actor': actor,
       'action': action,
@@ -1374,5 +1410,24 @@ class Repo {
       'after_json': after,
       'at': clock().toIso8601String(),
     });
+    await _recordAudit(auditId);
+  }
+
+  /// سجل التعديلات بيسافر مع المزامنة: من غير كده صاحب المحل بيشوف بس اللي
+  /// حصل على تليفونه، وسجل الكاشير بيضيع مع أول إعادة تثبيت.
+  Future<void> _recordAudit(int id, {DatabaseExecutor? tx}) async {
+    if (sync == null) return;
+    final rows = await (tx ?? db)
+        .query('audit_log', where: 'id = ?', whereArgs: [id], limit: 1);
+    if (rows.isEmpty) return;
+    final uid = await uidFor('audit_log', id, tx: tx);
+    await sync!.record(
+      deviceId: sync!.deviceId,
+      kind: 'upsert',
+      tbl: 'audit_log',
+      rowId: uid,
+      tx: tx,
+      payload: {...rows.first, 'id': id, 'uid': uid},
+    );
   }
 }

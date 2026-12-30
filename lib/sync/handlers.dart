@@ -315,7 +315,29 @@ Future<void> Function(Database, SyncOp) shiftClose() {
   };
 }
 
+/// إعدادات المحل: بتتطبق على صف المحل الموجود على الجهاز، مش بتنشئ صف جديد
+/// (المحل صف واحد، والـuid بتاعه بيختلف من جهاز للتاني).
+Future<void> Function(Database, SyncOp) storeSave() {
+  return (db, op) async {
+    final rows = await db.query('stores', limit: 1);
+    if (rows.isEmpty) return;
+    final localHlc = (rows.first['hlc'] as num?)?.toInt() ?? 0;
+    if (op.hlc < localHlc) return;
+    final p = Map<String, dynamic>.from(op.payload)
+      ..remove('id')
+      ..remove('uid')
+      ..remove('handler')
+      ..remove('owner_pin_hash')
+      ..remove('owner_pin_salt')
+      ..remove('owner_pin_attempts')
+      ..remove('owner_pin_locked_until');
+    await db.update('stores', {...p, 'hlc': op.hlc},
+        where: 'id = ?', whereArgs: [rows.first['id']]);
+  };
+}
+
 Map<String, Future<void> Function(Database, SyncOp)> defaultHandlers([SyncEngine? engine]) => {
+      'store.save': storeSave(),
       'invoice.issue': invoiceIssue(engine),
       'invoice.renumber': invoiceRenumber(),
       'stock.move': stockMove(),

@@ -271,7 +271,7 @@ class Db {
     try {
       await db.execute("ALTER TABLE sync_state ADD COLUMN last_op_id TEXT NOT NULL DEFAULT ''");
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines', 'suppliers']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines', 'suppliers', 'audit_log']) {
       for (final col in [
         "updated_at TEXT NOT NULL DEFAULT ''",
         "device_id TEXT NOT NULL DEFAULT ''",
@@ -300,7 +300,7 @@ class Db {
       final dev = st.isEmpty ? '' : (st.first['device_id'] as String? ?? '');
       if (dev.isNotEmpty) prefix = dev;
     } catch (_) {}
-    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines', 'suppliers']) {
+    for (final t in ['stores', 'customers', 'items', 'invoices', 'payments', 'expenses', 'shifts', 'employees', 'purchases', 'purchase_lines', 'suppliers', 'audit_log']) {
       try {
         await db.execute('ALTER TABLE $t ADD COLUMN uid TEXT');
       } catch (_) {
