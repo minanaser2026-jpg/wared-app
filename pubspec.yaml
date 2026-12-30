@@ -53,6 +53,7 @@ flutter:
     - assets/flags/
     - assets/fonts/
     - assets/changelog.json
+    - assets/disposable_domains.txt
   fonts:
     - family: Rubik
       fonts:

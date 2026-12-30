@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app.dart';
+import '../../core/disposable_email.dart';
 import '../../core/format.dart';
 import '../../data/backup.dart';
 import '../../services/exports.dart';
@@ -46,6 +47,14 @@ class _SyncScreenState extends State<SyncScreen> {
     c.clearOutcome();
     _listen(c);
     c.refresh();
+    // تحقق فوري من خانة البريد: قائمة الإيميلات المؤقتة بتتحمّل مرة واحدة،
+    // وأي كتابة بتعيد الرسم عشان التحذير يظهر أو يختفي على طول.
+    DisposableEmail.ensureLoaded().then((_) {
+      if (mounted) setState(() {});
+    });
+    _email.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   /// الشاشة لازم تسمع الكنترولر نفسه: تسجيل الدخول أو إنشاء الحساب بيغيّر
@@ -155,7 +164,29 @@ class _SyncScreenState extends State<SyncScreen> {
             if (c.error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: WNote(icon: 'error', text: c.error!),
+                child: c.fakeEmail
+                    // إيميل مؤقت: رسالة حمرا واضحة مش ملاحظة عادية.
+                    ? Container(
+                        key: const Key('sync_fake_email'),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: p.badSoft,
+                          borderRadius: BorderRadius.circular(T.rBtnSm),
+                          border: Border.all(color: p.bad, width: 1.2),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            WSym('error', size: 18, color: p.bad),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(c.error!,
+                                  style: ts(13.5, 700, p.bad, height: 1.7)),
+                            ),
+                          ],
+                        ),
+                      )
+                    : WNote(icon: 'error', text: c.error!),
               ),
             if (!c.emailVerified)
               Padding(
@@ -614,6 +645,12 @@ class _SyncScreenState extends State<SyncScreen> {
                   controller: _email,
                   ltr: true,
                 ),
+                if (DisposableEmail.isDisposable(_email.text)) ...[
+                  const SizedBox(height: 6),
+                  Text(SyncController.fakeEmailMessage,
+                      key: const Key('sync_email_fake_hint'),
+                      style: ts(12.5, 700, p.bad, height: 1.6)),
+                ],
                 const SizedBox(height: 12),
                 _field(
                   key: const Key('sync_password'),

@@ -234,9 +234,27 @@ class SyncController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// رسالة الإيميل المؤقت — واحدة في كل مكان.
+  static const String fakeEmailMessage =
+      'هذا بريد مؤقت وغير مدعوم. استخدم بريدك الإلكتروني الشخصي.';
+
+  /// بيرفض الإيميلات المؤقتة قبل ما نبعت أي طلب للسيرفر.
+  Future<bool> _blockFake(String mail) async {
+    await DisposableEmail.ensureLoaded();
+    if (!DisposableEmail.isDisposable(mail)) return false;
+    error = fakeEmailMessage;
+    fakeEmail = true;
+    status = SyncStatus.error;
+    busy = false;
+    notifyListeners();
+    return true;
+  }
+
   /// تسجيل الدخول بالإيميل والباسورد، وبعدها بنربط المحرك بـFirestore.
   Future<bool> signIn(String mail, String password) async {
     error = null;
+    fakeEmail = false;
+    if (await _blockFake(mail)) return false;
     busy = true;
     notifyListeners();
     try {
@@ -261,6 +279,8 @@ class SyncController extends ChangeNotifier {
   /// إنشاء حساب جديد بنفس الإيميل والباسورد.
   Future<bool> signUp(String mail, String password) async {
     error = null;
+    fakeEmail = false;
+    if (await _blockFake(mail)) return false;
     busy = true;
     notifyListeners();
     try {
@@ -499,6 +519,9 @@ class SyncController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// الخطأ الحالي سببه إيميل مؤقت — الشاشة بتعرضه بالأحمر.
+  bool fakeEmail = false;
 
   /// كود الخطأ اللي رجع من السحابة آخر مرة — للسجل والتشخيص، مش للعرض.
   String lastFailureRaw = '';
