@@ -5,15 +5,13 @@ import 'rd/rd_batch1.dart';
 import 'rd/rd_batch2.dart';
 
 /// معاينات التصميم الجديد — مدخل تجريبي فقط، مش بيتشحن في التطبيق.
-/// --dart-define=RD_SCHOOL=A  (أ) أو B (ب)
-/// --dart-define=RD_START=0   رقم أول شاشة
-const String _school = String.fromEnvironment('RD_SCHOOL', defaultValue: 'A');
+/// --dart-define=RD_START=0 رقم أول شاشة
 const int _start = int.fromEnvironment('RD_START', defaultValue: 0);
 
 class RdScreenDef {
   final String id;
   final String name;
-  final Widget Function(Rd) build;
+  final Widget Function() build;
   const RdScreenDef(this.id, this.name, this.build);
 }
 
@@ -24,8 +22,7 @@ final List<RdScreenDef> rdScreens = <RdScreenDef>[
   RdScreenDef('join_shop', 'الانضمام لمحل', rdJoinShop),
   RdScreenDef('employee_session', 'مين بيبيع؟', rdEmployeeSession),
   RdScreenDef('admin_gate', 'لوحة الإدارة — البوابة', rdAdminGate),
-  RdScreenDef('home_a', 'الرئيسية — المدرسة (أ)', rdHomeA),
-  RdScreenDef('home_b', 'الرئيسية — المدرسة (ب)', rdHomeB),
+  RdScreenDef('home', 'الرئيسية', rdHome),
   RdScreenDef('invoices', 'الفواتير', rdInvoices),
   RdScreenDef('items', 'الأصناف', rdItems),
   RdScreenDef('reports', 'التقارير', rdReports),
@@ -35,6 +32,7 @@ void main() {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
+    systemNavigationBarColor: Rc.bg,
   ));
   runApp(const RdPreviewApp());
 }
@@ -55,25 +53,23 @@ class _RdPreviewAppState extends State<RdPreviewApp> {
 
   @override
   Widget build(BuildContext context) {
-    final p = Rd.of(_school == 'B' ? RdSchool.b : RdSchool.a);
     final s = rdScreens[_i];
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       theme: ThemeData(
         useMaterial3: true,
-        fontFamily: 'Rubik',
+        fontFamily: 'Amiri',
         fontFamilyFallback: const ['NotoArabic'],
-        scaffoldBackgroundColor: p.bg,
-        colorScheme: ColorScheme.fromSeed(seedColor: p.gold, brightness: p.dark ? Brightness.dark : Brightness.light),
+        scaffoldBackgroundColor: Rc.bg,
+        colorScheme: const ColorScheme.dark(primary: Rc.orangeHot, surface: Rc.bg),
       ),
       home: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: p.bg,
+          backgroundColor: Rc.bg,
           body: Stack(children: [
-            Positioned.fill(child: s.build(p)),
-            // مناطق تنقّل مخفية للتصوير: أعلى اليسار = التالي، أعلى اليمين = السابق
+            Positioned.fill(child: s.build()),
             Positioned(
               top: 54, left: 0, width: 42, height: 42,
               child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _go(1)),

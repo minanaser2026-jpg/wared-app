@@ -1,43 +1,35 @@
 import 'package:flutter/material.dart';
 import 'rd_kit.dart';
 
-/// لوحة أرقام داخل الشاشة (مفيش كيبورد نظام).
+/// لوحة أرقام داخل الشاشة (مفيش كيبورد نظام). أرقام لاتينية مونو زي المرجع.
 class RdPad extends StatelessWidget {
-  final Rd p;
-  final Color? ink;
-  const RdPad({super.key, required this.p, this.ink});
+  const RdPad({super.key});
   @override
   Widget build(BuildContext context) {
-    const keys = ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', 'لصق', '٠', '⌫'];
-    final c = ink ?? p.ink;
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'لصق', '0', '⌫'];
     return Column(
       children: [
         for (var r = 0; r < 4; r++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+          Container(
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: Rc.hair))),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 for (var i = 0; i < 3; i++)
-                  Builder(builder: (_) {
-                    final k = keys[r * 3 + i];
-                    final isNum = k.length == 1 && k != '⌫';
-                    return Container(
-                      width: 96,
-                      height: 54,
+                  Expanded(
+                    child: Container(
+                      height: 52,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: isNum ? p.surf : Colors.transparent,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: isNum ? p.line : Colors.transparent),
+                        border: i < 2 ? const Border(left: BorderSide(color: Rc.hair)) : null,
                       ),
-                      child: k == '⌫'
-                          ? Icon(Icons.backspace_outlined, size: 20, color: p.ink3)
-                          : Text(k,
-                              style: rdT(isNum ? 22 : 13, isNum ? FontWeight.w600 : FontWeight.w500,
-                                  isNum ? c : p.ink3)),
-                    );
-                  }),
+                      child: keys[r * 3 + i] == '⌫'
+                          ? const Icon(Icons.backspace_outlined, size: 17, color: Rc.grey)
+                          : Text(keys[r * 3 + i],
+                              style: keys[r * 3 + i] == 'لصق'
+                                  ? mono(9, Rc.grey, ls: 1.4)
+                                  : serif(26, Rc.white, h: 1.0, ls: 0)),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -46,26 +38,23 @@ class RdPad extends StatelessWidget {
   }
 }
 
-/// نقط الكود.
-class RdDots extends StatelessWidget {
-  final Rd p;
+/// خانات الكود: شرطات سفلية فقط.
+class RdSlots extends StatelessWidget {
   final int filled;
   final int total;
-  const RdDots({super.key, required this.p, this.filled = 0, this.total = 6});
+  const RdSlots({super.key, this.filled = 0, this.total = 6});
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           for (var i = 0; i < total; i++)
-            Container(
-              width: 16, height: 16,
-              margin: const EdgeInsets.symmetric(horizontal: 7),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: i < filled ? p.gold : Colors.transparent,
-                border: Border.all(color: i < filled ? p.gold : p.ink3, width: 1.6),
+            Column(children: [
+              Text(i < filled ? '•' : '', style: serif(30, Rc.orangeHot, h: 0.8)),
+              Container(
+                width: 34, height: 1.5,
+                color: i < filled ? Rc.orangeHot : Rc.hairStrong,
               ),
-            ),
+            ]),
         ],
       );
 }

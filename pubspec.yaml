@@ -64,3 +64,15 @@ flutter:
     - family: MSymbols
       fonts:
         - asset: assets/fonts/MaterialSymbolsRounded.ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
+    - family: PlexMono
+      fonts:
+        - asset: assets/fonts/PlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlexMono-Medium.ttf
+          weight: 500

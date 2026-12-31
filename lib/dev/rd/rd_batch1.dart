@@ -1,314 +1,205 @@
 import 'package:flutter/material.dart';
-import '../../ui/widgets.dart';
 import 'rd_kit.dart';
 import 'rd_pad.dart';
 
-/// الدفعة الأولى: الدخول والإعداد (٦ شاشات).
+/// الدفعة الأولى: الدخول والإعداد (٦ شاشات) — لغة المرجع.
 
-Widget rdLaunch(Rd p) => RdBg(
-      p: p,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            children: [
-              const Spacer(flex: 3),
-              Container(
-                width: 96, height: 96,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30),
-                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-                      colors: [Color(0xFFF3D992), Color(0xFFD6A43C)]),
-                  boxShadow: [BoxShadow(color: p.gold.withValues(alpha: 0.45), blurRadius: 40, spreadRadius: 2)],
-                ),
-                child: const Icon(Icons.receipt_long_rounded, size: 46, color: Color(0xFF1B1408)),
-              ),
-              const SizedBox(height: 26),
-              Text('وارد ون', style: rdT(38, FontWeight.w700, p.ink, h: 1.1, ls: -0.5)),
-              const SizedBox(height: 10),
-              Text('فواتير ومخزون للمحلات الصغيرة', style: rdT(14, FontWeight.w400, p.ink2)),
-              const Spacer(flex: 4),
-              Container(
-                height: 3, width: 132,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(2),
-                  gradient: LinearGradient(colors: [p.gold.withValues(alpha: 0.15), p.gold, p.gold.withValues(alpha: 0.15)]),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text('بيبدأ', style: rdT(12, FontWeight.w400, p.ink3)),
-              const SizedBox(height: 34),
-            ],
-          ),
-        ),
-      ),
-    );
-
-Widget rdOnboarding(Rd p) => RdBg(
-      p: p,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
-                Text('تخطّي', style: rdT(13, FontWeight.w500, p.ink3)),
-                const Spacer(),
-                Row(children: [
-                  for (var i = 0; i < 3; i++)
-                    Container(
-                      width: i == 0 ? 22 : 7, height: 7,
-                      margin: const EdgeInsets.only(left: 6),
-                      decoration: BoxDecoration(
-                        color: i == 0 ? p.gold : p.line,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                ]),
-              ]),
-              const Spacer(),
-              Stack(alignment: Alignment.center, children: [
-                Positioned(child: RdGlow(color: p.gold, size: 340, opacity: p.dark ? 0.26 : 0.22)),
-                Transform.rotate(
-                  angle: -0.06,
-                  child: RdHeroCard(
-                    p: p,
-                    pad: const EdgeInsets.fromLTRB(22, 20, 22, 22),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Container(
-                          width: 34, height: 34,
-                          decoration: BoxDecoration(color: p.gold.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(11)),
-                          child: WSym('receipt_long', size: 18, color: p.gold),
-                        ),
-                        const Spacer(),
-                        Text('1204', style: rdT(13, FontWeight.w600, p.ink3)),
-                      ]),
-                      const SizedBox(height: 22),
-                      Text('480.00', style: rdT(46, FontWeight.w700, p.ink, h: 1)),
-                      const SizedBox(height: 6),
-                      Text('جنيهًا — مدفوعة الآن', style: rdT(13, FontWeight.w400, p.ink2)),
-                      const SizedBox(height: 18),
-                      Container(height: 1, color: p.line),
-                      const SizedBox(height: 14),
-                      Row(children: [
-                        WSym('check_circle', size: 16, color: p.ok),
-                        const SizedBox(width: 6),
-                        Text('تم الحفظ على الجهاز', style: rdT(12, FontWeight.w500, p.ink2)),
-                      ]),
-                    ]),
-                  ),
-                ),
-              ]),
-              const Spacer(),
-              Text('أصدر فاتورة في ثوانٍ', style: rdT(30, FontWeight.w700, p.ink, h: 1.2)),
-              const SizedBox(height: 12),
-              Text('فاتورة، إيصال، ورمز تحقق — كل ذلك من هاتفك دون إنترنت.',
-                  style: rdT(14, FontWeight.w400, p.ink2, h: 1.6)),
-              const SizedBox(height: 28),
-              RdButton(p: p, label: 'ابدأ الآن', icon: 'arrow_back'),
-            ],
-          ),
-        ),
-      ),
-    );
-
-Widget rdStoreSetup(Rd p) {
-  const types = [
-    ('بقالة', 'storefront'),
-    ('صيدلية', 'medication'),
-    ('ملابس', 'checkroom'),
-    ('مطعم', 'restaurant'),
-    ('قطع غيار', 'settings'),
-    ('أخرى', 'more_horiz'),
-  ];
-  return RdBg(
-    p: p,
-    child: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          RdTopBar(p: p, title: 'إعداد المحل', back: true),
-          const SizedBox(height: 26),
-          Text('إيه نوع محلّك؟', style: rdT(27, FontWeight.w700, p.ink, h: 1.2)),
-          const SizedBox(height: 8),
-          Text('بنظبّط المصطلحات والوحدات على حسب نوعه.', style: rdT(13, FontWeight.w400, p.ink2)),
-          const SizedBox(height: 22),
-          Expanded(
-            child: GridView.count(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.98,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                for (var i = 0; i < types.length; i++)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: i == 0 ? p.goldSoft : p.surf,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: i == 0 ? p.gold : p.line, width: i == 0 ? 1.6 : 1),
-                    ),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      WSym(types[i].$2, size: 28, color: i == 0 ? p.gold : p.ink2, fill: i == 0 ? 1 : 0),
-                      const SizedBox(height: 10),
-                      Text(types[i].$1, style: rdT(13, i == 0 ? FontWeight.w700 : FontWeight.w500, i == 0 ? p.ink : p.ink2)),
-                    ]),
-                  ),
-              ],
-            ),
-          ),
+Widget rdLaunch() => RdPage(
+      topLeft: 'وارد ون',
+      topRight: 'نسخة 1.0.36',
+      bottomLeft: 'فواتير ومخزون',
+      bottomRight: 'يعمل دون إنترنت',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Spacer(flex: 5),
+          const RdLabel('وارد ون'),
+          const SizedBox(height: 14),
+          const RdTitle('فاتورة\nفي ثوانٍ', size: 58),
           const SizedBox(height: 18),
-          RdField(p: p, label: 'اسم المحل', hint: 'مثال: بقالة النور', value: 'بقالة النور', big: true),
-          const SizedBox(height: 20),
-          RdButton(p: p, label: 'يلا نبدأ', icon: 'arrow_back'),
-        ]),
+          Text('فواتير ومخزون للمحلات الصغيرة، من غير إنترنت.',
+              style: serif(15, Rc.grey, h: 1.5)),
+          const Spacer(flex: 4),
+          Row(children: [
+            Container(width: 64, height: 2, color: Rc.orangeHot),
+            const SizedBox(width: 10),
+            Text('جارٍ التحضير', style: mono(8, Rc.grey, ls: 2)),
+          ]),
+          const SizedBox(height: 26),
+        ],
       ),
+    );
+
+Widget rdOnboarding() => RdPage(
+      topLeft: 'أول تشغيل',
+      topRight: '01 / 03',
+      bottomLeft: 'تخطّي',
+      step: 0, total: 3,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 26),
+          const RdLabel('وارد ون'),
+          const SizedBox(height: 12),
+          const RdTitle('أصدر فاتورة\nفي ثوانٍ', size: 46),
+          const SizedBox(height: 26),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              const Positioned(child: DotField(size: 250, opacity: 0.55)),
+              Column(children: [
+                const RdHeroNumber(value: '480.00', unit: 'ج.م', size: 72, alignEnd: true),
+                const SizedBox(height: 10),
+                Text('آخر فاتورة اليوم', style: mono(8.5, Rc.grey, ls: 1.8)),
+              ]),
+            ],
+          ),
+          const Spacer(),
+          Text('فاتورة، إيصال، ورمز تحقق — كل ذلك من هاتفك دون إنترنت.',
+              style: serif(15, Rc.grey, h: 1.6)),
+          const SizedBox(height: 22),
+          const RdAction('ابدأ الآن'),
+          const SizedBox(height: 18),
+        ],
+      ),
+    );
+
+Widget rdStoreSetup() {
+  const types = ['بقالة', 'صيدلية', 'ملابس', 'مطعم', 'قطع غيار', 'أخرى'];
+  return RdPage(
+    topLeft: 'إعداد المحل',
+    topRight: '01 / 03',
+    bottomLeft: 'خطوة 1 من 3',
+    step: 0, total: 3,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        const RdLabel('إعداد المحل'),
+        const SizedBox(height: 12),
+        const RdTitle('إيه نوع\nمحلّك؟', size: 44),
+        const SizedBox(height: 22),
+        Expanded(
+          child: Column(
+            children: [
+              for (var i = 0; i < types.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: const BorderSide(color: Rc.hair),
+                      right: i == 0 ? const BorderSide(color: Rc.orangeHot, width: 2) : BorderSide.none,
+                    ),
+                  ),
+                  child: Row(children: [
+                    Text(types[i], style: serif(21, i == 0 ? Rc.white : Rc.grey, h: 1.1)),
+                    const Spacer(),
+                    if (i == 0) Text('مختار', style: mono(8, Rc.orangeHot, ls: 1.6)),
+                  ]),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const RdInput(label: 'اسم المحل', hint: 'مثال: بقالة النور', value: 'بقالة النور', big: true),
+        const SizedBox(height: 22),
+        const RdAction('يلا نبدأ'),
+        const SizedBox(height: 18),
+      ],
     ),
   );
 }
 
-Widget rdJoinShop(Rd p) => RdBg(
-      p: p,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            RdTopBar(p: p, title: 'الانضمام لمحل', back: true),
-            const SizedBox(height: 26),
-            Text('عندي محل', style: rdT(27, FontWeight.w700, p.ink)),
-            const SizedBox(height: 8),
-            Text('اكتب اسمك زي ما صاحب المحل يعرفه، وكود المحل اللي بعتهولك.',
-                style: rdT(13, FontWeight.w400, p.ink2, h: 1.6)),
-            const SizedBox(height: 24),
-            RdField(p: p, label: 'اسمك عند صاحب المحل', hint: 'مثال: محمد', value: 'محمد'),
-            const SizedBox(height: 22),
-            Text('كود المحل', style: rdT(13, FontWeight.w600, p.ink2)),
-            const SizedBox(height: 10),
-            RdCard(
-              p: p,
-              pad: const EdgeInsets.symmetric(vertical: 24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 6; i++)
-                    Container(
-                      width: 38, height: 46,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: p.surf2,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: i < 3 ? p.gold : p.line),
-                      ),
-                      child: Text(i < 3 ? ['١', '٢', '٣'][i] : '',
-                          style: rdT(20, FontWeight.w700, p.ink)),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: p.accSoft, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                WSym('info', size: 18, color: p.acc),
-                const SizedBox(width: 8),
-                Expanded(child: Text('بعتناه لصاحب المحل. أول ما يوافق، الشاشة دي هتكمّل لوحدها.',
-                    style: rdT(12, FontWeight.w400, p.dark ? p.acc : p.acc, h: 1.6))),
-              ]),
-            ),
-            const Spacer(),
-            RdButton(p: p, label: 'ابعت الطلب', icon: 'send'),
-          ]),
-        ),
+Widget rdJoinShop() => RdPage(
+      topLeft: 'الانضمام لمحل',
+      topRight: 'طلب',
+      bottomLeft: 'بانتظار موافقة صاحب المحل',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 24),
+          const RdLabel('الانضمام لمحل'),
+          const SizedBox(height: 12),
+          const RdTitle('عندي محل', size: 44),
+          const SizedBox(height: 14),
+          Text('اكتب اسمك زي ما صاحب المحل يعرفه، وكود المحل اللي بعتهولك.',
+              style: serif(14, Rc.grey, h: 1.6)),
+          const SizedBox(height: 26),
+          const RdInput(label: 'اسمك عند صاحب المحل', hint: 'مثال: محمد', value: 'محمد'),
+          const SizedBox(height: 26),
+          Text('كود المحل', style: mono(8.5, Rc.grey, ls: 1.6)),
+          const SizedBox(height: 14),
+          const RdSlots(filled: 3),
+          const SizedBox(height: 26),
+          Container(
+            padding: const EdgeInsets.only(right: 12),
+            decoration: const BoxDecoration(border: Border(right: BorderSide(color: Rc.orange, width: 2))),
+            child: Text('بعتناه لصاحب المحل. أول ما يوافق، الشاشة دي هتكمّل لوحدها.',
+                style: serif(13, Rc.grey, h: 1.6)),
+          ),
+          const Spacer(),
+          const RdAction('ابعت الطلب'),
+          const SizedBox(height: 18),
+        ],
       ),
     );
 
-Widget rdEmployeeSession(Rd p) => RdBg(
-      p: p,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Container(
-                width: 40, height: 40,
-                decoration: BoxDecoration(color: p.surf2, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line)),
-                child: WSym('storefront', size: 20, color: p.ink2),
+Widget rdEmployeeSession() => RdPage(
+      topLeft: 'بقالة النور',
+      topRight: 'وردية صباحية',
+      bottomLeft: 'اختر اسمك',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 22),
+          const RdLabel('بداية الوردية'),
+          const SizedBox(height: 12),
+          const RdTitle('مين بيبيع؟', size: 42),
+          const SizedBox(height: 16),
+          Row(children: [
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: const EdgeInsets.only(left: 18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(['محمد', 'سارة', 'صاحب المحل'][i],
+                      style: serif(16, i == 0 ? Rc.white : Rc.grey, h: 1.1)),
+                  const SizedBox(height: 6),
+                  Container(height: 1.5, width: 46, color: i == 0 ? Rc.orangeHot : Rc.hairStrong),
+                ]),
               ),
-              const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('بقالة النور', style: rdT(15, FontWeight.w600, p.ink)),
-                Text('الوردية الصباحية', style: rdT(11, FontWeight.w400, p.ink3)),
-              ]),
-            ]),
-            const SizedBox(height: 26),
-            Text('مين بيبيع؟', style: rdT(27, FontWeight.w700, p.ink)),
-            const SizedBox(height: 6),
-            Text('اختار اسمك واكتب كودك', style: rdT(13, FontWeight.w400, p.ink2)),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 42,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (var i = 0; i < 3; i++)
-                  Container(
-                    margin: const EdgeInsets.only(left: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: i == 0 ? p.goldSoft : p.surf,
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: i == 0 ? p.gold : p.line),
-                    ),
-                    child: Text(['محمد', 'سارة', 'صاحب المحل'][i],
-                        style: rdT(13, i == 0 ? FontWeight.w700 : FontWeight.w500, i == 0 ? p.ink : p.ink2)),
-                  ),
-              ]),
-            ),
-            const SizedBox(height: 22),
-            RdDots(p: p, filled: 3),
-            const Spacer(),
-            RdPad(p: p),
-            const SizedBox(height: 10),
-            RdButton(p: p, label: 'دخول'),
           ]),
-        ),
+          const SizedBox(height: 26),
+          const RdSlots(filled: 3),
+          const Spacer(),
+          const RdPad(),
+          const SizedBox(height: 14),
+          const RdAction('دخول'),
+          const SizedBox(height: 16),
+        ],
       ),
     );
 
-Widget rdAdminGate(Rd p) => RdBg(
-      p: p,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            RdTopBar(p: p, title: 'لوحة الإدارة', back: true),
-            const Spacer(),
-            Center(
-              child: Container(
-                width: 76, height: 76,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(colors: [p.gold.withValues(alpha: 0.9), p.gold.withValues(alpha: 0.5)]),
-                  boxShadow: [BoxShadow(color: p.gold.withValues(alpha: 0.4), blurRadius: 34)],
-                ),
-                child: Icon(Icons.lock_outline_rounded, size: 34, color: p.dark ? const Color(0xFF1B1408) : Colors.white),
-              ),
-            ),
-            const SizedBox(height: 22),
-            Text('اكتب كود صاحب المحل', textAlign: TextAlign.center, style: rdT(22, FontWeight.w700, p.ink)),
-            const SizedBox(height: 8),
-            Text('هذا الكود يفتح لوحة الإدارة فقط، ولا يغيّر وضع البيع.',
-                textAlign: TextAlign.center, style: rdT(12, FontWeight.w400, p.ink2, h: 1.6)),
-            const SizedBox(height: 22),
-            RdDots(p: p, filled: 0),
-            const Spacer(),
-            RdPad(p: p),
-            const SizedBox(height: 10),
-            RdButton(p: p, label: 'دخول', soft: true),
-          ]),
-        ),
+Widget rdAdminGate() => RdPage(
+      topLeft: 'لوحة الإدارة',
+      topRight: 'كود صاحب المحل',
+      bottomLeft: 'هذا الكود لا يغيّر وضع البيع',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 26),
+          const RdLabel('لوحة الإدارة'),
+          const SizedBox(height: 12),
+          const RdTitle('اكتب كود\nصاحب المحل', size: 40),
+          const SizedBox(height: 12),
+          Text('الموظفون يدخلون بكوداتهم من شاشة البيع.',
+              style: serif(13, Rc.grey, h: 1.6)),
+          const SizedBox(height: 30),
+          const RdSlots(filled: 0),
+          const Spacer(),
+          const RdPad(),
+          const SizedBox(height: 14),
+          const RdAction('دخول', outline: true),
+          const SizedBox(height: 16),
+        ],
       ),
     );

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        school: [A]
+        school: [R]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,9 +26,7 @@ jobs:
       - run: flutter pub get
       - name: Build preview APK (school ${{ matrix.school }})
         run: |
-          flutter build apk --release -t lib/dev/redesign_preview.dart \
-            --dart-define=RD_SCHOOL=${{ matrix.school }} \
-            --dart-define=NY_VARIANT=0 || flutter build apk --release -t lib/dev/redesign_preview.dart --dart-define=RD_SCHOOL=${{ matrix.school }}
+          flutter build apk --release -t lib/dev/redesign_preview.dart
           cp build/app/outputs/flutter-apk/app-release.apk rd-${{ matrix.school }}.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -59,7 +57,7 @@ jobs:
           profile: pixel_2
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: RD_COUNT=6 RD_SCHOOLS="A" bash scripts/redesign_capture.sh
+          script: RD_COUNT=10 RD_SCHOOLS="R" bash scripts/redesign_capture.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
