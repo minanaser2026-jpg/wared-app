@@ -564,17 +564,15 @@ class _BigNumeralsState extends State<_BigNumerals>
             children: [
               // الأصل: بوستر drawbar. الأسود بيتشال بـ screen فالأرقام بس اللي تبان
               Positioned(
-                top: -40 + 18 * t,
-                left: -30 - 12 * t,
-                right: -30 - 12 * t,
+                top: 40 + 18 * t,
+                left: 24 - 10 * t,
+                right: 24 + 10 * t,
                 child: Opacity(
-                  opacity: 0.55 + 0.12 * t,
+                  opacity: 0.92,
                   child: Image.asset(
-                    'assets/ny2027/drawbar.webp',
+                    'assets/ny2027/mark.png',
                     fit: BoxFit.fitWidth,
                     alignment: Alignment.topCenter,
-                    color: Colors.white,
-                    colorBlendMode: BlendMode.screen,
                   ),
                 ),
               ),
@@ -721,10 +719,10 @@ class _ConfettiHomeState extends State<_ConfettiHome>
         children: [
           // الأصل: دايرة vermilion، مستخدمة كعلامة مائية خفيفة
           Positioned(
-            top: -110,
-            left: -90,
+            top: -60,
+            left: -140,
             child: Opacity(
-              opacity: 0.10,
+              opacity: 0.07,
               child: ClipOval(
                 child: Image.asset('assets/ny2027/vermilion.webp',
                     width: 340, height: 340, fit: BoxFit.cover),
@@ -1006,179 +1004,182 @@ class _AuroraCampaignState extends State<_AuroraCampaign>
         animation: _c,
         builder: (context, _) {
           final t = Curves.easeInOut.transform(_c.value);
-          return Column(
+          return Stack(
             children: [
-              // الأصل: أرقام البرتقالي المتدرجة، بتتحرك ببطء (Ken Burns)
-              SizedBox(
-                height: 430,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRect(
-                      child: Transform.scale(
-                        scale: 1.08 + 0.08 * t,
-                        child: Transform.translate(
-                          offset: Offset(0, -18 * t),
-                          child: Image.asset('assets/ny2027/orange.webp',
-                              fit: BoxFit.cover, alignment: Alignment.topCenter),
-                        ),
-                      ),
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            const Color(0xFF0B0F18).withValues(alpha: 0.55),
-                            Colors.transparent,
-                            const Color(0xFF0B0F18).withValues(alpha: 0.92),
-                          ],
-                          stops: const [0.0, 0.45, 1.0],
-                        ),
-                      ),
-                    ),
-                    SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: _cream,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(Icons.receipt_long_rounded,
-                                    size: 18, color: Color(0xFF0B0F18)),
-                              ),
-                              const SizedBox(width: 10),
-                              Text('وارد ون', style: _t(16, 600, _cream)),
-                            ]),
-                            const Spacer(),
-                            Text('العام الميلادي الجديد',
-                                style: _t(30, 700, _cream, h: 1.15)),
-                            const SizedBox(height: 6),
-                            Text('نهنئكم من وارد ون — 2027',
-                                style: _t(14, 400,
-                                    _cream.withValues(alpha: 0.8))),
-                            const SizedBox(height: 18),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+              // وهج دافي بيتنفس ورا الأرقام، من غير أي صورة فيها كلام
+              Positioned(
+                top: -160 + 24 * t,
+                left: -80 + 40 * t,
+                child: Container(
+                  width: 560,
+                  height: 560,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [
+                      const Color(0xFFE07A2A).withValues(alpha: 0.26),
+                      const Color(0xFFE07A2A).withValues(alpha: 0.0),
+                    ]),
+                  ),
                 ),
               ),
-              Expanded(
+              Positioned(
+                top: -40 + 30 * (1 - t),
+                right: -120,
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF0B0F18),
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                  width: 460,
+                  height: 460,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [
+                      _gold.withValues(alpha: 0.18),
+                      _gold.withValues(alpha: 0.0),
+                    ]),
                   ),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 18),
-                      Container(
-                        width: 44,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: _cream.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+                      child: Row(children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: _cream,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.receipt_long_rounded,
+                              size: 18, color: Color(0xFF0B0F18)),
                         ),
-                      ),
-                      const SizedBox(height: 18),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF121826),
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                      color: _gold.withValues(alpha: 0.22)),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(children: [
-                                      Text('مبيعات اليوم',
-                                          style: _t(14, 500,
-                                              _cream.withValues(alpha: 0.6))),
-                                      const Spacer(),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: _gold.withValues(alpha: 0.14),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child:
-                                            Text('مباشر', style: _t(12, 600, _goldSoft)),
-                                      ),
-                                    ]),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text('0.00',
-                                            style: _t(48, 700, _cream, h: 1)),
-                                        const SizedBox(width: 8),
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(bottom: 7),
-                                          child: Text('ج.م',
-                                              style: _t(15, 500,
-                                                  _cream.withValues(alpha: 0.55))),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Container(
-                                        height: 1,
-                                        color: _gold.withValues(alpha: 0.18)),
-                                    const SizedBox(height: 16),
-                                    const _StatsRow(
-                                      stats: [
-                                        _Stat('محصّل', '0.00'),
-                                        _Stat('مستحق', '0.00'),
-                                        _Stat('متأخر', '0.00'),
-                                      ],
-                                      ink: _cream,
-                                      sub: Color(0x8CF6F2E8),
-                                      line: _gold,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              _Cta(
-                                label: 'فاتورة جديدة',
-                                gradient: const LinearGradient(
-                                  colors: [_cream, Color(0xFFEDE5D2)],
-                                ),
-                                ink: const Color(0xFF0B0F18),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
+                        const SizedBox(width: 10),
+                        Text('وارد ون', style: _t(16, 600, _cream)),
+                        const Spacer(),
+                        Text('بقالة النور',
+                            style: _t(13, 400, _cream.withValues(alpha: 0.6))),
+                      ]),
+                    ),
+                    const SizedBox(height: 8),
+                    // الأصل: علامة ٢٠٢٧ من بوستر drawbar، كبيرة ووسط الشاشة
+                    SizedBox(
+                      height: 300,
+                      child: Center(
+                        child: Transform.translate(
+                          offset: Offset(0, -8 * t),
+                          child: Transform.scale(
+                            scale: 1.0 + 0.03 * t,
+                            child: Image.asset('assets/ny2027/mark.png',
+                                width: 520, fit: BoxFit.contain),
                           ),
                         ),
                       ),
-                      _BottomBar(
-                        surface: const Color(0xFF121826),
-                        active: _gold,
-                        idle: _cream.withValues(alpha: 0.4),
+                    ),
+                    Text('العام الميلادي الجديد',
+                        style: _t(28, 700, _cream, h: 1.15)),
+                    const SizedBox(height: 8),
+                    Text('نهنئكم من وارد ون — 2027',
+                        style: _t(14, 400, _cream.withValues(alpha: 0.7))),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: 56,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: _gold,
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 18),
+                    Expanded(
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF11161F),
+                          borderRadius:
+                              BorderRadius.vertical(top: Radius.circular(28)),
+                        ),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF161C27),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                    color: _gold.withValues(alpha: 0.22)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(children: [
+                                    Text('مبيعات اليوم',
+                                        style: _t(14, 500,
+                                            _cream.withValues(alpha: 0.6))),
+                                    const Spacer(),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: _gold.withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text('مباشر',
+                                          style: _t(12, 600, _goldSoft)),
+                                    ),
+                                  ]),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.end,
+                                    children: [
+                                      Text('0.00',
+                                          style: _t(44, 700, _cream, h: 1)),
+                                      const SizedBox(width: 8),
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 6),
+                                        child: Text('ج.م',
+                                            style: _t(14, 500,
+                                                _cream.withValues(alpha: 0.55))),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Container(
+                                      height: 1,
+                                      color: _gold.withValues(alpha: 0.18)),
+                                  const SizedBox(height: 14),
+                                  const _StatsRow(
+                                    stats: [
+                                      _Stat('محصّل', '0.00'),
+                                      _Stat('مستحق', '0.00'),
+                                      _Stat('متأخر', '0.00'),
+                                    ],
+                                    ink: _cream,
+                                    sub: Color(0x8CF6F2E8),
+                                    line: _gold,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _Cta(
+                              label: 'فاتورة جديدة',
+                              gradient: const LinearGradient(
+                                colors: [_cream, Color(0xFFEDE5D2)],
+                              ),
+                              ink: const Color(0xFF0B0F18),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _BottomBar(
+                      surface: const Color(0xFF161C27),
+                      active: _gold,
+                      idle: _cream.withValues(alpha: 0.4),
+                    ),
+                  ],
                 ),
               ),
             ],
