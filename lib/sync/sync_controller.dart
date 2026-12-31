@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/disposable_email.dart';
+import 'bootstrap.dart';
 import 'engine.dart';
 import 'firestore_remote.dart';
 import 'remote.dart';
@@ -272,6 +273,82 @@ class SyncController extends ChangeNotifier {
       if (t != null && t.isNotEmpty) lastSyncAt = DateTime.tryParse(t);
     }
     notifyListeners();
+  }
+
+  // ---------- الرفع الأول (bootstrap) ----------
+
+  /// عدد الصفوف المحلية اللي هتترفع — بيتعرض قبل ما المستخدم يوافق.
+  int bootstrapRows = 0;
+  int bootstrapDone = 0;
+  int bootstrapTotal = 0;
+  bool bootstrapping = false;
+  String? bootstrapMessage;
+
+  /// بيعدّ صفوف المحل المحلية (فواتير، أصناف، عملاء…) للعرض قبل الرفع.
+  Future<int> loadBootstrapRows() async {
+    try {
+      bootstrapRows = await BootstrapUpload(engine.db, engine, series: engine.series).countRows();
+      notifyListeners();
+    } catch (_) {
+      bootstrapRows = 0;
+    }
+    return bootstrapRows;
+  }
+
+  /// بيرفع بيانات المحل للسحابة لأول مرة. مابيبدأش غير بضغطة من المستخدم.
+  Future<void> runBootstrap() async {
+    if (bootstrapping) return;
+    final u = FirebaseAuth.instance.currentUser;
+    if (u == null) {
+      bootstrapMessage = 'سجّل الدخول الأول، وبعدها نرفع بياناتك.';
+      notifyListeners();
+      return;
+    }
+    if (foreignUid != null) {
+      bootstrapMessage = 'البيانات دي مربوطة بمحل تاني — مفيش رفع دلوقتي.';
+      notifyListeners();
+      return;
+    }
+    bootstrapping = true;
+    bootstrapDone = 0;
+    bootstrapTotal = 0;
+    bootstrapMessage = null;
+    notifyListeners();
+    try {
+      // ما نرفعش فوق بيانات موجودة: لو السحابة فيها عمليات، المزامنة العادية تكفي.
+      final existing = await FirebaseFirestore.instance
+          .collection('stores')
+          .doc(u.uid)
+          .collection('sync_ops')
+          .limit(1)
+          .get();
+      if (existing.docs.isNotEmpty) {
+        bootstrapMessage = 'السحابة فيها بيانات بالفعل — استخدم «زامن الآن».';
+        return;
+      }
+      final b = BootstrapUpload(engine.db, engine, series: engine.series);
+      await b.enqueueAll();
+      bootstrapTotal = await engine.outbox.pendingCount();
+      notifyListeners();
+      final done = await b.push(onProgress: (d, t) {
+        bootstrapDone = d;
+        bootstrapTotal = t;
+        notifyListeners();
+      });
+      bootstrapMessage = done == 0
+          ? 'مفيش حاجة جديدة تترفع — كل بياناتك مرفوعة.'
+          : 'تم رفع $done عملية. بياناتك بقت على السحابة.';
+      await refresh();
+      unawaited(autoSyncNow());
+    } catch (e) {
+      // أوقفنا الرفع، والباقي لسه في الطابور — مفيش عملية اتعلّمت وهي ما وصلتش.
+      bootstrapMessage =
+          'وقف الرفع عند $bootstrapDone من $bootstrapTotal. الباقي محفوظ وهنكمّل من عنده.';
+      debugPrint('bootstrap failed: $e');
+    } finally {
+      bootstrapping = false;
+      notifyListeners();
+    }
   }
 
   /// رسالة الإيميل المؤقت — واحدة في كل مكان.

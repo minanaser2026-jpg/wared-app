@@ -254,10 +254,35 @@ class _SyncScreenState extends State<SyncScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: WNote(
                   icon: 'info',
-                  text: 'على هذا الجهاز: ${c.localInvoices} فاتورة · '
-                      '${c.localItems} صنف · ${c.localCustomers} عميل — '
-                      'وفي انتظار الرفع ${c.pending} عملية.'),
+                  text: 'على هذا الجهاز: ${iso(c.localInvoices)} فاتورة · '
+                      '${iso(c.localItems)} صنف · ${iso(c.localCustomers)} عميل — '
+                      'وفي انتظار الرفع ${iso(c.pending)} عملية.'),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: WBtn('ارفع بيانات محلي للسحابة',
+                  key: const Key('bootstrap_upload'),
+                  icon: 'cloud_upload',
+                  primary: false,
+                  onPressed: c.bootstrapping ? null : () => _bootstrap(c)),
+            ),
+            if (c.bootstrapping)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Text(
+                    'تم رفع ${iso(c.bootstrapDone)} من ${iso(c.bootstrapTotal)}',
+                    key: const Key('bootstrap_progress'),
+                    textAlign: TextAlign.center,
+                    style: ts(13, 700, p.ink, height: 1.6)),
+              )
+            else if (c.bootstrapMessage != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Text(c.bootstrapMessage!,
+                    key: const Key('bootstrap_msg'),
+                    textAlign: TextAlign.center,
+                    style: ts(12.5, 600, p.ink2, height: 1.6)),
+              ),
             if (c.lastAutoError != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -558,6 +583,46 @@ class _SyncScreenState extends State<SyncScreen> {
   }
 
   /// تأكيد قبل الاسترجاع: المستخدم يشوف إيه اللي هيرجع قبل ما يوافق.
+  /// تأكيد واحد قبل أول رفع: الأرقام اللي هتطلع للسحابة، وبعدها بس يبدأ.
+  Future<void> _bootstrap(SyncController c) async {
+    final p = Pal.of(context);
+    await c.loadBootstrapRows();
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('رفع بيانات المحل للسحابة', style: ts(17, 700, p.ink)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('اللي هيرتفع من التلفون:', style: ts(13.5, 500, p.ink2, height: 1.7)),
+            const SizedBox(height: 8),
+            Text('${iso(c.localInvoices)} فاتورة، ${iso(c.localItems)} صنف، '
+                '${iso(c.localCustomers)} عميل', style: ts(14, 700, p.ink)),
+            const SizedBox(height: 10),
+            Text('دي أول مرة بيانات المحل تطلع للسحابة، فبتترفع مرة واحدة بس. '
+                'لو الرفع وقف في النص، الباقي بيفضل محفوظ على التلفون ونكمّل من عنده.',
+                style: ts(13, 500, p.ink2, height: 1.8)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const Key('bootstrap_cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('مش دلوقتي', style: ts(14, 600, p.ink2)),
+          ),
+          TextButton(
+            key: const Key('bootstrap_ok'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('ارفع البيانات', style: ts(14, 700, p.acc)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await c.runBootstrap();
+  }
+
   Future<bool?> _confirmRestore(ParsedBackup backup) {
     final p = Pal.of(context);
     final when = backup.exportedAt == null ? '' : ' بتاريخ ${_dateOf(backup.exportedAt!)}';

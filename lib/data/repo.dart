@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../core/invoice_link.dart';
 import '../core/tax.dart';
 import '../sync/engine.dart';
+import '../sync/payloads.dart';
 import 'models.dart';
 import 'permissions.dart';
 import 'pin.dart';
@@ -632,38 +633,37 @@ class Repo {
         tbl: 'invoices',
         rowId: invUid,
         tx: txn,
-        payload: {
-          'handler': 'invoice.issue',
-          'uid': invUid,
-          'series': sync!.series,
-          'seq': seq,
-          'customer_uid': custUid2,
-          'customer_id': custId,
-          'discount': draft.discount,
-          'discount_type': draft.discountType,
-          'discount_value': draft.discountValue,
-          'customer_name': draft.customerName,
-          'issued_at': issued.toIso8601String(),
-          'subtotal': totals.subtotalMinor,
-          'tax': totals.taxMinor,
-          'total': totals.totalMinor,
-          'tax_rate': profile.vatRate,
-          'tax_inclusive': store.taxInclusive ? 1 : 0,
-          'paid': paidFull ? totals.totalMinor : 0,
-          'status': paidFull ? 'paid' : 'due',
-          'payment_method': draft.paymentMethod,
-          'lines': [
+        payload: invoiceIssuePayload(
+          uid: invUid,
+          series: sync!.series,
+          seq: seq,
+          customerUid: custUid2,
+          customerId: custId,
+          discount: draft.discount,
+          discountType: draft.discountType,
+          discountValue: draft.discountValue,
+          customerName: draft.customerName,
+          issuedAt: issued.toIso8601String(),
+          subtotal: totals.subtotalMinor,
+          tax: totals.taxMinor,
+          total: totals.totalMinor,
+          taxRate: profile.vatRate,
+          taxInclusive: store.taxInclusive ? 1 : 0,
+          paid: paidFull ? totals.totalMinor : 0,
+          status: paidFull ? 'paid' : 'due',
+          paymentMethod: draft.paymentMethod,
+          lines: [
             for (var i = 0; i < draft.lines.length; i++)
-              {
-                'item_uid': lineUids[i],
-                'item_id': draft.lines[i].itemId,
-                'name': draft.lines[i].name,
-                'qty': draft.lines[i].qty,
-                'unit_price': draft.lines[i].unitPrice,
-                'line_total': draft.lines[i].lineTotal,
-              }
+              invoiceLinePayload(
+                itemUid: lineUids[i],
+                itemId: draft.lines[i].itemId,
+                name: draft.lines[i].name,
+                qty: draft.lines[i].qty,
+                unitPrice: draft.lines[i].unitPrice,
+                lineTotal: draft.lines[i].lineTotal,
+              ),
           ],
-        },
+        ),
       );
       final auditId = await txn.insert('audit_log', {
         'store_id': store.id,
