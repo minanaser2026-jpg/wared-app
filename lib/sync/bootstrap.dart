@@ -60,12 +60,15 @@ class BootstrapUpload {
       for (final row in rows) {
         var uid = (row['uid'] as String?) ?? '';
         if (uid.isEmpty) {
-          // صف قديم من قبل ما الهوية تتعمل: بنولّدها بنفس قاعدة `uidFor`
-          // ونكتبها في الصف، عشان يتزامن زي أي صف تاني ومايتسابش بره الرفع.
+          // صف قديم من قبل ما الهوية تتعمل: بنولّدها بنفس قاعدة `uidFor`.
+          // فيه جداول (زي stock_moves) مفيهاش عمود uid أصلاً، فبنستخدم
+          // المعرّف المولّد للعملية بس من غير ما نكتبه في الصف.
           final id = (row['id'] as num?)?.toInt();
           if (id == null) continue;
           uid = '${engine.deviceId}-$table-$id';
-          await db.update(table, {'uid': uid}, where: 'id = ?', whereArgs: [id]);
+          if (await _tableHasUid(table)) {
+            await db.update(table, {'uid': uid}, where: 'id = ?', whereArgs: [id]);
+          }
         }
         final deleted = row['deleted_at'] != null;
         String kind;
@@ -179,6 +182,18 @@ class BootstrapUpload {
   }
 
   // ---------- داخلي ----------
+
+  final Map<String, bool> _uidCol = {};
+
+  /// هل الجدول فيه عمود uid؟ (بعض الجداول بتتعامل بالهوية المولّدة بس)
+  Future<bool> _tableHasUid(String table) async {
+    final cached = _uidCol[table];
+    if (cached != null) return cached;
+    final cols = await db.rawQuery('PRAGMA table_info($table)');
+    final has = cols.any((c) => c['name'] == 'uid');
+    _uidCol[table] = has;
+    return has;
+  }
 
   Future<Map<int, String>> _uidMap(String table) async {
     final rows = await db.query(table, columns: ['id', 'uid']);
