@@ -23,6 +23,26 @@ pull_db() {
   ls -l "$dest" 2>/dev/null | tail -4
 }
 
+# رسالة "التطبيق مش بيرد" بتظهر على المحاكي البطيء من اللانشر نفسه، مش من
+# التطبيق. بنقفلها ونتأكد إن اللي في المقدمة فعلاً تطبيقنا، بدل ما ناخد صورة
+# لرسالة خطأ ونقول إن التطبيق فتح.
+ensure_app() {
+  local tries=0
+  while [ $tries -lt 24 ]; do
+    F=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
+    echo "FOCUS> $F"
+    case "$F" in
+      *com.wared.app*) echo "APP-FOREGROUND> yes"; return 0 ;;
+    esac
+    adb shell input keyevent 4 >/dev/null 2>&1
+    adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+    tries=$((tries + 1))
+    sleep 5
+  done
+  echo "APP-FOREGROUND> no"
+  return 1
+}
+
 echo "=== انتظار المحاكي"
 adb wait-for-device
 timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done' || echo "BOOT-TIMEOUT"
@@ -59,21 +79,36 @@ python3 tools/check_old_db.py seeded /tmp/io_seeded/wared.db || exit 1
 
 echo "=== ٤) تثبيت النسخة الجديدة فوق القديمة (من غير إزالة)"
 adb install -r "$NEW_APK" 2>&1 | tail -2 || { echo "INSTALL-NEW-FAILED"; exit 1; }
+adb logcat -c >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 40
+sleep 45
+FG=0; ensure_app && FG=1
+sleep 3
 adb exec-out screencap -p > screenshots/io_02_new_after_upgrade.png 2>/dev/null
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-echo "UI-TEXT> $(grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -12 | tr '\n' ' ')"
+echo "UI-TEXT> $(grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -14 | tr '\n' ' ')"
+SHOPUI=no; grep -q 'بقالة النور' /tmp/ui.xml 2>/dev/null && SHOPUI=yes
 adb shell am force-stop $PKG >/dev/null 2>&1
 sleep 2
 
 echo "=== ٥) القاعدة بعد الترقية"
 pull_db /tmp/io_after
-python3 tools/check_old_db.py after /tmp/io_after/wared.db || exit 1
+python3 tools/check_old_db.py after /tmp/io_after/wared.db
+DBRC=$?
 
-echo "=== ٦) أخطاء قاعدة البيانات في اللوج"
-adb logcat -d 2>/dev/null | grep -c "DatabaseException" | sed 's/^/DB-EXCEPTIONS> /'
+echo "=== ٦) أخطاء قاعدة البيانات في اللوج (من بعد التحديث بس)"
+DBEX=$(adb logcat -d 2>/dev/null | grep -c "DatabaseException")
+echo "IO-AFTER-DBEXCEPTIONS> $DBEX"
 adb logcat -d 2>/dev/null | grep "DatabaseException" | tail -3
 
+echo "IO-AFTER-FOREGROUND> $FG"
+echo "IO-AFTER-UI-SHOP> $SHOPUI"
+if [ $DBRC -eq 0 ] && [ "$FG" = "1" ] && [ "$SHOPUI" = "yes" ] && [ "$DBEX" = "0" ]; then
+  echo "INSTALL-OVER-VERDICT> PASS"
+  echo "INSTALL-OVER-DONE"
+  exit 0
+fi
+echo "INSTALL-OVER-VERDICT> FAIL"
 echo "INSTALL-OVER-DONE"
+exit 1
