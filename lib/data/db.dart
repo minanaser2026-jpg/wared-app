@@ -348,7 +348,7 @@ class Db {
     _db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 17,
+        version: 18,
         singleInstance: false,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
@@ -367,83 +367,45 @@ class Db {
           await ensureApprovalRequests(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
-          if (oldVersion < 3) {
-            for (final t in ['outbox', 'sync_ops', 'sync_state']) {
-              final ddl = _schema.firstWhere((x) => x.contains('CREATE TABLE $t('));
-              await db.execute(ddl);
-            }
-            await _ensureSyncColumns(db);
-          }
-          if (oldVersion < 4) {
-            await _ensureUidColumns(db);
-          }
-          if (oldVersion < 5) {
-            for (final t in ['purchases', 'purchase_lines']) {
-              final ddl = _schema.firstWhere((x) => x.contains('CREATE TABLE $t('));
-              await db.execute(ddl);
-            }
-            await _ensureSyncColumns(db);
-            await _ensureUidColumns(db);
-          }
-          if (oldVersion < 16) {
+          // الجداول اللي اتضافت بعد أول إصدار: بنحاول نعملها كلها كل مرة،
+          // واللي موجود منها بنكمّل عادي.
+          for (final t in [
+            'outbox', 'sync_ops', 'sync_state', 'purchases', 'purchase_lines',
+            'invoice_drafts', 'employees',
+          ]) {
             try {
-              await db.execute(
-                  "ALTER TABLE employees ADD COLUMN member_uid TEXT NOT NULL DEFAULT ''");
+              final ddl = _schema.firstWhere((x) => x.contains('CREATE TABLE $t('));
+              await db.execute(ddl);
             } catch (_) {
-              // العمود موجود
+              // الجدول موجود
             }
           }
-          if (oldVersion < 17) {
-            await _ensureCloudUidColumn(db);
+          try {
+            await db.execute(
+                "ALTER TABLE stores ADD COLUMN store_code TEXT NOT NULL DEFAULT ''");
+          } catch (_) {
+            // العمود موجود
           }
-          if (oldVersion < 6) {
-            await _ensurePrinterColumns(db);
-          }
-          if (oldVersion < 9) {
-            await _ensureDiscountColumns(db);
-          }
-          if (oldVersion < 8) {
-            await _ensureAutoSyncColumn(db);
+
+          // **كل** خطوات الترقية بتتنفذ في كل ترقية، مش مربوطة برقم إصدار.
+          //
+          // ده كان أصل العطل: خطوة زي «ضيف عمود pulled_hlc» كانت مكتوبة جوه
+          // شرط نطاق إصدارات معيّن (oldVersion < 7 مثلاً)، فتليفون وقف عند
+          // إصدار أعلى من كده ما شفهاش أبداً — والعمود فضل ناقص للأبد،
+          // وكل مزامنة بتقع عند UPDATE sync_state. نفس الحكاية مع uid في
+          // audit_log. الدوال دي كلها آمنة التكرار: كل عمود في try/catch،
+          // فتشغيلها كل مرة بيضمن إن القاعدة القديمة بتوصل لنفس شكل الجديدة.
+          await _ensureSyncColumns(db);
+          await _ensureUidColumns(db);
+          await _ensurePrinterColumns(db);
+          await _ensureAutoSyncColumn(db);
           await _ensureCloudUidColumn(db);
-          }
-          if (oldVersion < 7) {
-            // فواتير الشراء بقت بتتزامن — فمحتاجة نفس أعمدة المزامنة والهوية.
-            await _ensureSyncColumns(db);
-            await _ensureUidColumns(db);
-          }
-          if (oldVersion < 12) {
-            await _ensureLineNoteColumn(db);
-          }
-          if (oldVersion < 15) {
-            // طلبات الموافقة: خصم فوق الحد وإرجاع فاتورة.
-            await ensureApprovalRequests(db);
-          }
-          if (oldVersion < 14) {
-            // أساس حسابات الموظفين: أدوار وصلاحيات، أجهزة معتمدة،
-            // كود مبصوم لكل موظف، وتدقيق فيه الموظف والجهاز.
-            await ensureStaffFoundation(db);
-          }
-          if (oldVersion < 13) {
-            // الموردين بقوا جدول بحساب لكل مورد، والمشتريات القديمة بتتربط بالاسم.
-            await _ensureSuppliers(db);
-          }
-          if (oldVersion < 11) {
-            await db.execute(_schema
-                .firstWhere((x) => x.contains('CREATE TABLE invoice_drafts(')));
-          }
-          if (oldVersion < 10) {
-            // فواتير اتسجلت قبل إصلاح اختيار العميل كانت بتحمل رقم عميل صفر،
-            // فرصيد العميل فضل صفر. بنربطها بالعميل اللي اسمه مطابق ووحيد.
-            await relinkOrphanInvoices(db);
-          }
-          if (oldVersion < 2) {
-            await db.execute(_schema.firstWhere((s) => s.contains('CREATE TABLE employees')));
-            try {
-              await db.execute("ALTER TABLE stores ADD COLUMN store_code TEXT NOT NULL DEFAULT ''");
-            } catch (_) {
-              // العمود موجود بالفعل
-            }
-          }
+          await _ensureDiscountColumns(db);
+          await _ensureLineNoteColumn(db);
+          await _ensureSuppliers(db);
+          await ensureStaffFoundation(db);
+          await ensureApprovalRequests(db);
+          await relinkOrphanInvoices(db);
         },
       ),
     );

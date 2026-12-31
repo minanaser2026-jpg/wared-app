@@ -519,6 +519,36 @@ class SyncController extends ChangeNotifier {
     return false;
   }
 
+  /// «البيانات دي بتاعتي أنا»: المحل اللي على الجهاز يبقى مربوط بالحساب
+  /// المسجّل دخوله دلوقتي — من غير أي مسح. البيانات المحلية تفضل زي ما هي،
+  /// وبعد الربط بتترفع على الحساب ده زي أي محل جديد.
+  Future<void> claimShop() async {
+    final u = FirebaseAuth.instance.currentUser;
+    if (u == null) return;
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _bindUid(u.uid);
+      foreignUid = null;
+      configureFirestore();
+      final remote =
+          FirestoreRemote(FirebaseFirestore.instance, u.uid, deviceId: engine.deviceId);
+      await remote.ensureStore(u.uid);
+      engine.remote = remote;
+      status = SyncStatus.ready;
+      _diag('ربط المحل بالحساب: ${u.email}');
+      notifyListeners();
+      unawaited(autoSyncNow());
+    } catch (e) {
+      debugPrint('claimShop failed: $e');
+      error = 'تعذّر ربط المحل بالحساب. جرّب مرة أخرى.';
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   /// المستخدم قرر: الحساب الجديد يبقى حساب المحل على الجهاز ده.
   Future<void> startFresh() async {
     final uid = foreignUid ?? FirebaseAuth.instance.currentUser?.uid;

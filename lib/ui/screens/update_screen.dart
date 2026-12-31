@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../services/updater.dart';
@@ -214,15 +215,12 @@ class _UpdateScreenState extends State<UpdateScreen> {
                           if (info != null && info.isNewer) ...[
                             const SizedBox(height: 12),
                             Text(
-                              'المثبّت عندك: $_installed${_abi == null ? '' : ' · $_abi'}'
-                              ' — الجديد: ${info.version}${_abi == null ? '' : ' · $_abi'}',
+                              'عندك النسخة $_installed — الجديدة ${info.version}',
                               style: ts(12.5, 500, p.ink3),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              Updater.usePatch(info, _installedSha)
-                                  ? 'هننزّل الفرق الصغير ونبنيه من نسختك المثبتة.'
-                                  : 'نسختك المثبتة مش من نفس ملف الفرق المنشور، فهننزّل النسخة الكاملة مرة واحدة — من التحديث اللي بعده هينزل الفرق الصغير.',
+                              'هننزّل التحديث ونثبّته. بياناتك ومحلك ما بيتغيّروش.',
                               style: ts(12.5, 500, p.ink3),
                             ),
                           ],
@@ -246,18 +244,6 @@ class _UpdateScreenState extends State<UpdateScreen> {
                             const SizedBox(height: 12),
                             Text(_error, style: ts(13, 500, p.ink3)),
                           ],
-                          if (_installedSha != null) ...[
-                            const SizedBox(height: 10),
-                            SelectableText(
-                              'بصمة نسختك: ${_installedSha!.substring(0, 16)}…',
-                              style: ts(11.5, 500, p.ink3),
-                            ),
-                            if (info != null && info.patchSha256 != null)
-                              SelectableText(
-                                'بصمة الفرق: ${info.patchSha256!.substring(0, 16)}…',
-                                style: ts(11.5, 500, p.ink3),
-                              ),
-                          ],
                           if (_needsPermission) ...[
                             const SizedBox(height: 12),
                             Text(
@@ -270,8 +256,8 @@ class _UpdateScreenState extends State<UpdateScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // ١ب) سجل التحديث: يتقرأ ويتصوّر من هنا
-                  if (Updater.log.isNotEmpty)
+                  // ١ب) سجل التحديث التقني: للتشخيص بس، ومش بيتعرض للمستخدم.
+                  if (kDebugMode && Updater.log.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                       child: WCard(

@@ -578,6 +578,11 @@ class _SyncScreenState extends State<SyncScreen> {
                           key: const Key('mismatch_original'),
                           onPressed: c.busy ? null : () => c.signOut()),
                       const SizedBox(height: 8),
+                      WBtn('البيانات دي بتاعتي أنا',
+                          key: const Key('mismatch_claim'),
+                          primary: false,
+                          onPressed: c.busy ? null : () => _confirmClaim(p, c)),
+                      const SizedBox(height: 8),
                       WBtn('ابدأ محلاً جديداً بهذا الحساب',
                           key: const Key('mismatch_fresh'),
                           primary: false,
@@ -590,6 +595,46 @@ class _SyncScreenState extends State<SyncScreen> {
           ),
         ),
       );
+
+  /// تأكيد «البيانات دي بتاعتي أنا»: المستخدم يشوف اللي على التلفون واللي
+  /// على الحساب، ويعرف إن مفيش حاجة هتتمسح، وبعدها بس يتم الربط.
+  Future<void> _confirmClaim(Pal p, SyncController c) async {
+    await c.loadBootstrapRows();
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('البيانات دي بتاعتي أنا', style: ts(17, 700, p.ink)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('اللي على التلفون:', style: ts(13.5, 500, p.ink2, height: 1.7)),
+            const SizedBox(height: 6),
+            Text('${iso(c.localInvoices)} فاتورة، ${iso(c.localItems)} صنف، '
+                '${iso(c.localCustomers)} عميل', style: ts(14, 700, p.ink)),
+            const SizedBox(height: 10),
+            Text('هيتربط بالحساب ${c.email ?? ''} ويرتفع عليه. '
+                'مفيش حاجة هتتمسح من التلفون، ومفيش حاجة هتتمسح من السحابة.',
+                style: ts(13, 500, p.ink2, height: 1.8)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const Key('mismatch_claim_cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('رجوع', style: ts(14, 600, p.ink2)),
+          ),
+          TextButton(
+            key: const Key('mismatch_claim_ok'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('اربط المحل بالحساب', style: ts(14, 700, p.acc)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await c.claimShop();
+  }
 
   /// تأكيد صريح قبل بدء محل جديد: المستخدم يشوف بالظبط إيه اللي هيتمسح.
   Future<void> _confirmFresh(Pal p, SyncController c) async {
