@@ -170,9 +170,18 @@ class Repo {
   }
 
   Future<void> saveStore(Store s) async {
-    await db.update('stores', s.toMap(), where: 'id = ?', whereArgs: [s.id]);
+    // الربط بحساب السحابة شأن الجهاز: بنقراه قبل الكتابة، وحفظ الإعدادات
+    // ما بيغيّروش أبداً.
+    final boundRows = await db.query('stores',
+        columns: ['cloud_uid'], where: 'id = ?', whereArgs: [store.id], limit: 1);
+    final boundUid = boundRows.isEmpty ? '' : (boundRows.first['cloud_uid'] as String? ?? '');
+    final map = s.toMap()..remove('cloud_uid');
+    await db.update('stores', map, where: 'id = ?', whereArgs: [s.id]);
     // إعدادات المحل لازم تسافر: من غيرها جهاز الكاشير بيعرض اسم وعملة وضريبة
     // غير اللي عند صاحب المحل. أكواد الدخول (pin) مابتنسافرش.
+    // مستند المحل بيتكتب من جهاز صاحب المحل بس. جهاز مدير أو كاشير ما
+    // بيسجّلش العملية من الأصل، فمفيش عملية تترفض على السيرفر وتوقف الطابور.
+    final ownerDevice = sync != null && boundUid.isNotEmpty && boundUid == sync!.actorUid;
     final uid = await uidFor('stores', s.id);
     final payload = s.toMap()
       // ربط الجهاز بحساب سحابي شأن الجهاز نفسه: مايسافرش لأجهزة تانية.
@@ -181,13 +190,15 @@ class Repo {
       ..remove('owner_pin_salt')
       ..remove('owner_pin_attempts')
       ..remove('owner_pin_locked_until');
-    await sync?.record(
-      deviceId: sync!.deviceId,
-      kind: 'op',
-      tbl: 'stores',
-      rowId: uid,
-      payload: {...payload, 'handler': 'store.save', 'uid': uid},
-    );
+    if (ownerDevice) {
+      await sync!.record(
+        deviceId: sync!.deviceId,
+        kind: 'op',
+        tbl: 'stores',
+        rowId: uid,
+        payload: {...payload, 'handler': 'store.save', 'uid': uid},
+      );
+    }
   }
 
   /// هوية عالمية للصف: `<deviceId>-<table>-<id>`. بتتولد مرة واحدة وبتفضل ثابتة.

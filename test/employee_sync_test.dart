@@ -28,6 +28,9 @@ Future<Device> device(String id, SyncRemote remote) async {
       db: db, remote: remote, outbox: Outbox(db), hlc: Hlc(0), handlers: defaultHandlers());
   final store = await Repo.loadStore(db);
   final repo = Repo(db, store)..sync = engine;
+  // جهاز الاختبار بيمثل جهاز صاحب المحل: مربوط بحسابه، فبيزامن إعدادات المحل.
+  engine.actorUid = id;
+  await db.update('stores', {'cloud_uid': id});
   return Device(id, db, engine, repo);
 }
 

@@ -4,7 +4,11 @@ import 'snapshot.dart';
 /// الواجهة اللي أي مزوّد سحابي لازم ينفّذها (سوبابيز، أو وهمي في الاختبارات).
 abstract class SyncRemote {
   /// دفع العمليات. لازم تكون idempotent: نفس الـop_id ما يتطبقش مرتين.
-  Future<void> pushOps(List<SyncOp> ops);
+  ///
+  /// بترجّع معرّفات العمليات اللي **اتقبلت فعلاً**. ده اللي بيخلي عملية واحدة
+  /// مرفوضة (صلاحية أو بيانات) ما توقفش الطابور كله: الباقي بيتعلّم مرفوع،
+  /// والمرفوضة تفضل معلّقة لحد ما تتصلح أو تتشال.
+  Future<Set<String>> pushOps(List<SyncOp> ops);
 
   /// سحب العمليات الأحدث من نقطة معينة.
   /// المؤشر مركّب (hlc + op_id) لأن جهازين ممكن يطلعوا نفس الـhlc.
@@ -32,7 +36,8 @@ class InMemoryRemote implements SyncRemote {
   int duplicateAttempts = 0;
 
   @override
-  Future<void> pushOps(List<SyncOp> ops) async {
+  Future<Set<String>> pushOps(List<SyncOp> ops) async {
+    final accepted = <String>{};
     for (final op in ops) {
       if (_seen.contains(op.opId)) {
         duplicateAttempts++;
@@ -40,8 +45,10 @@ class InMemoryRemote implements SyncRemote {
       }
       _seen.add(op.opId);
       log.add(op);
+      accepted.add(op.opId);
     }
     log.sort((a, b) => a.hlc.compareTo(b.hlc));
+    return accepted;
   }
 
   /// snapshot محاكى: watermark + صفوف كل جدول.
@@ -83,7 +90,7 @@ class RemotePausedException implements Exception {
 /// محفوظة في الـoutbox على الجهاز — فمفيش تعديل بيضيع.
 class NotConfiguredRemote implements SyncRemote {
   @override
-  Future<void> pushOps(List<SyncOp> ops) async {}
+  Future<Set<String>> pushOps(List<SyncOp> ops) async => <String>{};
 
   @override
   Future<SnapshotInfo?> snapshotInfo() async => null;

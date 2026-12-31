@@ -90,8 +90,14 @@ service cloud.firestore {
     }
 
     // الجداول اللي بتتقبل صلاحيتين: البيع بيخصم مخزون فمحتاج stock.edit كمان.
+    //
+    // audit_log استثناء مقصود: كل عملية بيع أو دفع أو تعديل بتكتب صف تدقيق،
+    // فلو ربطناها بصلاحية كان أي كاشير هيولّد عملية مرفوضة، والـbatch بيسقط
+    // كله والمزامنة تقف عند الجهاز ده للأبد. التدقيق **إضافة بس** ومربوط
+    // بصاحب الحساب نفسه (actor_uid تحت)، فالعضوية + الجهاز كفاية.
     function tblAllowed(storeId, tbl) {
-      return hasPerm(storeId, permForTbl(tbl))
+      return (tbl == 'audit_log' && isMember(storeId))
+        || hasPerm(storeId, permForTbl(tbl))
         || ((tbl == 'items' || tbl == 'stock_moves') && hasPerm(storeId, 'invoice.create'));
     }
 
@@ -216,7 +222,10 @@ service cloud.firestore {
         allow read: if canRead(storeId);
         // العملية بتحمل tbl: لازم صلاحية الجدول ده تحديدًا، مش مجرد عضوية.
         allow create, update: if (isOwnerRole(storeId) || isMember(storeId)) && hasDevice()
-          && tblAllowed(storeId, request.resource.data.get('tbl', ''));
+          && tblAllowed(storeId, request.resource.data.get('tbl', ''))
+          // صف التدقيق لازم يقول مين كتبه، والمكتوب لازم يكون صاحب الحساب نفسه
+          && (request.resource.data.get('tbl', '') != 'audit_log'
+              || request.resource.data.get('actor_uid', '') == request.auth.uid);
         allow delete: if canDelete(storeId);
       }
     }

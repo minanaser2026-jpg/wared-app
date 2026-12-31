@@ -14,6 +14,11 @@ class SyncOp {
   final int hlc;
   final String createdAt;
 
+  /// مين كتب العملية (uid الحساب). بيتحط في مستند العملية على السيرفر عشان
+  /// القواعد تتأكد إن صف التدقيق مكتوب بصاحب الحساب نفسه. **مش** جزء من
+  /// الـpayload: الـpayload بيتطبق كصف عند الجهاز التاني، والحقل ده للمصادقة بس.
+  final String actorUid;
+
   const SyncOp({
     required this.opId,
     required this.deviceId,
@@ -23,7 +28,22 @@ class SyncOp {
     required this.payload,
     required this.hlc,
     required this.createdAt,
+    this.actorUid = '',
   });
+
+  /// نسخة من العملية بهوية الكاتب الحالية. الهوية بتتحط وقت الرفع مش وقت
+  /// الحفظ: العملية ممكن تتكتب والتطبيق مش مسجّل دخول، والمهم مين رفعها.
+  SyncOp withActor(String uid) => SyncOp(
+        opId: opId,
+        deviceId: deviceId,
+        kind: kind,
+        tbl: tbl,
+        rowId: rowId,
+        payload: payload,
+        hlc: hlc,
+        createdAt: createdAt,
+        actorUid: uid,
+      );
 
   Map<String, dynamic> toJson() => {
         'op_id': opId,
@@ -34,6 +54,7 @@ class SyncOp {
         'payload': payload,
         'hlc': hlc,
         'created_at': createdAt,
+        'actor_uid': actorUid,
       };
 
   static SyncOp fromJson(Map<String, dynamic> j) => SyncOp(
@@ -47,6 +68,7 @@ class SyncOp {
             : (j['payload'] as Map).cast<String, dynamic>(),
         hlc: (j['hlc'] as num).toInt(),
         createdAt: j['created_at'] as String,
+        actorUid: (j['actor_uid'] as String?) ?? '',
       );
 
   @override

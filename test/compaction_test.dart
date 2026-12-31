@@ -234,7 +234,7 @@ void syncServiceTests() {
 
 class _BrokenRemote implements SyncRemote {
   @override
-  Future<void> pushOps(List<SyncOp> ops) async => throw StateError('مفيش نت');
+  Future<Set<String>> pushOps(List<SyncOp> ops) async => throw StateError('مفيش نت');
   @override
   Future<List<SyncOp>> pullOps(int sinceHlc, String sinceOpId, {int limit = 500}) async =>
       throw StateError('مفيش نت');
