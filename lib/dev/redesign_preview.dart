@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'rd/rd_kit.dart';
 import 'rd/rd_batch1.dart';
+import 'rd/rd_batch2.dart';
 
 /// معاينات التصميم الجديد — مدخل تجريبي فقط، مش بيتشحن في التطبيق.
 /// --dart-define=RD_SCHOOL=A  (أ) أو B (ب)
@@ -23,6 +24,11 @@ final List<RdScreenDef> rdScreens = <RdScreenDef>[
   RdScreenDef('join_shop', 'الانضمام لمحل', rdJoinShop),
   RdScreenDef('employee_session', 'مين بيبيع؟', rdEmployeeSession),
   RdScreenDef('admin_gate', 'لوحة الإدارة — البوابة', rdAdminGate),
+  RdScreenDef('home_a', 'الرئيسية — المدرسة (أ)', rdHomeA),
+  RdScreenDef('home_b', 'الرئيسية — المدرسة (ب)', rdHomeB),
+  RdScreenDef('invoices', 'الفواتير', rdInvoices),
+  RdScreenDef('items', 'الأصناف', rdItems),
+  RdScreenDef('reports', 'التقارير', rdReports),
 ];
 
 void main() {
