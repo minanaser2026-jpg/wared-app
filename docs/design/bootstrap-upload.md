@@ -70,3 +70,35 @@
 - السحابة فيها كل صف بالظبط مرة واحدة.
 - الصفوف المحلية بقت متعلّمة كـ synced.
 - تشغيل الرفع تاني مابيزودش ولا مستند.
+
+## مفاتيح الـpayload لكل كيان (منقولة من مسار الحفظ في repo.dart)
+
+- `store.save`: كل أعمدة `stores` ما عدا `cloud_uid`, `owner_pin_hash`,
+  `owner_pin_salt`, `owner_pin_attempts`, `owner_pin_locked_until`؛ زائد
+  `handler`, `uid`.
+- `invoice.issue`: `handler`, `uid`, `series`, `seq`, `customer_uid`,
+  `customer_id`, `discount`, `discount_type`, `discount_value`,
+  `customer_name`, `issued_at`, `subtotal`, `tax`, `total`, `tax_rate`,
+  `tax_inclusive`, `paid`, `status`, `payment_method`, `lines[]`
+  (`item_uid`, `item_id`, `name`, `qty`, `unit_price`, `line_total`).
+  ملاحظة: `discount*` و`series` مش مخزّنين في جدول `invoices`، فالرفع الأول
+  بيبعت `0` / سلسلة الجهاز، والإجمالي هو الحكم.
+- `payment.record`: `handler`, `uid`, `customer_uid`, `invoice_uid`,
+  `customer_id`, `invoice_id`, `amount`, `method`, `paid_at`.
+- `stock.move`: `handler`, `item_uid`, `item_id`, `delta`, `reason`, `note`
+  (والـ`rowId` = `<itemUid>-<at>`).
+- `expense.save`: `handler`, `uid`, `category`, `amount`, `paid_at`, `method`,
+  `note`.
+- `shift.start`: `handler`, `uid`, `opened_at`, `opening_cash`, `cashier`, `note`.
+- `shift.close`: `handler`, `uid`, `closed_at`, `counted_cash`, `expected_cash`.
+- `purchase.save`: `handler`, `uid`, `supplier`, `at`, `total`, `paid`,
+  `method`, `note`, `lines[]` (`item_uid`, `name`, `qty`, `unit_cost`).
+- `items` / `customers` / `suppliers`: kind `upsert`، والـpayload هو الصف نفسه
+  (بنفس أعمدة الجدول) — بيتطبّق كصف عند الطرف التاني.
+
+## حاجات لازم تتأكد قبل الإصدار
+
+- `invoice.issue` بقى بيقرا `issued_at` من الـpayload (commit b8835ae) — الرفع
+  الأول بيعتمد عليه وإلا كل الفواتير بتاخد تاريخ النهاردة.
+- أي جدول فيه `deleted_at` مش NULL لازم يتبعت `delete` بدل `upsert`، وإلا
+  الصفوف الممسوحة ترجع في السحابة.
