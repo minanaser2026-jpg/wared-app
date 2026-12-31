@@ -13,9 +13,11 @@ void main() {
   Map<String, dynamic> manifest() =>
       jsonDecode(File('docs/update.json').readAsStringSync()) as Map<String, dynamic>;
 
-  UpdateInfo infoFor(String abi) => UpdateInfo.fromJson(
+  // النسخة المثبتة بتتحدد من الفرق اللي بنجرّبه — الملف بيتغيّر مع كل إصدار،
+  // فالثابت هنا كان بيخلي الاختبار يعتمد على شكل الملف في يوم معيّن.
+  UpdateInfo infoFor(String abi, {String installed = '1.0.29'}) => UpdateInfo.fromJson(
         manifest(),
-        installedVersion: '1.0.29',
+        installedVersion: installed,
         abi: abi,
       );
 
@@ -48,7 +50,7 @@ void main() {
       if (found != null) break;
     }
     expect(found, isNotNull, reason: 'لازم يكون فيه فرق منشور واحد على الأقل');
-    final info = infoFor(found!.value as String);
+    final info = infoFor(found!.value as String, installed: found.key);
     expect(info.hasPatch, isTrue);
     expect(Updater.usePatch(info, info.patchFromSha256!), isTrue,
         reason: 'بصمة المثبت = بصمة المصدر، فالفرق هو الصح');
