@@ -26,6 +26,10 @@ Future<Dev> dev(String id, SyncRemote remote) async {
     ..deviceId = id
     ..series = id.toUpperCase();
   final repo = Repo(db, store)..sync = engine;
+  // جهاز الاختبار = جهاز صاحب المحل: مربوط بحسابه.
+  engine.actorUid = 'owner';
+  await db.update('stores', {'cloud_uid': 'owner'});
+
   return Dev(db, repo, engine);
 }
 

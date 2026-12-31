@@ -93,8 +93,10 @@ void main() {
     ));
     final ops = await Outbox(db).pending();
     final audit = ops.firstWhere((o) => o.tbl == 'audit_log');
-    expect(audit.payload['actor_uid'], 'uid-cashier-7',
+    expect(audit.actorUid, 'uid-cashier-7',
         reason: 'من غيرها السيرفر مش عارف مين كتب الصف');
+    expect(audit.payload.containsKey('actor_uid'), isFalse,
+        reason: 'الحقل ده للمصادقة، مش بيتطبق كعمود عند الجهاز التاني');
     // والاسم المعروض يفضل موجود للعرض بس
     expect(audit.payload['actor'], isA<String>());
     expect(remote.log, isEmpty);

@@ -1537,7 +1537,7 @@ class Repo {
       tbl: 'audit_log',
       rowId: uid,
       tx: tx,
-      payload: {...rows.first, 'id': id, 'uid': uid, 'actor_uid': sync!.actorUid},
+      payload: {...rows.first, 'id': id, 'uid': uid},
     );
   }
 }

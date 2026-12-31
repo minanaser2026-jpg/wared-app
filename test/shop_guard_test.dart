@@ -37,6 +37,10 @@ void main() {
       hlc: Hlc(1),
     )..deviceId = 'dev-a';
     final repo = Repo(db, store)..sync = engine;
+  // جهاز الاختبار = جهاز صاحب المحل: مربوط بحسابه.
+  engine.actorUid = 'owner';
+  await db.update('stores', {'cloud_uid': 'owner'});
+
     await repo.saveStore(store);
     final ops = await db.query('outbox');
     expect(ops.isNotEmpty, true, reason: 'الحفظ بيتسجل في الطابور');

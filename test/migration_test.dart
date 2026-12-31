@@ -58,6 +58,10 @@ void main() {
         db: db, remote: remote, outbox: Outbox(db), hlc: Hlc(0), handlers: defaultHandlers())
       ..deviceId = 'a';
     final repo = Repo(db, store)..sync = engine;
+  // جهاز الاختبار = جهاز صاحب المحل: مربوط بحسابه.
+  engine.actorUid = 'owner';
+  await db.update('stores', {'cloud_uid': 'owner'});
+
 
     final itemId = await repo.saveItem(Item(id: 0, name: 'صنف', sellPrice: 1000, stock: 5, unit: 'قطعة'));
     final inv = await repo.createInvoice(InvoiceDraft(

@@ -17,8 +17,8 @@ void main() {
   });
 
   test('صف التدقيق لازم يقول مين كتبه، والمكتوب يكون صاحب الحساب', () {
-    expect(rules.contains("get('payload', {}).get('actor_uid', '')"), isTrue,
-        reason: 'الـpayload لازم يتفحص على actor_uid');
+    expect(rules.contains("get('actor_uid', '')"), isTrue,
+        reason: 'مستند العملية لازم يتفحص على actor_uid');
     expect(rules.contains('== request.auth.uid'), isTrue);
   });
 

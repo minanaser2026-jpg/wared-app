@@ -243,6 +243,7 @@ class SyncEngine {
       payload: payload,
       hlc: hlc.value,
       createdAt: DateTime.now().toIso8601String(),
+      actorUid: actorUid,
     );
     final target = tx ?? db;
     await target.insert(
