@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app.dart';
@@ -289,6 +290,43 @@ class _SyncScreenState extends State<SyncScreen> {
                 child: WNote(
                     icon: 'cloud_off',
                     text: '${c.lastAutoError!} سنحاول مرة أخرى تلقائيًا عند رجوع الاتصال.'),
+              ),
+            if (c.diag.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: WCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          WSym('receipt_long', size: 18, color: p.ink2),
+                          const SizedBox(width: 8),
+                          Text('آخر خطوات المزامنة', style: ts(13.5, 700, p.ink)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      for (final line in c.diag.reversed.take(5))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(line,
+                              style: ts(11.5, 500, p.ink2, height: 1.5)),
+                        ),
+                      const SizedBox(height: 6),
+                      WBtn('انسخ السجل',
+                          key: const Key('sync_diag_copy'),
+                          primary: false,
+                          icon: 'content_copy',
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: c.diagText));
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('تم نسخ السجل')),
+                            );
+                          }),
+                    ],
+                  ),
+                ),
               ),
             const SizedBox(height: 22),
             Padding(

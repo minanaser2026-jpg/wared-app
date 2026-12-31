@@ -41,6 +41,21 @@ class SyncController extends ChangeNotifier {
   String? notice;
   int pending = 0;
 
+  /// سجل قصير لآخر خطوات المزامنة — بيتعرض للمستخدم عشان نعرف بالظبط فين وقفت.
+  final List<String> diag = <String>[];
+
+  void _diag(String line) {
+    final n = DateTime.now();
+    final t = '${n.hour.toString().padLeft(2, '0')}:'
+        '${n.minute.toString().padLeft(2, '0')}:'
+        '${n.second.toString().padLeft(2, '0')}';
+    diag.add('$t $line');
+    if (diag.length > 40) diag.removeAt(0);
+  }
+
+  /// السجل كنص واحد — للنسخ والمشاركة.
+  String get diagText => diag.join('\n');
+
   /// عدد الصفوف المحلية — بيتعرض للمستخدم قبل ما يقرر يرفع بياناته.
   int localInvoices = 0;
   int localItems = 0;
@@ -117,6 +132,7 @@ class SyncController extends ChangeNotifier {
       unawaited(autoSyncNow());
     } catch (e) {
       debugPrint('restoreSession failed: $e');
+      _diag('استرجاع الجلسة فشل: $e');
     }
   }
 
@@ -225,6 +241,7 @@ class SyncController extends ChangeNotifier {
       final left = await engine.outbox.pendingCount();
       debugPrint('AUTO-SYNC ok pushed=${run.sync.pushed} applied=${run.sync.applied} '
           'pulledRaw=${run.sync.pulled} pending=$left');
+      _diag('مزامنة: رفع ${run.sync.pushed} · نزّل ${run.sync.applied} · معلّق $left');
       await _refreshPending();
       notifyListeners();
       // إشعار صغير بس لو المزامنة حرّكت حاجة فعلًا — مفيش حاجة = صامت خالص.
@@ -234,6 +251,7 @@ class SyncController extends ChangeNotifier {
     } catch (e) {
       debugPrint('AUTO-SYNC failed: $e');
       lastAutoError = _plainFailure(e);
+      _diag('فشل: ${_plainFailure(e)} | التفاصيل: $e');
       await _refreshPending();
       // نحاول تاني بعد شوية لحد ما النت يرجع (المراقبة كمان بتلقط الرجوع)
       _retry?.cancel();
@@ -335,6 +353,7 @@ class SyncController extends ChangeNotifier {
         bootstrapTotal = t;
         notifyListeners();
       });
+      _diag('رفع أول: $done عملية');
       bootstrapMessage = done == 0
           ? 'مفيش حاجة جديدة تترفع — كل بياناتك مرفوعة.'
           : 'تم رفع $done عملية. بياناتك بقت على السحابة.';
@@ -344,6 +363,7 @@ class SyncController extends ChangeNotifier {
       // أوقفنا الرفع، والباقي لسه في الطابور — مفيش عملية اتعلّمت وهي ما وصلتش.
       bootstrapMessage =
           'وقف الرفع عند $bootstrapDone من $bootstrapTotal. الباقي محفوظ وهنكمّل من عنده.';
+      _diag('رفع أول وقف عند $bootstrapDone من $bootstrapTotal: $e');
       debugPrint('bootstrap failed: $e');
     } finally {
       bootstrapping = false;
@@ -526,6 +546,7 @@ class SyncController extends ChangeNotifier {
 
   Future<void> _afterSignIn(User user) async {
     configureFirestore();
+    _diag('دخول: ${user.email}');
     if (!await _accountGuard(user.uid)) {
       email = user.email;
       emailVerified = user.emailVerified;
@@ -539,6 +560,7 @@ class SyncController extends ChangeNotifier {
     await remote.ensureStore(storeId);
     engine.remote = remote;
     status = SyncStatus.ready;
+    _diag('المحل جاهز على الحساب');
     await refresh();
     // أول مزامنة بعد الدخول على طول — الحساب ده بقى فيه سحابة.
     unawaited(autoSyncNow());
