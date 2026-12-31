@@ -58,8 +58,15 @@ class BootstrapUpload {
       final orderCol = entry.value;
       final rows = await db.query(table, orderBy: '$orderCol ASC, id ASC');
       for (final row in rows) {
-        final uid = (row['uid'] as String?) ?? '';
-        if (uid.isEmpty) continue; // صف قديم من غير هوية — مساره الحفظ العادي
+        var uid = (row['uid'] as String?) ?? '';
+        if (uid.isEmpty) {
+          // صف قديم من قبل ما الهوية تتعمل: بنولّدها بنفس قاعدة `uidFor`
+          // ونكتبها في الصف، عشان يتزامن زي أي صف تاني ومايتسابش بره الرفع.
+          final id = (row['id'] as num?)?.toInt();
+          if (id == null) continue;
+          uid = '${engine.deviceId}-$table-$id';
+          await db.update(table, {'uid': uid}, where: 'id = ?', whereArgs: [id]);
+        }
         final deleted = row['deleted_at'] != null;
         String kind;
         Map<String, dynamic> payload;
