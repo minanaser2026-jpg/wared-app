@@ -66,6 +66,38 @@ void main() {
             id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_id INTEGER NOT NULL,
             item_id INTEGER NOT NULL, name TEXT NOT NULL, qty REAL NOT NULL,
             unit_price INTEGER NOT NULL, line_total INTEGER NOT NULL)''');
+          await db.execute('''CREATE TABLE stock_moves(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            item_id INTEGER NOT NULL, delta REAL NOT NULL, reason TEXT NOT NULL,
+            ref_id INTEGER, at TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')''');
+          await db.execute('''CREATE TABLE payments(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            customer_id INTEGER NOT NULL, invoice_id INTEGER, amount INTEGER NOT NULL,
+            method TEXT NOT NULL DEFAULT 'cash', paid_at TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '')''');
+          await db.execute('''CREATE TABLE expenses(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            category TEXT NOT NULL, amount INTEGER NOT NULL, paid_at TEXT NOT NULL,
+            method TEXT NOT NULL DEFAULT 'cash', note TEXT NOT NULL DEFAULT '')''');
+          await db.execute('''CREATE TABLE shifts(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            opened_at TEXT NOT NULL, closed_at TEXT, opening_cash INTEGER NOT NULL DEFAULT 0,
+            counted_cash INTEGER, expected_cash INTEGER NOT NULL DEFAULT 0,
+            cashier TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '')''');
+          await db.execute('''CREATE TABLE suppliers(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+            opening_balance INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
+            deleted_at TEXT)''');
+          await db.execute('''CREATE TABLE purchases(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            supplier TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, total INTEGER NOT NULL DEFAULT 0,
+            paid INTEGER NOT NULL DEFAULT 0, method TEXT NOT NULL DEFAULT 'cash',
+            note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, deleted_at TEXT)''');
+          await db.execute('''CREATE TABLE purchase_lines(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, purchase_id INTEGER NOT NULL,
+            item_id INTEGER, name TEXT NOT NULL, qty REAL NOT NULL,
+            unit_cost INTEGER NOT NULL)''');
           await db.execute('''CREATE TABLE outbox(
             op_id TEXT PRIMARY KEY, device_id TEXT NOT NULL DEFAULT '',
             kind TEXT NOT NULL DEFAULT '', tbl TEXT NOT NULL DEFAULT '',
