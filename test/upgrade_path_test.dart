@@ -43,6 +43,29 @@ void main() {
             id INTEGER PRIMARY KEY, device_id TEXT NOT NULL DEFAULT '',
             device_series TEXT NOT NULL DEFAULT '', last_hlc INTEGER NOT NULL DEFAULT 0,
             last_sync_at TEXT NOT NULL DEFAULT '')''');
+          await db.execute('''CREATE TABLE customers(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, deleted_at TEXT)''');
+          await db.execute('''CREATE TABLE items(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            name TEXT NOT NULL, unit TEXT NOT NULL DEFAULT 'قطعة',
+            sell_price INTEGER NOT NULL DEFAULT 0, buy_price INTEGER NOT NULL DEFAULT 0,
+            stock REAL NOT NULL DEFAULT 0, low_stock REAL NOT NULL DEFAULT 0,
+            barcode TEXT NOT NULL DEFAULT '', image_path TEXT,
+            created_at TEXT NOT NULL, deleted_at TEXT)''');
+          await db.execute('''CREATE TABLE invoices(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL DEFAULT 1,
+            seq INTEGER NOT NULL, customer_id INTEGER, customer_name TEXT NOT NULL DEFAULT 'عميل نقدي',
+            issued_at TEXT NOT NULL, subtotal INTEGER NOT NULL DEFAULT 0, tax INTEGER NOT NULL DEFAULT 0,
+            total INTEGER NOT NULL DEFAULT 0, tax_rate REAL NOT NULL DEFAULT 0.14,
+            tax_inclusive INTEGER NOT NULL DEFAULT 1, paid INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'paid', payment_method TEXT NOT NULL DEFAULT 'cash',
+            note TEXT NOT NULL DEFAULT '', qr TEXT NOT NULL DEFAULT '', returned_at TEXT)''');
+          await db.execute('''CREATE TABLE invoice_lines(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_id INTEGER NOT NULL,
+            item_id INTEGER NOT NULL, name TEXT NOT NULL, qty REAL NOT NULL,
+            unit_price INTEGER NOT NULL, line_total INTEGER NOT NULL)''');
           await db.execute('''CREATE TABLE outbox(
             op_id TEXT PRIMARY KEY, device_id TEXT NOT NULL DEFAULT '',
             kind TEXT NOT NULL DEFAULT '', tbl TEXT NOT NULL DEFAULT '',
