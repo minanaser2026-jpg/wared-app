@@ -79,11 +79,14 @@ void main() {
 
   test('فرق من غير بصمة مصدر مايتاخدش أبدًا', () {
     final m = manifest();
-    final p = ((m['patches'] as Map)['1.0.29'] as Map).cast<String, dynamic>();
+    final patches = (m['patches'] as Map).cast<String, dynamic>();
+    expect(patches, isNotEmpty, reason: 'لازم يكون فيه فرق منشور واحد على الأقل');
+    final ver = patches.keys.first;
+    final p = (patches[ver] as Map).cast<String, dynamic>();
     final abi = p.keys.first;
     final patched = jsonDecode(jsonEncode(m)) as Map<String, dynamic>;
-    ((patched['patches'] as Map)['1.0.29'] as Map).remove('from_sha256');
-    final info = UpdateInfo.fromJson(patched, installedVersion: '1.0.29', abi: abi);
+    ((patched['patches'] as Map)[ver] as Map).remove('from_sha256');
+    final info = UpdateInfo.fromJson(patched, installedVersion: ver, abi: abi);
     expect(Updater.usePatch(info, 'a' * 64), isFalse);
   });
 
