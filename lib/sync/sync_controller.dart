@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/disposable_email.dart';
+import '../services/auth_mailer.dart';
 import 'bootstrap.dart';
 import 'engine.dart';
 import 'firestore_remote.dart';
@@ -597,7 +598,16 @@ class SyncController extends ChangeNotifier {
         emailVerified = true;
         return true;
       }
-      await u.sendEmailVerification();
+      // رسالتنا العربي الأول، ولو مش متظبطة أو وقعت: رسالة فايربيز نفسها.
+      final how = await AuthMailer.sendWithFallback(u, mode: 'verify');
+      if (how == 'none') {
+        if (!quiet) {
+          error = 'تعذّر إرسال رسالة التأكيد. جرّب مرة أخرى.';
+          notifyListeners();
+        }
+        return false;
+      }
+      _diag('تأكيد الإيميل: ${how == 'ours' ? 'رسالتنا' : 'رسالة فايربيز'}');
       emailVerified = u.emailVerified;
       if (!quiet) notice = 'بعتنالك رسالة تأكيد على ${u.email} — افتحها واضغط اللينك';
       notifyListeners();
