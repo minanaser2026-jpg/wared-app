@@ -39,6 +39,11 @@ class SyncController extends ChangeNotifier {
   bool emailVerified = false;
   String? notice;
   int pending = 0;
+
+  /// عدد الصفوف المحلية — بيتعرض للمستخدم قبل ما يقرر يرفع بياناته.
+  int localInvoices = 0;
+  int localItems = 0;
+  int localCustomers = 0;
   int pushed = 0;
   int pulled = 0;
   bool busy = false;
@@ -242,8 +247,21 @@ class SyncController extends ChangeNotifier {
   Future<void> _refreshPending() async {
     try {
       pending = await engine.outbox.pendingCount();
+      localInvoices = await _countRows('invoices');
+      localItems = await _countRows('items');
+      localCustomers = await _countRows('customers');
       notifyListeners();
     } catch (_) {}
+  }
+
+  /// عدّ صفوف محلية — بيتعرض للمستخدم قبل أي رفع عشان يعرف حجم بياناته.
+  Future<int> _countRows(String table) async {
+    try {
+      final r = await engine.db.rawQuery('SELECT COUNT(*) AS n FROM $table');
+      return (r.isEmpty ? 0 : (r.first['n'] as num?)?.toInt()) ?? 0;
+    } catch (_) {
+      return 0;
+    }
   }
 
   Future<void> refresh() async {

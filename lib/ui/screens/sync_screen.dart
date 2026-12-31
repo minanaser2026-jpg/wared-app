@@ -250,6 +250,14 @@ class _SyncScreenState extends State<SyncScreen> {
                   : WBtn('زامن الآن',
                       key: const Key('sync_now'), onPressed: () => c.syncNow()),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: WNote(
+                  icon: 'info',
+                  text: 'على هذا الجهاز: ${c.localInvoices} فاتورة · '
+                      '${c.localItems} صنف · ${c.localCustomers} عميل — '
+                      'وفي انتظار الرفع ${c.pending} عملية.'),
+            ),
             if (c.lastAutoError != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),

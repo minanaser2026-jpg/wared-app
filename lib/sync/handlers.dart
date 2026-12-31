@@ -80,7 +80,9 @@ Future<void> Function(Database, SyncOp) invoiceIssue([SyncEngine? engine]) {
       'seq': seq,
       'customer_id': p['customer_id'],
       'customer_name': p['customer_name'] ?? 'عميل نقدي',
-      'issued_at': op.createdAt,
+      // تاريخ الفاتورة الأصلي لو العملية شايلاه (الرفع الأول بيشيله)،
+      // وإلا وقت العملية نفسها — نفس سلوك كل العمليات القديمة بالظبط.
+      'issued_at': (p['issued_at'] as String?) ?? op.createdAt,
       'subtotal': p['subtotal'] ?? 0,
       'tax': p['tax'] ?? 0,
       'total': p['total'] ?? 0,
