@@ -163,7 +163,24 @@ void main() {
       debugPrint('UPGRADE-INVOICE-SAVE> FAILED $e');
     }
 
-    // ٥) حارس المحل لازم يكون فيه اختيار تالت يقدر يخرج بيه المستخدم.
+    // ٥) مزامنة حقيقية على نفس القاعدة المترقّية: حساب جديد ثم مزامنة كاملة.
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final mail = 'upg.$stamp@waredproof.com';
+    try {
+      final created = await state.sync.signUp(mail, 'Wared!2026probe');
+      debugPrint('UPGRADE-SIGNUP> $created');
+      await t.pump(const Duration(seconds: 3));
+      await state.sync.syncNow();
+      await t.pump(const Duration(seconds: 2));
+      debugPrint('UPGRADE-SYNC-OUTCOME> ${state.sync.outcome}');
+      debugPrint('UPGRADE-SYNC-MESSAGE> ${state.sync.failureMessage ?? '(none)'}');
+      debugPrint('UPGRADE-SYNC-RAW> ${state.sync.lastFailureRaw.isEmpty ? '(none)' : state.sync.lastFailureRaw}');
+      debugPrint('UPGRADE-SYNC-PUSHED> ${state.sync.pushed} PULLED> ${state.sync.pulled}');
+    } catch (e) {
+      debugPrint('UPGRADE-SYNC-FAILED> $e');
+    }
+
+    // ٦) حارس المحل لازم يكون فيه اختيار تالت يقدر يخرج بيه المستخدم.
     debugPrint('UPGRADE-GUARD-CLAIM> ${state.sync.claimShop is Function}');
     debugPrint('UPGRADE-DONE');
     app.walkSemantics?.dispose();
