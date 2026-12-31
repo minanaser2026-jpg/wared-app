@@ -31,6 +31,20 @@ class SyncOp {
     this.actorUid = '',
   });
 
+  /// نسخة من العملية بهوية الكاتب الحالية. الهوية بتتحط وقت الرفع مش وقت
+  /// الحفظ: العملية ممكن تتكتب والتطبيق مش مسجّل دخول، والمهم مين رفعها.
+  SyncOp withActor(String uid) => SyncOp(
+        opId: opId,
+        deviceId: deviceId,
+        kind: kind,
+        tbl: tbl,
+        rowId: rowId,
+        payload: payload,
+        hlc: hlc,
+        createdAt: createdAt,
+        actorUid: uid,
+      );
+
   Map<String, dynamic> toJson() => {
         'op_id': opId,
         'device_id': deviceId,

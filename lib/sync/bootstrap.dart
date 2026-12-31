@@ -173,7 +173,8 @@ class BootstrapUpload {
     onProgress?.call(done, total);
     for (var i = 0; i < pending.length; i += batchSize) {
       final batch = pending.sublist(i, (i + batchSize).clamp(0, pending.length));
-      final accepted = await engine.remote.pushOps(batch);
+      final accepted = await engine.remote.pushOps(
+          engine.actorUid.isEmpty ? batch : batch.map((o) => o.withActor(engine.actorUid)).toList());
       if (accepted.isNotEmpty) {
         await engine.outbox.markPushed(accepted.toList());
       }

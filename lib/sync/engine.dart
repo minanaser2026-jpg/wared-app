@@ -64,7 +64,8 @@ class SyncEngine {
 
     final pending = await outbox.pending();
     if (pending.isNotEmpty) {
-      final accepted = await remote.pushOps(pending);
+      final accepted = await remote.pushOps(
+          actorUid.isEmpty ? pending : pending.map((o) => o.withActor(actorUid)).toList());
       if (accepted.isNotEmpty) {
         await outbox.markPushed(accepted.toList());
       }
