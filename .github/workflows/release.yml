@@ -35,6 +35,21 @@ jobs:
           channel: stable
           cache: true
 
+      - name: إثبات الترقية على قاعدة قديمة قبل أي بناء
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # قاعدة الإصدار: أي نسخة بتلمس قاعدة البيانات أو شكلها لازم يكون
+          # عليها تشغيل ناجح لـ upgrade-proof على نفس الكوميت — قاعدة قديمة
+          # فيها صفوف حقيقية بتترقّى في مكانها، مش تثبيت جديد.
+          OK=$(gh run list --workflow=upgrade-proof.yml --commit "$GITHUB_SHA" \
+                --json conclusion --jq '[.[] | select(.conclusion=="success")] | length')
+          echo "upgrade-proof نجح على $GITHUB_SHA: $OK مرة"
+          if [ "$OK" = "0" ]; then
+            echo "UPGRADE-PROOF-MISSING: شغّل upgrade-proof على نفس الكوميت الأول"
+            exit 1
+          fi
+
       - name: الإصدار في pubspec لازم يطابق رقم النشرة
         run: |
           V=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//' | cut -d+ -f1)
