@@ -52,6 +52,7 @@ flutter:
   assets:
     - assets/flags/
     - assets/fonts/
+    - assets/ny2027/
     - assets/changelog.json
     - assets/disposable_domains.txt
   fonts:
