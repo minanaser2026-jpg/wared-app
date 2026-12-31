@@ -173,8 +173,16 @@ class BootstrapUpload {
     onProgress?.call(done, total);
     for (var i = 0; i < pending.length; i += batchSize) {
       final batch = pending.sublist(i, (i + batchSize).clamp(0, pending.length));
-      await engine.remote.pushOps(batch);
-      await engine.outbox.markPushed(batch.map((e) => e.opId).toList());
+      final accepted = await engine.remote.pushOps(batch);
+      if (accepted.isNotEmpty) {
+        await engine.outbox.markPushed(accepted.toList());
+      }
+      if (accepted.length != batch.length) {
+        // فيه عمليات اترفضت: الباقي اتسجل، والمرفوضة تفضل في الطابور.
+        done += accepted.length;
+        onProgress?.call(done, total);
+        throw StateError('اترفضت ${batch.length - accepted.length} عملية من ${batch.length}');
+      }
       done += batch.length;
       onProgress?.call(done, total);
     }

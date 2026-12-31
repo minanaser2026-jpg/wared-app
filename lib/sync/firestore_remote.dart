@@ -6,6 +6,34 @@ import 'models.dart';
 import 'remote.dart';
 import 'snapshot.dart';
 
+/// بيحاول يدفع الدفعة كلها مرة واحدة (أسرع وأرخص). لو الدفعة اتقبلت، كله
+/// اتقبل. ولو اتفرضت — عملية واحدة مرفوضة بتسقّط الـbatch كله لأنه atomic —
+/// بنحاول كل عملية لوحدها، واللي يترفض بيفضل في الطابور لوحده بدل ما يوقف
+/// المزامنة كلها. بيرجّع معرّفات اللي اتقبل فعلاً.
+Future<Set<String>> pushSliceWithFallback(
+  List<String> ids,
+  Future<void> Function() commitBatch,
+  Future<void> Function(String id) writeOne,
+) async {
+  try {
+    await commitBatch();
+    return ids.toSet();
+  } catch (e) {
+    debugPrint('PUSH batch failed, retrying op by op: $e');
+    final ok = <String>{};
+    for (final id in ids) {
+      try {
+        await writeOne(id);
+        ok.add(id);
+      } catch (e2) {
+        debugPrint('PUSH op $id rejected: $e2');
+      }
+    }
+    return ok;
+  }
+}
+
+
 /// إعدادات فايرستور: بنقفل الكاش المحلي (offline persistence) عن قصد.
 /// طابورنا المحلي (outbox) هو اللي بيحفظ التعديلات، ولما النت يقطع لازم
 /// المزامنة تفشل وتقول للمستخدم بصراحة — مش تنجح من الكاش وتقول «تمت»
@@ -101,23 +129,36 @@ class FirestoreRemote implements SyncRemote {
   }
 
   @override
-  Future<void> pushOps(List<SyncOp> ops) async {
-    if (ops.isEmpty) return;
+  Future<Set<String>> pushOps(List<SyncOp> ops) async {
+    final accepted = <String>{};
+    if (ops.isEmpty) return accepted;
     // Firestore بيسمح بـ500 عملية في الـbatch — نقسّم على دفعات
     const chunk = 400;
     for (var i = 0; i < ops.length; i += chunk) {
       final slice = ops.sublist(i, i + chunk > ops.length ? ops.length : i + chunk);
-      final batch = _db.batch();
-      for (final op in slice) {
-        batch.set(_ops.doc(op.opId), {
-          ...op.toJson(),
-          // القواعد بتتحقق من وجود معرّف الجهاز في المستند (بالإنجليزي جمل)
-          'deviceId': op.deviceId,
-          'server_ts': FieldValue.serverTimestamp(),
-        });
-      }
-      await batch.commit();
+      Map<String, dynamic> docFor(SyncOp op) => {
+            ...op.toJson(),
+            // القواعد بتتحقق من وجود معرّف الجهاز في المستند (بالإنجليزي جمل)
+            'deviceId': op.deviceId,
+            'server_ts': FieldValue.serverTimestamp(),
+          };
+      final ok = await pushSliceWithFallback(
+        slice.map((e) => e.opId).toList(),
+        () async {
+          final batch = _db.batch();
+          for (final op in slice) {
+            batch.set(_ops.doc(op.opId), docFor(op));
+          }
+          await batch.commit();
+        },
+        (id) async {
+          final op = slice.firstWhere((e) => e.opId == id);
+          await _ops.doc(op.opId).set(docFor(op));
+        },
+      );
+      accepted.addAll(ok);
     }
+    return accepted;
   }
 
   @override

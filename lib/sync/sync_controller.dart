@@ -114,6 +114,7 @@ class SyncController extends ChangeNotifier {
     try {
       final u = FirebaseAuth.instance.currentUser;
       if (u == null) return;
+      engine.actorUid = u.uid;
       // الجلسة بتتجدد قبل أي مزامنة، عشان ما تقدمش وتفشل بعدين.
       await refreshSession();
       if (foreignUid != null) {
@@ -143,6 +144,7 @@ class SyncController extends ChangeNotifier {
       await FirebaseAuth.instance.signOut();
     } catch (_) {}
     engine.remote = NotConfiguredRemote();
+    engine.actorUid = '';
     email = null;
     emailVerified = false;
     status = SyncStatus.signedOut;
@@ -159,6 +161,7 @@ class SyncController extends ChangeNotifier {
   /// - مفيش refresh token صالح: بنرجع لحالة البداية (شاشة الدخول) بهدوء.
   Future<void> refreshSession({int retries = 3}) async {
     final u = FirebaseAuth.instance.currentUser;
+    if (u != null) engine.actorUid = u.uid;
     if (u == null) {
       await _goSignedOut();
       return;
@@ -577,6 +580,7 @@ class SyncController extends ChangeNotifier {
 
   Future<void> _afterSignIn(User user) async {
     configureFirestore();
+    engine.actorUid = user.uid;
     _diag('دخول: ${user.email}');
     if (!await _accountGuard(user.uid)) {
       email = user.email;

@@ -37,6 +37,10 @@ class SyncEngine {
   String deviceId = '';
   String series = 'A';
 
+  /// حساب Firebase المسجّل على الجهاز دلوقتي — بيتحط من المتحكم بعد الدخول.
+  /// صفوف التدقيق بتحمل `actor_uid` بيه عشان السيرفر يعرف مين كتبها.
+  String actorUid = '';
+
   /// بيتنادى بعد أي تعديل محلي بيتسجل في الطابور — المزامنة التلقائية بتسمعه
   /// عشان ترفع بعد كل حفظ من غير ما المستخدم يدوس حاجة.
   void Function()? onLocalChange;
@@ -60,8 +64,10 @@ class SyncEngine {
 
     final pending = await outbox.pending();
     if (pending.isNotEmpty) {
-      await remote.pushOps(pending);
-      await outbox.markPushed(pending.map((e) => e.opId).toList());
+      final accepted = await remote.pushOps(pending);
+      if (accepted.isNotEmpty) {
+        await outbox.markPushed(accepted.toList());
+      }
     }
 
     final state = await db.query('sync_state', where: 'id = 1', limit: 1);
