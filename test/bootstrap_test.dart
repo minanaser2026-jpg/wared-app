@@ -3,6 +3,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:wared/data/db.dart';
 import 'package:wared/sync/bootstrap.dart';
 import 'package:wared/sync/engine.dart';
+import 'package:wared/sync/models.dart';
 import 'package:wared/sync/outbox.dart';
 import 'package:wared/sync/remote.dart';
 
