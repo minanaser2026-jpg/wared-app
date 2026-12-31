@@ -35,6 +35,18 @@ jobs:
           channel: stable
           cache: true
 
+      - name: تحديث فوق نسخة منشورة اتجرّب قبل أي بناء
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OK=$(gh run list --workflow=install-over-proof.yml --commit "$GITHUB_SHA" \
+                --json conclusion --jq '[.[] | select(.conclusion=="success")] | length')
+          echo "install-over-proof نجح على $GITHUB_SHA: $OK مرة"
+          if [ "$OK" = "0" ]; then
+            echo "INSTALL-OVER-PROOF-MISSING: ثبّت النسخة المنشورة وحدّث فوقها على المحاكي الأول"
+            exit 1
+          fi
+
       - name: قواعد Firestore اتجرّبت على المحاكي قبل أي بناء
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
